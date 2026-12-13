@@ -175,6 +175,19 @@ internal sealed class Shape(bool[,] drawn, int top, int left)
         return true;
     }
 
+    /// <summary>This shape turned half a turn, lying where it lay: an inverted ¡ or ¿ of its ! or ?.</summary>
+    public Shape Turned()
+    {
+        var drawn = new bool[Height, Width];
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+                drawn[y, x] = _drawn[Height - 1 - y, Width - 1 - x];
+        }
+
+        return new Shape(drawn, Top, Left);
+    }
+
     /// <summary>
     /// This shape <paramref name="height"/> rows high: rows taken out, or rows drawn twice, as <see cref="Rows"/> chooses,
     /// where it is not; its top kept.

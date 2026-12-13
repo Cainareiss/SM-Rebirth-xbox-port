@@ -5,7 +5,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <summary>
 /// Completes a lettering before it is written (#4834), so that it draws every letter a language needs: the cartridge's
 /// letterings hold only the characters it drew in them. A lettering with any letter gets every capital, A to Z, the
-/// stops its style draws and the accented capitals of the western languages; one with any figure gets every figure.
+/// stops its style draws, the inverted ¡ and ¿ of its ! and ?, and the accented capitals of the western languages; one
+/// with any figure gets every figure.
 /// What the cartridge drew is kept as it drew it; only what is missing is added, in the lettering's own colours.
 /// </summary>
 /// <remarks>
@@ -34,6 +35,9 @@ internal static class LetteringCompletion
 
     /// <summary>The stops a lettering with letters gets where its style draws them.</summary>
     private const string Stops = ".,!?'-:()";
+
+    /// <summary>The inverted stops a lettering with letters gets where it has their stop, each with that stop.</summary>
+    private static readonly (char Inverted, char Stop)[] InvertedStops = [('¡', '!'), ('¿', '?')];
 
     /// <summary>A mark an accented capital has.</summary>
     private enum Mark
@@ -93,7 +97,25 @@ internal static class LetteringCompletion
         if (figures)
             Fill(lettering, look, Figures, Figures, relatives);
         if (letters)
+        {
+            AddInvertedStops(lettering, look);
             AddAccents(lettering, look);
+        }
+    }
+
+    /// <summary>
+    /// Adds each inverted stop <paramref name="lettering"/> lacks whose stop it has: Spanish's ¡ and ¿, which open what
+    /// ! and ? close, each its stop turned half a turn where it lay.
+    /// </summary>
+    private static void AddInvertedStops(Lettering lettering, Look look)
+    {
+        foreach ((char inverted, char stop) in InvertedStops)
+        {
+            if (lettering.Has(inverted) || !lettering.Has(stop))
+                continue;
+            Shape shape = look.ShapeIn(lettering.CellOf(stop)) ?? throw new InvalidDataException($"The lettering's {stop} draws nothing in its letters' colours.");
+            Lay(lettering, look, inverted, shape.Turned(), shape.Top, lettering.IsProportional ? look.Left : shape.Left);
+        }
     }
 
     /// <summary>Adds each of <paramref name="wanted"/> <paramref name="lettering"/> lacks that a source draws, a character of <paramref name="kind"/> being one a style may be matched by.</summary>
