@@ -46,7 +46,7 @@ public sealed class RandomizerChecks
     public void AWorldOfItemsPlacedAnewIsFinishableAndHoldsTheWorldsOwnItems()
     {
         (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
-        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: false), settings, logic, index, typeOf, seed: 1);
+        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: false, Map: false), settings, logic, index, [], typeOf, seed: 1);
         WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of items placed anew was made.");
         Expect.Equal(string.Join(",", index.ItemTypes.Values.Order(StringComparer.Ordinal)), string.Join(",", layout.Items.Values.Order(StringComparer.Ordinal)));
         Expect.True(layout.Items.Any(item => index.ItemTypes[item.Key] != item.Value), "some item lies elsewhere");
@@ -63,7 +63,7 @@ public sealed class RandomizerChecks
     public void AWorldOfAreasJoinsEachDoorBetweenAreasToAnotherOfItsKindBothWays()
     {
         (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
-        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: true), settings, logic, index, typeOf, seed: 2);
+        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: true, Map: false), settings, logic, index, [], typeOf, seed: 2);
         WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of shuffled areas was made.");
         List<AuthoredDoor> moved = [.. index.Exits.OfType<AuthoredDoor>().Where(door => layout.LeadsTo(door.Ref) != door.LeadsTo && door.LeadsTo is { } to && index.Exit(to).LeadsTo == door.Ref)];
         Expect.True(moved.Count > 0, "some door between areas leads elsewhere");
@@ -72,7 +72,7 @@ public sealed class RandomizerChecks
             var to = (AuthoredDoor)index.Exit(layout.LeadsTo(door.Ref) ?? throw new CheckFailedException($"{door.Ref} leads nowhere."));
             Expect.Equal<ExitRef?>(door.Ref, layout.LeadsTo(to.Ref));
             Expect.True(Opposite(door.Travel) == to.Travel, $"{door.Ref} meets {to.Ref}, which faces the other way");
-            Expect.False(settings.KeptAreas.Contains(index.AreaOf(door.Ref.Room)), $"{door.Ref} is of an area kept as it is");
+            Expect.False(settings.KeptAreas.Contains(index.PlaceOf(door.Ref.Room).Area), $"{door.Ref} is of an area kept as it is");
         }
 
         Expect.True(Solver.Rounds(logic, layout.LeadsTo, layout.Items, typeOf, settings) is not null, "the world is finishable");
@@ -92,14 +92,14 @@ public sealed class RandomizerChecks
         ExitRef statue = index.Exit(hall).LeadsTo ?? throw new CheckFailedException("Main Hall's door leads nowhere.");
         AuthoredDoor other = index.Exits.OfType<AuthoredDoor>()
             .Where(door => door.Travel == Door.Way.Right && door.SamusStep > 0 && door.LeadsTo is { } to && index.Exit(to).LeadsTo == door.Ref
-                && index.AreaOf(door.Ref.Room) == "brinstar" && index.AreaOf(to.Room) == "brinstar")
+                && index.PlaceOf(door.Ref.Room).Area == "brinstar" && index.PlaceOf(to.Room).Area == "brinstar")
             .OrderBy(door => door.Ref.Written, StringComparer.Ordinal).First();
         ExitRef otherTo = other.LeadsTo!.Value;
         var leads = new Dictionary<ExitRef, ExitRef?>(index.Authored.Leads)
         {
             [hall] = other.Ref, [other.Ref] = hall, [statue] = otherTo, [otherTo] = statue,
         };
-        play.Session.UseLayout(index.Laid(leads, index.Authored.Items));
+        play.Session.UseLayout(index.Laid(leads, index.Authored.Items, index.Authored.Places));
 
         Samus samus = play.Samus;
         samus.ChangeState(new RunningState());
@@ -111,6 +111,74 @@ public sealed class RandomizerChecks
         Expect.True(Math.Abs(samus.Position.X.Whole - doorway.Left) < 64, $"she comes in by {other.Ref}, at {samus.Position} beside its doorway {doorway}");
     }
 
+    /// <summary>
+    /// Every map of the pool fits the world, every room of it placed and every exit it names one of the world's, and on
+    /// it a player holding every item reaches every room of the logic and what finishes the game.
+    /// </summary>
+    [Check]
+    public void EveryMapOfThePoolFitsTheWorldAndHoldingEverythingReachesEveryRoomAndTheEnd()
+    {
+        (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
+        Holdings everything = Holdings.Starting(settings.Starting).With(index.ItemTypes.Values.Select(typeOf));
+        IReadOnlyList<PoolMap> maps = MapPool.In(RandomizerContent()).Maps;
+        Expect.True(maps.Count > 0, "the pool has maps");
+        for (int at = 0; at < maps.Count; at++)
+        {
+            WorldLayout laid = index.Laid(maps[at].LeadsIn(index), index.Authored.Items, maps[at].PlacesOf());
+            Reached reached = Traversal.Of(logic, laid.LeadsTo, everything, settings);
+            string unreached = string.Join(", ", Enumerable.Range(0, logic.Rooms.Count).Where(room => !reached.Rooms.Contains(room)).Select(room => logic.Rooms[room].Scene));
+            Expect.True(unreached.Length == 0, $"on map {at} every room is reached; not {unreached}");
+            Expect.True(reached.Finishes, $"on map {at} the end is reached");
+        }
+    }
+
+    /// <summary>
+    /// A world of MAP, with the items placed anew: its rooms lie as a map of the pool puts them, some of them on another
+    /// area's map than their own, and it is finishable.
+    /// </summary>
+    [Check]
+    public void AWorldOfMapLaysTheRoomsAsAMapOfThePoolAndIsFinishable()
+    {
+        (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
+        IReadOnlyList<PoolMap> maps = MapPool.In(RandomizerContent()).Maps;
+        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: false, Map: true), settings, logic, index, maps, typeOf, seed: 3);
+        WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of MAP was made.");
+        Expect.True(maps.Any(map => map.PlacesOf().All(place => layout.PlaceOf(place.Key) == place.Value)), "the rooms lie as a map of the pool puts them");
+        Expect.True(index.Rooms.Any(room => layout.PlaceOf(room).Area != index.PlaceOf(room).Area), "some room lies on another area's map");
+        Expect.True(Solver.Rounds(logic, layout.LeadsTo, layout.Items, typeOf, settings) is not null, "the world is finishable");
+    }
+
+    /// <summary>
+    /// A world of MAP's maps are made of its rooms' pieces: each looks' map of each area has a moved room's own cells
+    /// where the room now lies, drawn from the sheets of the room's own area, and no two rooms' pieces share a cell.
+    /// </summary>
+    [Check]
+    public void AWorldOfMapDrawsEachRoomsOwnCellsWhereItNowLiesFromItsOwnAreasSheets()
+    {
+        using var play = new Glitches.GlitchPlay("res://game/rooms/crateria/landing_site.tscn", PixelPosition.FromWhole(1152, 1160), Facing.Right, null);
+        WorldIndex index = play.Session.WorldIndex;
+        PoolMap map = MapPool.In(RandomizerContent()).Maps[0];
+        WorldLayout layout = index.Laid(map.LeadsIn(index), index.Authored.Items, map.PlacesOf());
+        foreach (string look in new[] { "areas", "hud/areas", "menus/save_map/areas" })
+        {
+            foreach (string area in index.Rooms.Select(room => layout.PlaceOf(room).Area).Where(area => area.Length > 0).Distinct())
+                _ = Maps.AreaMaps.Of(play.Session, layout, look, area);
+        }
+
+        string moved = index.Rooms.Order(StringComparer.Ordinal)
+            .First(room => index.ShapeOf(room).Count > 0 && layout.PlaceOf(room).Area != index.PlaceOf(room).Area);
+        RoomPlace authored = index.PlaceOf(moved), placed = layout.PlaceOf(moved);
+        Area own = Area.Read(play.Session.Content, $"areas/{authored.Area}.json");
+        Area drawn = Maps.AreaMaps.Of(play.Session, layout, "areas", placed.Area);
+        foreach (Vector2I cell in index.ShapeOf(moved).Where(cell => own.CellAt(authored.MapCell.X + cell.X, authored.MapCell.Y + cell.Y) is not null))
+        {
+            AreaCell from = own.CellAt(authored.MapCell.X + cell.X, authored.MapCell.Y + cell.Y)!;
+            AreaCell now = drawn.CellAt(placed.MapCell.X + cell.X, placed.MapCell.Y + cell.Y) ?? throw new CheckFailedException($"{moved}'s cell {cell} is not drawn where it now lies.");
+            Expect.Equal(from.Shows, now.Shows);
+            Expect.Equal(from.Sheet, now.Sheet);
+        }
+    }
+
     private static Door.Way Opposite(Door.Way way) => way switch
     {
         Door.Way.Right => Door.Way.Left,
@@ -119,10 +187,16 @@ public sealed class RandomizerChecks
         _ => Door.Way.Down,
     };
 
-    private static (RandomizerSettings Settings, Logic Logic, WorldIndex Index, Func<string, ItemType> TypeOf) Randomizer()
+    private static ContentLibrary RandomizerContent()
     {
         var content = new ContentLibrary(ContentLibrary.ProjectFolder);
         content.LayOver([ModFolder]);
+        return content;
+    }
+
+    private static (RandomizerSettings Settings, Logic Logic, WorldIndex Index, Func<string, ItemType> TypeOf) Randomizer()
+    {
+        ContentLibrary content = RandomizerContent();
         WorldIndex index = WorldIndex.Of(ProjectDefinition.Loaded, content);
         Dictionary<string, ItemType> types = index.ItemTypes.Values.Distinct(StringComparer.Ordinal)
             .ToDictionary(file => file, file => ItemType.Read(content, file), StringComparer.Ordinal);

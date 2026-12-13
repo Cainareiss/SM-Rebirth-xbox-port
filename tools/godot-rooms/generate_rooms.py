@@ -26,7 +26,9 @@ It also lists every room in the game's definition, and names the room and marker
 """
 from __future__ import annotations
 
+import collections
 import dataclasses
+import glob
 import json
 import os
 import re
@@ -1291,6 +1293,7 @@ class Generator:
         room_settings = {
             'Area': quoted(snake(room.area)),
             'MapCell': f'Vector2i({room.map_cell[0]}, {room.map_cell[1]})',
+            **({'MapCells': 'Array[Vector2i]([' + ', '.join(f'Vector2i({x}, {y})' for x, y in self.shapes[key]) + '])'} if self.shapes[key] else {}),
             'Versions': scene.listed('res://engine/world/RoomVersion.cs', versions),
             'PlayerInView': f'Vector2i({PLAYER_IN_VIEW[0]}, {PLAYER_IN_VIEW[1]})',
             'ViewAboveWhileRising': str(rising),
@@ -1386,6 +1389,67 @@ class Generator:
         self.scenes[key] = scene
         return room_scene(room)
 
+    def map_shapes(self) -> dict[str, list[tuple[int, int]]]:
+        """
+        The cells of its area's map that are each room's own, from the room's top-left cell: a cell within the
+        rectangles of several rooms is the one's whose screen there is the most open, and a cell within none, or open
+        in none, as an elevator's shaft or a tube between rooms is, is the nearest room's that has a cell beside it, or
+        failing that the room's with the nearest cell.
+        A room whose every cell another holds as its twin does (the bridge over the Moat, the east of the Pants Room)
+        has none of its own.
+        """
+        openness: dict[str, collections.Counter] = {}
+        for key, room in self.rooms.items():
+            default, _ = self.choices[key]
+            with open(os.path.join(GODOT, 'assets', layout_of(room, self.states[default])), encoding='utf-8') as file:
+                layout = json.load(file)
+            kinds = {letter: tile['kind'] for letter, tile in layout['tiles'].items()}
+            open_tiles = collections.Counter()
+            for y, row in enumerate(layout['rows']):
+                for x, letter in enumerate(row):
+                    if kinds.get(letter) != 'solid':
+                        open_tiles[(x // 16, y // 16)] += 1
+            openness[key] = open_tiles
+        shapes: dict[str, list[tuple[int, int]]] = {key: [] for key in self.rooms}
+        for path in sorted(glob.glob(os.path.join(GODOT, 'assets', 'areas', '*.json'))):
+            with open(path, encoding='utf-8') as file:
+                area = json.load(file)
+            keys = [key for key, room in self.rooms.items() if snake(room.area) == area['name']]
+            cells = sorted((cell['column'], cell['row']) for cell in area['cells'])
+            owner: dict[tuple[int, int], str] = {}
+            for cell in cells:
+                scored = []
+                for key in keys:
+                    room = self.rooms[key]
+                    (x, y), (w, h) = room.map_cell, room.screens
+                    if x <= cell[0] < x + w and y <= cell[1] < y + h:
+                        scored.append((openness[key][(cell[0] - x, cell[1] - y)], key))
+                scored.sort(key=lambda each: (-each[0], each[1]))
+                if scored and scored[0][0] > 0:
+                    owner[cell] = scored[0][1]
+            # The rest go to the nearest room with a cell beside them, a step at a time, up and down first.
+            left = [cell for cell in cells if cell not in owner]
+            while left:
+                taken = []
+                for cell in left:
+                    for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                        beside = (cell[0] + dx, cell[1] + dy)
+                        if beside in owner:
+                            taken.append((cell, owner[beside]))
+                            break
+                if not taken:
+                    # A cell that lies beside no room at all goes to the room with the nearest cell.
+                    cell = left[0]
+                    nearest = min(owner, key=lambda other: (abs(other[0] - cell[0]) + abs(other[1] - cell[1]), other))
+                    taken.append((cell, owner[nearest]))
+                for cell, key in taken:
+                    owner[cell] = key
+                left = [cell for cell in left if cell not in owner]
+            for cell, key in owner.items():
+                x, y = self.rooms[key].map_cell
+                shapes[key].append((cell[0] - x, cell[1] - y))
+        return {key: sorted(cells) for key, cells in shapes.items()}
+
     def arrivals(self) -> dict[tuple[str, str], legacy.Door]:
         """A door arriving at each place a passage arrives at, by the room and the place's name there."""
         found: dict[tuple[str, str], legacy.Door] = {}
@@ -1405,6 +1469,7 @@ class Generator:
         self.scenes: dict[str, Scene] = {}
         self.markers: dict[str, list[tuple[str, legacy.Door]]] = {}
         self.arriving = self.arrivals()
+        self.shapes = self.map_shapes()
         paths = [self.write_room(key) for key in self.rooms]
         for key, markers in self.markers.items():
             for name, door in markers:

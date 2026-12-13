@@ -173,7 +173,7 @@ public sealed class UiChecks
     {
         using var assets = MapAssets();
         Area area = Area.Read(assets.Library, "areas/caves.json");
-        Expect.Equal(new Rect2I(8, 0, 8, 8), area.PictureOf("save"));
+        Expect.Equal(new Rect2I(8, 0, 8, 8), area.Cells[0].Sheet.PictureOf("save"));
         Expect.True(area.CellAt(9, 9) is null);
         Expect.True(area.CellAt(5, 2)!.Secret);
     }

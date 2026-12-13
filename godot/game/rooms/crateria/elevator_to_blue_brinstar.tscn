@@ -47,6 +47,7 @@ MusicSet = "empty_crateria"
 script = ExtResource("3")
 Area = "crateria"
 MapCell = Vector2i(23, 18)
+MapCells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3)])
 Versions = Array[ExtResource("2")]([SubResource("r4"), SubResource("r5")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

@@ -86,6 +86,7 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
         var room = new Room
         {
             Name = Name,
+            SceneFilePath = ScenePath,
             Area = Area,
             MapCell = Vector2I.Zero,
             Versions = [new RoomVersion { LayoutFile = layoutFile, KeepsMusic = true, Screens = Screens }],

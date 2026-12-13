@@ -52,6 +52,7 @@ Parts = Array[ExtResource("1")]([SubResource("r1")])
 script = ExtResource("3")
 Area = "wrecked_ship"
 MapCell = Vector2i(12, 12)
+MapCells = Array[Vector2i]([Vector2i(0, 5), Vector2i(1, 5), Vector2i(2, 5), Vector2i(3, 5), Vector2i(4, 0), Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 4), Vector2i(4, 5), Vector2i(4, 6), Vector2i(4, 7), Vector2i(5, 6)])
 Versions = Array[ExtResource("2")]([SubResource("r2"), SubResource("r3")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

@@ -22,6 +22,7 @@ KeepsMusic = true
 script = ExtResource("2")
 Area = "maridia"
 MapCell = Vector2i(23, 17)
+MapCells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)])
 Versions = Array[ExtResource("1")]([SubResource("r1")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

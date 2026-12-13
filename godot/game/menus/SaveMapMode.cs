@@ -132,8 +132,11 @@ public partial class SaveMapMode : GameMode
 
     private readonly SaveData _save;
     private readonly SaveMapData _data;
+    private readonly WorldIndex _index;
+    private readonly WorldLayout _layout;
     private readonly string _area;
     private Progress? _progress;
+    private int _mapTileSize;
     private ScreenFade? _fade;
     private Control? _areaClip;
     private Control? _roomClip;
@@ -164,10 +167,24 @@ public partial class SaveMapMode : GameMode
     /// <summary>The settings chosen for the game as it was chosen, which hold over its saved ones as it loads.</summary>
     private readonly Dictionary<string, string> _chosen;
 
-    private SaveMapMode(SaveData save, SaveMapData data, Dictionary<string, string> chosen)
+    private SaveMapMode(SaveData save, SaveMapData data, Dictionary<string, string> chosen, WorldIndex index)
     {
-        (_save, _data, _chosen) = (save, data, chosen);
-        _area = data.Stations[save.EntryPoint].Area;
+        (_save, _data, _chosen, _index) = (save, data, chosen, index);
+        _layout = save.LayoutIn(index);
+        _area = AreaOfStation(save.EntryPoint);
+    }
+
+    /// <summary>The area the station resumed at <paramref name="entryPoint"/> lies in, as the saved game's world lies.</summary>
+    private string AreaOfStation(string entryPoint) => _layout.PlaceOf(_index.RoomOfEntry(entryPoint)).Area;
+
+    /// <summary>
+    /// How far, in the map's pixels of <paramref name="tileSize"/> a cell, the saved game's world has moved the room of
+    /// the station resumed at <paramref name="entryPoint"/> from where its area's map draws it.
+    /// </summary>
+    private Vector2I StationMoved(string entryPoint, int tileSize)
+    {
+        string room = _index.RoomOfEntry(entryPoint);
+        return (_layout.PlaceOf(room).MapCell - _index.PlaceOf(room).MapCell) * tileSize;
     }
 
     /// <summary>
@@ -183,7 +200,7 @@ public partial class SaveMapMode : GameMode
             return null;
         SaveData save = session.Saves.Read(session.Slot);
         SaveMapData data = Read(session.Content);
-        return data.Stations.ContainsKey(save.EntryPoint) ? new SaveMapMode(save, data, new Dictionary<string, string>(chosen)) : null;
+        return data.Stations.ContainsKey(save.EntryPoint) ? new SaveMapMode(save, data, new Dictionary<string, string>(chosen), session.WorldIndex) : null;
     }
 
     /// <summary>The map's data, read from its file.</summary>
@@ -253,7 +270,7 @@ public partial class SaveMapMode : GameMode
         {
             // An area is named once the game has been saved somewhere in it, as it has been where it was saved now.
             bool savedIn = name == _area || _data.Stations
-                .Any(station => station.Value.Area == name && progress.Has(SaveData.SavedAtFact(station.Key)));
+                .Any(station => progress.Has(SaveData.SavedAtFact(station.Key)) && AreaOfStation(station.Key) == name);
             if (!savedIn)
                 continue;
             SaveMapLabelData label = world.Areas[name].Label;
@@ -310,10 +327,12 @@ public partial class SaveMapMode : GameMode
             old.QueueFree();
         }
 
-        Area area = Area.Read(Session.Content, $"{room.AreaFolder}/{_area}.json");
+        Area area = Maps.AreaMaps.Of(Session, _layout, room.AreaFolder, _area);
         PlaceData anchor = _data.Stations[_save.EntryPoint].Anchor;
         _map = ScrollingMap.Of(
-            room.Map, area, _progress ?? throw NotShown(), Session.Content, Session.Text, frameAt, Vector2I.Zero, new Vector2I(anchor.X, anchor.Y));
+            room.Map, area, _progress ?? throw NotShown(), Session.Content, Session.Text, frameAt, Vector2I.Zero,
+            new Vector2I(anchor.X, anchor.Y) + StationMoved(_save.EntryPoint, area.TileSize));
+        _mapTileSize = area.TileSize;
         scene.AddChild(_map);
         if (_marks?.GetParent() == scene)
             scene.MoveChild(_map, _marks.GetIndex());
@@ -661,7 +680,7 @@ public partial class SaveMapMode : GameMode
 
         // The marker lies where the game was saved, on the map as it now lies.
         SaveStationData station = _data.Stations[_save.EntryPoint];
-        Vector2I at = map.OnScreen(new Vector2I(station.X, station.Y));
+        Vector2I at = map.OnScreen(new Vector2I(station.X, station.Y) + StationMoved(_save.EntryPoint, _mapTileSize));
         CinematicSprite pulse = _pulse ?? throw NotShown();
         pulse.Place = PixelPosition.FromWhole(at.X, at.Y);
         pulse.ShowPlace();

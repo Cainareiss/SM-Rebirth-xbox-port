@@ -23,9 +23,9 @@ namespace Game.Menus;
 public partial class RandomizerMode : GameMode
 {
     /// <summary>The rows, top to bottom, each by the name of its words; a feature's description is named for it with "_description".</summary>
-    private static readonly string[] Choices = ["randomizer_items", "randomizer_areas", "randomizer_start", "menu_back"];
+    private static readonly string[] Choices = ["randomizer_items", "randomizer_areas", "randomizer_map", "randomizer_start", "menu_back"];
 
-    private const int ItemsRow = 0, AreasRow = 1, StartRow = 2, BackRow = 3;
+    private const int ItemsRow = 0, AreasRow = 1, MapRow = 2, StartRow = 3, BackRow = 4;
 
     /// <summary>Where the description's first line stands, and how far apart its lines are.</summary>
     private const int DescriptionY = 124, DescriptionStep = 12;
@@ -45,6 +45,7 @@ public partial class RandomizerMode : GameMode
     private int _row;
     private bool _items;
     private bool _areas;
+    private bool _map;
     private Task<Generation>? _making;
     private string? _said;
 
@@ -59,7 +60,7 @@ public partial class RandomizerMode : GameMode
     protected override void Enter()
     {
         RandomizerSettings settings = RandomizerSettings.In(Session.Content);
-        (_items, _areas) = (settings.Items, settings.Areas);
+        (_items, _areas, _map) = (settings.Items, settings.Areas, settings.Map);
         OptionsMenuData data = _data = new OptionsMenuData();
         Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
@@ -137,6 +138,10 @@ public partial class RandomizerMode : GameMode
                 _areas = !_areas;
                 ShowToggles();
                 return this;
+            case MapRow:
+                _map = !_map;
+                ShowToggles();
+                return this;
             case StartRow:
                 Begin();
                 return this;
@@ -148,7 +153,7 @@ public partial class RandomizerMode : GameMode
     /// <summary>Begins the game: as authored with every feature off, or once a world of those on is made.</summary>
     private void Begin()
     {
-        var chosen = new Features(_items, _areas);
+        var chosen = new Features(_items, _areas, _map);
         if (!chosen.Any)
         {
             FadeOutTo(() => new Intro(_newGameLayer));
@@ -159,10 +164,11 @@ public partial class RandomizerMode : GameMode
         RandomizerSettings settings = RandomizerSettings.In(Session.Content);
         Logic logic = Logic.In(Session.Content);
         Engine.World.WorldIndex index = Session.WorldIndex;
+        IReadOnlyList<PoolMap> maps = chosen.Map ? MapPool.In(Session.Content).Maps : [];
         Dictionary<string, ItemType> types = index.ItemTypes.Values.Distinct(StringComparer.Ordinal)
             .ToDictionary(file => file, file => ItemType.Read(Session.Content, file), StringComparer.Ordinal);
         int seed = System.Random.Shared.Next();
-        _making = Task.Run(() => WorldRandomizer.Generate(chosen, settings, logic, index, file => types[file], seed));
+        _making = Task.Run(() => WorldRandomizer.Generate(chosen, settings, logic, index, maps, file => types[file], seed));
         Say("randomizer_making");
     }
 
@@ -186,6 +192,7 @@ public partial class RandomizerMode : GameMode
         MenuRows rows = _rows ?? throw NotShown();
         rows.Show(ItemsRow, Session.Text.Get(_items ? "menu_on" : "menu_off"));
         rows.Show(AreasRow, Session.Text.Get(_areas ? "menu_on" : "menu_off"));
+        rows.Show(MapRow, Session.Text.Get(_map ? "menu_on" : "menu_off"));
     }
 
     private void MoveTo(int row)
@@ -218,7 +225,7 @@ public partial class RandomizerMode : GameMode
         foreach (Label line in _description)
             line.QueueFree();
         _description.Clear();
-        string? words = _said ?? (_row is ItemsRow or AreasRow ? Choices[_row] + "_description" : null);
+        string? words = _said ?? (_row is ItemsRow or AreasRow or MapRow ? Choices[_row] + "_description" : null);
         if (words is null)
             return;
         string[] lines = Session.Text.Get(words).Split('\n');

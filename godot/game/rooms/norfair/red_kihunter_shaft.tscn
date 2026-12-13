@@ -26,6 +26,7 @@ KeepsMusic = true
 script = ExtResource("2")
 Area = "norfair"
 MapCell = Vector2i(35, 10)
+MapCells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3), Vector2i(0, 4), Vector2i(1, 4), Vector2i(2, 4)])
 Versions = Array[ExtResource("1")]([SubResource("r1")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

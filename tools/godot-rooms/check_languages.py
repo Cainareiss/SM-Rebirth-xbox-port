@@ -40,7 +40,7 @@ KINDS = [
 ]
 
 # The words of the Godot game's own screens, drawn in its menus' fonts.
-MENU_WORDS = re.compile(r'^(menu|mapping|setup|difficulty|title_menu|touch|glitch|mods)_|^language(_flag)?$')
+MENU_WORDS = re.compile(r'^(menu|mapping|setup|difficulty|randomizer|title_menu|touch|glitch|mods)_|^language(_flag)?$')
 
 # Words no lettering draws: what a language says of itself, and the pause screen's CONFIG, in a font of the game's own.
 UNDRAWN = {'cartridge_language', 'locale', 'pause_config'}

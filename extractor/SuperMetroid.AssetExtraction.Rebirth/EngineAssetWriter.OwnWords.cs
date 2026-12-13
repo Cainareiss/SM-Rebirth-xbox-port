@@ -193,9 +193,11 @@ public sealed partial class EngineAssetWriter
         ["randomizer_heading"] = "RANDOMIZER",
         ["randomizer_items"] = "ITEMS",
         ["randomizer_areas"] = "AREAS",
+        ["randomizer_map"] = "MAP",
         ["randomizer_start"] = "START",
         ["randomizer_items_description"] = "THE ITEMS LIE\nIN NEW PLACES",
         ["randomizer_areas_description"] = "THE DOORS BETWEEN AREAS\nLEAD TO NEW PLACES",
+        ["randomizer_map_description"] = "THE ROOMS LIE\nON A NEW MAP",
         ["randomizer_making"] = "MAKING THE GAME...",
         ["randomizer_failed"] = "NO GAME COULD BE MADE\nWITH THESE FEATURES",
 

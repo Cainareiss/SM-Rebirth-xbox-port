@@ -68,7 +68,6 @@ public partial class Hud : GameHud
     private string _timerFigures = "";
     private Node2D? _timer;
     private Engine.Ui.PixelText? _minutes, _seconds, _hundredths;
-    private readonly Dictionary<string, Area> _areas = new(StringComparer.Ordinal);
     private string _template = "";
 
     /// <summary>How tall the HUD's strip at the top of the screen is, in pixels: its background's height.</summary>
@@ -395,24 +394,24 @@ public partial class Hud : GameHud
         minimap.Position = at;
         // A room whose map is hidden, as a boss's may be, explores none of it, and its every cell shows blank: the
         // backing beneath, which is the cartridge's own picture of a hidden cell.
-        minimap.Visible = room.MapShown && room.Area.Length > 0;
+        RoomPlace place = room.Place;
+        minimap.Visible = room.MapShown && place.Area.Length > 0;
         if (!minimap.Visible)
             return;
         minimap.Reveals = Assists.TesterAssists.Of(session).Now(session).MapReveal;
-        if (!_areas.TryGetValue(room.Area, out Area? area))
-            _areas[room.Area] = area = Area.Read(session.Content, $"{Values.AreaFolder}/{room.Area}.json");
+        Area area = Maps.AreaMaps.Of(session, Values.AreaFolder, place.Area);
         Player samus = room.Player;
         minimap.Centre = new Vector2I(
-            room.MapCell.X + samus.Position.X.Whole / room.MapCellSize.X,
-            room.MapCell.Y + samus.Position.Y.Whole / room.MapCellSize.Y);
+            place.MapCell.X + samus.Position.X.Whole / room.MapCellSize.X,
+            place.MapCell.Y + samus.Position.Y.Whole / room.MapCellSize.Y);
 
         // In the lower floor piece of a sloped hallway the cell above is explored with hers, as the cartridge has it
         // as it reads the map around her: the hallway's upper corner is no place she can stand in.
         Vector2I here = minimap.Centre;
-        if (here.Y > 0 && session.Progress.IsExplored(room.Area, here.X, here.Y)
-            && area.Cells.FirstOrDefault(cell => cell.Place == here) is { ExploresAbove: true })
+        if (here.Y > 0 && session.Progress.IsExplored(place.Area, here.X, here.Y)
+            && area.CellAt(here.X, here.Y) is { ExploresAbove: true })
         {
-            session.Progress.MarkExplored(room.Area, here.X, here.Y - 1);
+            session.Progress.MarkExplored(place.Area, here.X, here.Y - 1);
         }
         // The mark blinks by the short count, which a door's scroll starts over.
         minimap.Here = session.Clock.ShortUpdates / BlinkUpdates % 2 == 0 ? minimap.Centre : null;

@@ -510,14 +510,15 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         // A room that is in no area has no map to show, and the screen is then its equipment page alone.
         Room room = _playing.Room;
         PauseMapData map = data.Map;
-        bool hasMap = room.Area.Length > 0;
+        RoomPlace place = room.Place;
+        bool hasMap = place.Area.Length > 0;
         (_shownArea, _switchingTo) = ("", "");
         if (hasMap)
         {
             _here = new Vector2I(
-                room.MapCell.X + Samus.Position.X.Whole / room.MapCellSize.X,
-                room.MapCell.Y + Samus.Position.Y.Whole / room.MapCellSize.Y) * map.Cell;
-            ShowMap(room.Area);
+                place.MapCell.X + Samus.Position.X.Whole / room.MapCellSize.X,
+                place.MapCell.Y + Samus.Position.Y.Whole / room.MapCellSize.Y) * map.Cell;
+            ShowMap(place.Area);
         }
 
         _page = new Node2D { Name = "Page" };
@@ -570,7 +571,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         Area area = ReadArea(name);
         PlacedPictureData picture = BackdropOf(name);
         var plane = new Vector2I(picture.X, picture.Y);
-        Vector2I here = name == _playing.Room.Area ? _here : ScrollingMap.MiddleOf(map, area, Session.Progress);
+        Vector2I here = name == _playing.Room.Place.Area ? _here : ScrollingMap.MiddleOf(map, area, Session.Progress);
         ScrollingMap shown = ScrollingMap.Of(map, area, Session.Progress, Session.Content, Session.Text, plane, plane, here);
         shown.Reveal(Assists.TesterAssists.Of(Session).Now(Session).MapReveal);
         if (_map is { } old)
@@ -589,8 +590,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         (_map, _shownArea) = (shown, name);
     }
 
-    /// <summary>The map of the area <paramref name="name"/>.</summary>
-    private Area ReadArea(string name) => Area.Read(Session.Content, $"{Data().AreaFolder}/{name}.json");
+    /// <summary>The map of the area <paramref name="name"/>, as the world lies.</summary>
+    private Area ReadArea(string name) => Maps.AreaMaps.Of(Session, Data().AreaFolder, name);
 
     /// <summary>
     /// The area whose map the map page switches to from the one it shows (#3032), as VARIA's map switches: the next of
@@ -1448,7 +1449,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     {
         if (_indicator is not { } indicator)
             return;
-        indicator.Visible = _shownArea == _playing.Room.Area;
+        indicator.Visible = _shownArea == _playing.Room.Place.Area;
         Vector2I here = Map().OnScreen(_here);
         indicator.Place = PixelPosition.FromWhole(here.X, here.Y);
         indicator.ShowPlace();

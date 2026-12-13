@@ -63,7 +63,7 @@ public partial class SuperMetroid : GameDefinition
     /// gives no pause; the game gives one there too, but where play is held to the cartridge's (TAS SYNC, #4459).
     /// </summary>
     public override bool PauseMayBeAsked(GameSession session, Engine.World.Room room) =>
-        (room.Area != Data.Areas.Ceres || !Settings.CartridgePlay.Holds(session)) && !Compatibility.CartridgeSounds.Of(session).PowerBombExploding;
+        (room.Place.Area != Data.Areas.Ceres || !Settings.CartridgePlay.Holds(session)) && !Compatibility.CartridgeSounds.Of(session).PowerBombExploding;
 
     /// <summary>
     /// A new game begins with its page of difficulties and then the opening; under TAS SYNC with the opening alone, on

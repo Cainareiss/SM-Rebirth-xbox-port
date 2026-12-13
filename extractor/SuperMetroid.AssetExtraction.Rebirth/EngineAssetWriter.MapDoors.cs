@@ -20,17 +20,8 @@ public sealed partial class EngineAssetWriter
     private static readonly RgbaPixel BlueDoor = new(57, 115, 231), GreyDoor = new(156, 107, 123),
         RedDoor = new(181, 0, 49), GreenDoor = new(140, 239, 16), YellowDoor = new(255, 181, 0);
 
-    /// <summary>The edge of a map cell a door's half lies on.</summary>
-    private enum CellEdge
-    {
-        Left,
-        Right,
-        Top,
-        Bottom,
-    }
-
     /// <summary>One half of a door on a map: on an edge of a cell of an area's map.</summary>
-    private readonly partial record struct DoorHalfPlace(AreaId Area, int Column, int Row, CellEdge Edge);
+    private readonly partial record struct DoorHalfPlace(AreaId Area, int Column, int Row, AreaCellEdge Edge);
 
     /// <summary>
     /// The maps' doors (#3032, #4522): every door with a cap, a half of it in each of the two cells its wall divides
@@ -140,21 +131,21 @@ public sealed partial class EngineAssetWriter
     private static DoorHalfPlace[] Halves(RoomDefinition room, Position16<RoomBlocks> block, ColoredDoorOrientation way)
     {
         int column = room.MapPosition.X + block.X / BlocksPerScreen, row = room.MapPosition.Y + block.Y / BlocksPerScreen;
-        DoorHalfPlace Half(int across, int down, CellEdge edge) => new(room.Area, column + across, row + down, edge);
+        DoorHalfPlace Half(int across, int down, AreaCellEdge edge) => new(room.Area, column + across, row + down, edge);
         return way switch
         {
-            ColoredDoorOrientation.Left => [Half(0, 0, CellEdge.Right), Half(1, 0, CellEdge.Left)],
-            ColoredDoorOrientation.Right => [Half(-1, 0, CellEdge.Right), Half(0, 0, CellEdge.Left)],
-            ColoredDoorOrientation.Up => [Half(0, 0, CellEdge.Bottom), Half(0, 1, CellEdge.Top)],
-            ColoredDoorOrientation.Down => [Half(0, -1, CellEdge.Bottom), Half(0, 0, CellEdge.Top)],
+            ColoredDoorOrientation.Left => [Half(0, 0, AreaCellEdge.Right), Half(1, 0, AreaCellEdge.Left)],
+            ColoredDoorOrientation.Right => [Half(-1, 0, AreaCellEdge.Right), Half(0, 0, AreaCellEdge.Left)],
+            ColoredDoorOrientation.Up => [Half(0, 0, AreaCellEdge.Bottom), Half(0, 1, AreaCellEdge.Top)],
+            ColoredDoorOrientation.Down => [Half(0, -1, AreaCellEdge.Bottom), Half(0, 0, AreaCellEdge.Top)],
             _ => throw new ArgumentOutOfRangeException(nameof(way), way, "Undefined door facing."),
         };
     }
 
     /// <summary>Writes, once, the picture of a half of a door of a colour, upright in a side wall or lying in a floor or a ceiling.</summary>
-    private string DoorHalfPicture(string colourName, RgbaPixel colour, CellEdge edge)
+    private string DoorHalfPicture(string colourName, RgbaPixel colour, AreaCellEdge edge)
     {
-        bool side = edge is CellEdge.Left or CellEdge.Right;
+        bool side = edge is AreaCellEdge.Left or AreaCellEdge.Right;
         string path = $"areas/doors/{colourName}_{(side ? "side" : "floor")}.png";
         if (_doorHalvesWritten.Add(path))
         {
@@ -174,10 +165,10 @@ public sealed partial class EngineAssetWriter
         int x = half.Column * VariaMap.TilePixels, y = half.Row * VariaMap.TilePixels;
         (int left, int top) = half.Edge switch
         {
-            CellEdge.Left => (x, y + VariaMap.DoorHalfStart),
-            CellEdge.Right => (x + VariaMap.TilePixels - VariaMap.DoorHalfDeep, y + VariaMap.DoorHalfStart),
-            CellEdge.Top => (x + VariaMap.DoorHalfStart, y),
-            CellEdge.Bottom => (x + VariaMap.DoorHalfStart, y + VariaMap.TilePixels - VariaMap.DoorHalfDeep),
+            AreaCellEdge.Left => (x, y + VariaMap.DoorHalfStart),
+            AreaCellEdge.Right => (x + VariaMap.TilePixels - VariaMap.DoorHalfDeep, y + VariaMap.DoorHalfStart),
+            AreaCellEdge.Top => (x + VariaMap.DoorHalfStart, y),
+            AreaCellEdge.Bottom => (x + VariaMap.DoorHalfStart, y + VariaMap.TilePixels - VariaMap.DoorHalfDeep),
             _ => throw new ArgumentOutOfRangeException(nameof(half), half.Edge, "Undefined cell edge."),
         };
         var marker = new AreaMarkerData { X = left, Y = top };
@@ -185,6 +176,7 @@ public sealed partial class EngineAssetWriter
         marker.Row = half.Row;
         marker.Picture = picture;
         marker.When = AreaMarkerShows.Explored;
+        marker.Edge = half.Edge;
         if (unless.Length > 0)
             marker.Unless = unless;
         return marker;

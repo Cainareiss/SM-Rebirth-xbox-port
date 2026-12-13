@@ -295,7 +295,7 @@ public sealed partial class EngineAssetWriter
             Position16<MapPixels> marker = screens.Maps.SaveMarkers.Get(station), anchor = FileSelectMapLoadAnchors.Get(station);
             stations[SavedEntryPoint(station)] = new SaveStationData
             {
-                Area = Named(station.Area), X = marker.X, Y = marker.Y, Anchor = Place(anchor.X, anchor.Y),
+                X = marker.X, Y = marker.Y, Anchor = Place(anchor.X, anchor.Y),
             };
         }
 

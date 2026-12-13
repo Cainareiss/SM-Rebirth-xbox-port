@@ -288,6 +288,21 @@ public sealed class RoomChecks
     }
 
     [Check]
+    public void ARoomMarksTheCellsOfThePlaceTheWorldsLayoutPutsItIn()
+    {
+        string wide = new('.', 64);
+        using var world = new StandInWorld(wide, wide, wide, wide, wide, new string('#', 64)).StartAt(300, 80);
+        world.Room.Area = "caves";
+        world.Room.MapCell = new Vector2I(4, 7);
+        world.LayOut(index => index.Laid(
+            index.Authored.Leads, index.Authored.Items, new Dictionary<string, RoomPlace> { ["Room"] = new("lake", new Vector2I(10, 2)) }));
+        world.Setup();
+        world.Step(1);
+        Expect.True(world.Session.Progress.IsExplored("lake", 11, 2));
+        Expect.False(world.Session.Progress.IsExplored("caves", 5, 7));
+    }
+
+    [Check]
     public void StoppedGroupsDoNotRunWhileTheRestDo()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);

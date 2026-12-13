@@ -275,6 +275,46 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         ShowTilesInPlace();
     }
 
+    /// <summary>
+    /// Walls up <paramref name="region"/>, in tiles, with the tile beyond one side of it, as a doorway the world's
+    /// layout leads nowhere is walled up (#4886): a region taller than it is wide takes the tile above it, cloned down
+    /// through it; any other the tile to its left, cloned across. It stays so while the layout is loaded.
+    /// </summary>
+    /// <exception cref="ArgumentException">The region is empty, or lies against the layout's edge on the side its tile is taken from, or past an edge.</exception>
+    public void WallUp(Rect2I region)
+    {
+        bool down = region.Size.Y > region.Size.X;
+        Vector2I from = down ? new Vector2I(region.Position.X, region.Position.Y - 1) : new Vector2I(region.Position.X - 1, region.Position.Y);
+        if (region.Size.X <= 0 || region.Size.Y <= 0 || from.X < 0 || from.Y < 0 || region.End.X > Layout.Columns || region.End.Y > Layout.Rows)
+            throw new ArgumentException($"The tiles {region} of the layout {LayoutFile} cannot be walled up with the tile at {from}.", nameof(region));
+        for (int row = region.Position.Y; row < region.End.Y; row++)
+        {
+            for (int column = region.Position.X; column < region.End.X; column++)
+                _tiles[row][column] = down ? _tiles[from.Y][column] : _tiles[row][from.X];
+        }
+
+        ShowTilesInPlace();
+    }
+
+    /// <summary>
+    /// Makes <paramref name="region"/>, in tiles, empty air, as the head of a doorway walled up is (#4886). It stays so
+    /// while the layout is loaded.
+    /// </summary>
+    /// <exception cref="ArgumentException">The region is empty or lies past an edge of the layout.</exception>
+    public void ClearToAir(Rect2I region)
+    {
+        if (region.Size.X <= 0 || region.Size.Y <= 0 || region.Position.X < 0 || region.Position.Y < 0 || region.End.X > Layout.Columns || region.End.Y > Layout.Rows)
+            throw new ArgumentException($"The tiles {region} of the layout {LayoutFile} are not all within it.", nameof(region));
+        var air = new TileDefinition(TileKind.Empty, null, "", 0, 0, "");
+        for (int row = region.Position.Y; row < region.End.Y; row++)
+        {
+            for (int column = region.Position.X; column < region.End.X; column++)
+                _tiles[row][column] = air;
+        }
+
+        ShowTilesInPlace();
+    }
+
     /// <summary>Takes a named patch back, restoring the tiles it replaced. Taking back one not applied changes nothing.</summary>
     public void RevertPatch(string name)
     {

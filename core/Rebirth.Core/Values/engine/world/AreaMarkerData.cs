@@ -33,4 +33,7 @@ public sealed partial class AreaMarkerData
 
     /// <summary>A fact under which it does not show.</summary>
     public string? Unless { get; set; }
+
+    /// <summary>The edge of its cell it lies on, as a half of a door does; none for one within its cell.</summary>
+    public AreaCellEdge? Edge { get; set; }
 }

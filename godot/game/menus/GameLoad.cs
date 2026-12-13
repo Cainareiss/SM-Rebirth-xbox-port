@@ -100,16 +100,10 @@ public partial class GameLoad : GameMode
     public static string SavedArea(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return SavedLeavingCeres(session) ? Data.Areas.Ceres : AreaOf(session, session.Saves.Read(session.Slot).Room);
-    }
-
-    /// <summary>The area of the room whose scene is <paramref name="room"/>.</summary>
-    private static string AreaOf(GameSession session, string room)
-    {
-        Engine.World.Room made = session.Definition.CreateRoom(room, session.Content);
-        string area = made.Area;
-        made.Free();
-        return area;
+        if (SavedLeavingCeres(session))
+            return Data.Areas.Ceres;
+        SaveData save = session.Saves.Read(session.Slot);
+        return save.LayoutIn(session.WorldIndex).PlaceOf(save.Room).Area;
     }
 
     /// <summary>
@@ -191,7 +185,7 @@ public partial class GameLoad : GameMode
             session.Player.Inventory.Fill(Engine.Actors.Inventory.Energy);
 
             // Landing moves the game to the landing's area, whose copy of the explored map the live map is loaded from.
-            KeptExploredMaps.Of(session).LoadLive(AreaOf(session, room));
+            KeptExploredMaps.Of(session).LoadLive(session.Layout.PlaceOf(room).Area);
             return new Arrival(new PlayingMode(room, entryPoint), Arrival.LandingWaits);
         });
     }

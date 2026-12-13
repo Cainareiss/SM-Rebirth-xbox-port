@@ -28,6 +28,7 @@ About = "draygon_defeated"
 script = ExtResource("2")
 Area = "maridia"
 MapCell = Vector2i(26, 8)
+MapCells = Array[Vector2i]([Vector2i(0, 0)])
 Versions = Array[ExtResource("1")]([SubResource("r1")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

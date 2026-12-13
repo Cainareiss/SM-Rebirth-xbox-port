@@ -36,6 +36,7 @@ Parts = Array[ExtResource("5")]([SubResource("r2")])
 script = ExtResource("2")
 Area = "norfair"
 MapCell = Vector2i(20, 15)
+MapCells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2)])
 Versions = Array[ExtResource("1")]([SubResource("r1")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

@@ -7,22 +7,28 @@ using Godot;
 namespace Engine.World;
 
 /// <summary>
-/// The world as its rooms' scenes give it: every exit as authored, every place an item lies and the area of every room,
-/// read from every room of the game once. It is the template a game's layout is made from (<see cref="Authored"/>, <see cref="Laid"/>), and
-/// what a passage between rooms knows of an exit before its room is made (<see cref="Exit"/>).
+/// The world as its rooms' scenes give it: every exit as authored, every place an item lies, the place of every room on
+/// the maps and its shape there, and the room of every entry point, read from every room of the game once. It is the
+/// template a game's layout is made from (<see cref="Authored"/>, <see cref="Laid"/>), and what a passage between rooms
+/// knows of an exit before its room is made (<see cref="Exit"/>).
 /// </summary>
 public sealed class WorldIndex
 {
     private readonly Dictionary<ExitRef, AuthoredExit> _exits;
     private readonly Dictionary<string, string> _itemTypes;
-    private readonly Dictionary<string, string> _areas;
+    private readonly Dictionary<string, RoomPlace> _places;
+    private readonly Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)> _shapes;
+    private readonly Dictionary<string, string> _entryRooms;
 
-    private WorldIndex(Dictionary<ExitRef, AuthoredExit> exits, Dictionary<string, string> itemTypes, Dictionary<string, string> areas)
+    private WorldIndex(
+        Dictionary<ExitRef, AuthoredExit> exits, Dictionary<string, string> itemTypes, Dictionary<string, RoomPlace> places,
+        Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)> shapes, Dictionary<string, string> entryRooms)
     {
-        (_exits, _itemTypes, _areas) = (exits, itemTypes, areas);
+        (_exits, _itemTypes, _places, _shapes, _entryRooms) = (exits, itemTypes, places, shapes, entryRooms);
         Authored = new WorldLayout(
             exits.Values.ToDictionary(exit => exit.Ref, exit => exit.LeadsTo),
             new Dictionary<string, string>(itemTypes, StringComparer.Ordinal),
+            new Dictionary<string, RoomPlace>(places, StringComparer.Ordinal),
             isAuthored: true);
     }
 
@@ -35,12 +41,33 @@ public sealed class WorldIndex
     /// <summary>The item type file authored at every place an item lies, by the name the place is remembered by.</summary>
     public IReadOnlyDictionary<string, string> ItemTypes => _itemTypes;
 
-    /// <summary>The area the room of the scene <paramref name="room"/> is in, as its scene gives it.</summary>
+    /// <summary>Every room of the world, by its scene.</summary>
+    public IReadOnlyCollection<string> Rooms => _places.Keys;
+
+    /// <summary>The place on the maps of the room of the scene <paramref name="room"/>, as its scene gives it.</summary>
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
-    public string AreaOf(string room) =>
-        _areas.TryGetValue(room, out string? area)
-            ? area
+    public RoomPlace PlaceOf(string room) =>
+        _places.TryGetValue(room, out RoomPlace place)
+            ? place
             : throw new InvalidOperationException($"The world has no room \"{room}\".");
+
+    /// <summary>
+    /// The cells of its map that are the room of the scene <paramref name="room"/>'s own, from its top-left cell
+    /// (<see cref="Room.MapCells"/>): none for a room on no map, or one whose every cell another room holds.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The world has no such room.</exception>
+    public IReadOnlyList<Vector2I> ShapeOf(string room) => Shape(room).Cells;
+
+    /// <summary>The width and height of one of its map's cells in the room of the scene <paramref name="room"/>, in its pixels (<see cref="Room.MapCellSize"/>).</summary>
+    /// <exception cref="InvalidOperationException">The world has no such room.</exception>
+    public Vector2I CellSizeOf(string room) => Shape(room).CellSize;
+
+    /// <summary>The scene of the room that has the entry point named <paramref name="entryPoint"/>.</summary>
+    /// <exception cref="InvalidOperationException">No room of the world has an entry point of that name.</exception>
+    public string RoomOfEntry(string entryPoint) =>
+        _entryRooms.TryGetValue(entryPoint, out string? room)
+            ? room
+            : throw new InvalidOperationException($"No room of the world has an entry point named \"{entryPoint}\".");
 
     /// <summary>The exit <paramref name="exit"/> as authored.</summary>
     /// <exception cref="InvalidOperationException">The world has no such exit.</exception>
@@ -50,14 +77,19 @@ public sealed class WorldIndex
             : throw new InvalidOperationException($"The world has no exit {exit}.");
 
     /// <summary>
-    /// The layout in which the exits lead as <paramref name="leads"/> says, null for nowhere, and the items lie as
-    /// <paramref name="items"/> says: it must name every exit and every place of the world, and nothing else.
+    /// The layout in which the exits lead as <paramref name="leads"/> says, null for nowhere, the items lie as
+    /// <paramref name="items"/> says and the rooms lie on the maps as <paramref name="places"/> says: it must name
+    /// every exit, every place an item lies and every room of the world, and nothing else.
     /// </summary>
-    /// <exception cref="InvalidOperationException">It leaves out or adds an exit or a place, or leads to an exit the world has not.</exception>
-    public WorldLayout Laid(IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items)
+    /// <exception cref="InvalidOperationException">
+    /// It leaves out or adds an exit, a place or a room, or leads to an exit the world has not.
+    /// </exception>
+    public WorldLayout Laid(
+        IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items, IReadOnlyDictionary<string, RoomPlace> places)
     {
         ArgumentNullException.ThrowIfNull(leads);
         ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(places);
         var mistakes = new List<string>();
         mistakes.AddRange(_exits.Keys.Where(exit => !leads.ContainsKey(exit)).Select(exit => $"It says nothing of the exit {exit}."));
         mistakes.AddRange(leads.Keys.Where(exit => !_exits.ContainsKey(exit)).Select(exit => $"It names {exit}, which the world has not."));
@@ -65,11 +97,14 @@ public sealed class WorldIndex
         mistakes.AddRange(_itemTypes.Keys.Where(place => !items.ContainsKey(place)).Select(place => $"It says nothing of the item at \"{place}\"."));
         mistakes.AddRange(items.Keys.Where(place => !_itemTypes.ContainsKey(place)).Select(place => $"It names an item at \"{place}\", a place the world has not."));
         mistakes.AddRange(items.Where(item => item.Value.Length == 0).Select(item => $"It names no item type at \"{item.Key}\"."));
+        mistakes.AddRange(_places.Keys.Where(room => !places.ContainsKey(room)).Select(room => $"It says nothing of the place of the room \"{room}\"."));
+        mistakes.AddRange(places.Keys.Where(room => !_places.ContainsKey(room)).Select(room => $"It places the room \"{room}\", which the world has not."));
         if (mistakes.Count > 0)
             throw new InvalidOperationException("The layout does not fit the world:\n" + string.Join("\n", mistakes));
         return new WorldLayout(
             new Dictionary<ExitRef, ExitRef?>(leads),
             new Dictionary<string, string>(items, StringComparer.Ordinal),
+            new Dictionary<string, RoomPlace>(places, StringComparer.Ordinal),
             isAuthored: false);
     }
 
@@ -108,22 +143,28 @@ public sealed class WorldIndex
 
     /// <summary>The world of <paramref name="rooms"/>, each made from the scene given beside it and not yet set up.</summary>
     /// <exception cref="InvalidOperationException">
-    /// An exit leads to an exit the rooms have not, or an item has no type or no name to be remembered by, or shares it.
+    /// An exit leads to an exit the rooms have not, an item has no type or no name to be remembered by, or shares it,
+    /// or two rooms have an entry point of one name.
     /// </exception>
     public static WorldIndex Of(IEnumerable<(string Scene, Room Room)> rooms)
     {
         ArgumentNullException.ThrowIfNull(rooms);
         var exits = new Dictionary<ExitRef, AuthoredExit>();
         var itemTypes = new Dictionary<string, string>(StringComparer.Ordinal);
-        var areas = new Dictionary<string, string>(StringComparer.Ordinal);
+        var places = new Dictionary<string, RoomPlace>(StringComparer.Ordinal);
+        var shapes = new Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)>(StringComparer.Ordinal);
+        var entryRooms = new Dictionary<string, string>(StringComparer.Ordinal);
         var mistakes = new List<string>();
         foreach ((string scene, Room room) in rooms)
         {
-            areas.Add(scene, room.Area);
+            places.Add(scene, new RoomPlace(room.Area, room.MapCell));
+            shapes.Add(scene, ([.. room.MapCells], room.MapCellSize));
             foreach (Node child in room.GetChildren())
             {
                 if (child is RoomExit exit)
                     exits.Add(new ExitRef(scene, exit.Name), exit.Authored(scene));
+                else if (child is EntryPoint entry && !entryRooms.TryAdd(entry.Name, scene))
+                    mistakes.Add($"The rooms \"{entryRooms[entry.Name]}\" and \"{scene}\" both have an entry point named \"{entry.Name}\".");
             }
 
             foreach (Item item in Descendants(room).OfType<Item>())
@@ -140,8 +181,13 @@ public sealed class WorldIndex
             .Select(exit => $"The exit {exit.Ref} leads to {exit.LeadsTo}, which is no exit of the world."));
         if (mistakes.Count > 0)
             throw new InvalidOperationException("The world's rooms do not fit together:\n" + string.Join("\n", mistakes));
-        return new WorldIndex(exits, itemTypes, areas);
+        return new WorldIndex(exits, itemTypes, places, shapes, entryRooms);
     }
+
+    private (IReadOnlyList<Vector2I> Cells, Vector2I CellSize) Shape(string room) =>
+        _shapes.TryGetValue(room, out (IReadOnlyList<Vector2I> Cells, Vector2I CellSize) shape)
+            ? shape
+            : throw new InvalidOperationException($"The world has no room \"{room}\".");
 
     /// <summary>The indexes made so far, by the content they were made from and the list of rooms.</summary>
     private static readonly ConditionalWeakTable<ContentLibrary, Dictionary<string, WorldIndex>> Made = [];

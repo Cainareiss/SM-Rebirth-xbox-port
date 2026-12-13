@@ -176,6 +176,33 @@ public partial class FactThen(string fact, Func<GameMode> next) : GameMode
     }
 }
 
+/// <summary>
+/// For a probe: lays the world out as the Randomizer mod's map <paramref name="map"/> does (the authored world for a
+/// negative one), with every area's map revealed where asked, then hands over to the mode it is given.
+/// </summary>
+public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next) : GameMode
+{
+    public MapWorldThen() : this(-1, false, () => throw new InvalidOperationException("No next mode.")) { }
+
+    public override GameMode Step(GameInput input)
+    {
+        Engine.World.WorldIndex index = Session.WorldIndex;
+        if (map >= 0)
+        {
+            Game.Randomizer.PoolMap drawn = Game.Randomizer.MapPool.In(Session.Content).Maps[map];
+            Session.UseLayout(index.Laid(drawn.LeadsIn(index), index.Authored.Items, drawn.PlacesOf()));
+        }
+
+        if (revealAll)
+        {
+            foreach (string area in index.Rooms.Select(room => Session.Layout.PlaceOf(room).Area).Where(area => area.Length > 0).Distinct())
+                Session.Progress.Record(Engine.World.Objects.Station.MapRevealedFact(area));
+        }
+
+        return next();
+    }
+}
+
 /// <summary>For a probe: grants every piece of equipment on its first update, then hands over to the mode it is given.</summary>
 /// <summary>Shows the map of the saved game in the session's slot.</summary>
 public partial class SaveMapThen : GameMode
@@ -269,6 +296,11 @@ public partial class FxShots : Node
         ("filter_t4885_shaderimport_set-filter=crt-pi.glslp_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
         // #4882: the RANDOMIZER page as it opens.
         ("randomizer_t4882_randomizer_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        // #4886: a door MAP's first map walls up, and the pause's map of that world, each with the authored world's.
+        ("map_t4886_walled_randomizer_at30", "res://game/rooms/brinstar/skree_boost.tscn", "-", 440, 140, Facing.Right, false, 31),
+        ("map_t4886_walled_mapworld0_randomizer_at30", "res://game/rooms/brinstar/skree_boost.tscn", "-", 440, 140, Facing.Right, false, 31),
+        ("pausemap_t4886_revealall_randomizer_at150", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 151),
+        ("pausemap_t4886_mapworld0_revealall_randomizer_at150", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 151),
     ];
 
     private int _index = -1;
@@ -399,6 +431,12 @@ public partial class FxShots : Node
                     return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true, ShownTime = new TimeSpan(1, 23, 45) };
                 if (room.Name.StartsWith("ending", StringComparison.Ordinal))
                     return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true };
+                // A row "_mapworld<N>" plays in the world of the Randomizer mod's map N (#4886), its items as authored; with
+                // "_revealall", every area's map revealed.
+                if (System.Text.RegularExpressions.Regex.Match(room.Name, "_mapworld([0-9]+)") is { Success: true } mapWorld)
+                    return new MapWorldThen(int.Parse(mapWorld.Groups[1].Value), room.Name.Contains("_revealall", StringComparison.Ordinal), play);
+                if (room.Name.Contains("_revealall", StringComparison.Ordinal))
+                    return new MapWorldThen(-1, true, play);
                 // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
                 // A row "_powerbombs" enters its room carrying every piece of equipment, power bombs among them.
                 if (room.Name.Contains("_powerbombs", StringComparison.Ordinal))

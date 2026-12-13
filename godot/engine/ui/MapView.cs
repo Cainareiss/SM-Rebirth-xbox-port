@@ -55,10 +55,7 @@ public partial class MapView : Node2D
 
     private Area? _area;
     private Progress? _progress;
-    private Texture2D? _sheet;
-    private Texture2D? _unexploredSheet;
-    private Texture2D? _hereSheet;
-    private Texture2D? _fillSheet;
+    private readonly Dictionary<AreaSheet, SheetPictures> _sheets = [];
     private readonly Dictionary<AreaLabel, Texture2D> _labels = [];
     private readonly Dictionary<AreaLabel, Node2D> _labelWords = [];
     private readonly Dictionary<string, Texture2D> _markers = new(StringComparer.Ordinal);
@@ -73,10 +70,16 @@ public partial class MapView : Node2D
         ArgumentNullException.ThrowIfNull(text);
         _area = area;
         _progress = progress;
-        _sheet = content.LoadTexture(area.Sheet);
-        _unexploredSheet = area.UnexploredSheet.Length > 0 ? content.LoadTexture(area.UnexploredSheet) : null;
-        _hereSheet = area.HereSheet.Length > 0 ? content.LoadTexture(area.HereSheet) : null;
-        _fillSheet = content.LoadTexture(area.FillSheet);
+        _sheets.Clear();
+        foreach (AreaSheet sheet in area.Cells.Select(cell => cell.Sheet).Concat(area.Markers.Select(marker => marker.Sheet)).Distinct())
+        {
+            _sheets[sheet] = new SheetPictures(
+                content.LoadTexture(sheet.Sheet),
+                sheet.UnexploredSheet.Length > 0 ? content.LoadTexture(sheet.UnexploredSheet) : null,
+                sheet.HereSheet.Length > 0 ? content.LoadTexture(sheet.HereSheet) : null,
+                content.LoadTexture(sheet.FillSheet));
+        }
+
         _labels.Clear();
         foreach (Node2D words in _labelWords.Values)
         {
@@ -169,25 +172,26 @@ public partial class MapView : Node2D
     /// <inheritdoc/>
     public override void _Draw()
     {
-        if (_area is null || _sheet is null)
+        if (_area is null)
             return;
         if (DrawsCells)
         {
             foreach (AreaCell cell in CellsDrawn())
             {
-                if (Here == cell.Place && _hereSheet is not null)
-                    DrawSmallPicture(cell.Place, cell.Shows, _hereSheet, Colors.White);
+                SheetPictures pictures = _sheets[cell.Sheet];
+                if (Here == cell.Place && pictures.Here is not null)
+                    DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Here, Colors.White);
                 else if (IsExplored(cell))
                 {
-                    DrawSmallPicture(cell.Place, cell.Shows, _sheet, Colors.White);
+                    DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Explored, Colors.White);
                     // A cell whose fill shows in a colour of its own has it laid over the sheet's (#4524, #4525).
-                    if (cell.Fill is { } fill && _fillSheet is not null)
-                        DrawSmallPicture(cell.Place, cell.Shows, _fillSheet, fill);
+                    if (cell.Fill is { } fill)
+                        DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Fill, fill);
                 }
-                else if (_unexploredSheet is not null)
-                    DrawSmallPicture(cell.Place, cell.Shows, _unexploredSheet, Colors.White);
+                else if (pictures.Unexplored is not null)
+                    DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Unexplored, Colors.White);
                 else
-                    DrawSmallPicture(cell.Place, cell.Shows, _sheet, RevealedTint);
+                    DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Explored, RevealedTint);
             }
         }
 
@@ -213,18 +217,21 @@ public partial class MapView : Node2D
             if (marker.Picture.Length > 0)
                 DrawTexture(_markers[PictureOf(marker)], marker.At - first * _area.TileSize);
             else
-                DrawSmallPicture(marker.Place, marker.Shows, _sheet, Colors.White);
+                DrawSmallPicture(marker.Place, marker.Sheet, marker.Shows, _sheets[marker.Sheet].Explored, Colors.White);
         }
     }
 
-    /// <summary>Draws one of the map's small pictures, from one of the area's sheets, over a cell's place in the window.</summary>
-    private void DrawSmallPicture(Vector2I place, string shows, Texture2D sheet, Color tint)
+    /// <summary>Draws one of the map's small pictures, from one of <paramref name="sheet"/>'s pictures, over a cell's place in the window.</summary>
+    private void DrawSmallPicture(Vector2I place, AreaSheet sheet, string shows, Texture2D picture, Color tint)
     {
         Area area = Shown().Area;
         Vector2I first = Window.X <= 0 || Window.Y <= 0 ? Vector2I.Zero : Centre - Window / 2;
         Vector2I at = (place - first) * area.TileSize;
-        DrawTextureRectRegion(sheet, new Rect2(at, new Vector2(area.TileSize, area.TileSize)), area.PictureOf(shows), tint);
+        DrawTextureRectRegion(picture, new Rect2(at, new Vector2(area.TileSize, area.TileSize)), sheet.PictureOf(shows), tint);
     }
+
+    /// <summary>The pictures of one area's sheets, loaded: explored, unexplored and here where given, and the fill.</summary>
+    private sealed record SheetPictures(Texture2D Explored, Texture2D? Unexplored, Texture2D? Here, Texture2D Fill);
 
     /// <summary>The area and progress being shown.</summary>
     private (Area Area, Progress Progress) Shown() =>

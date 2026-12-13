@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.World;
 using Rebirth.Json;
 
 namespace Engine.Core;
@@ -83,6 +84,14 @@ public sealed partial class SaveData
     /// </summary>
     public SavedLayout? Layout { get; set; }
 
+    /// <summary>The layout of the saved game's world, of the world <paramref name="index"/> gives: its own, or the authored one where it keeps none.</summary>
+    /// <exception cref="InvalidOperationException">The layout kept does not fit the world (<see cref="SavedLayout.Restore"/>).</exception>
+    public WorldLayout LayoutIn(WorldIndex index)
+    {
+        ArgumentNullException.ThrowIfNull(index);
+        return Layout is { } kept ? kept.Restore(index) : index.Authored;
+    }
+
     /// <summary>The saved form of <paramref name="session"/>'s game, to resume in <paramref name="room"/> at <paramref name="entryPoint"/>.</summary>
     public static SaveData Capture(GameSession session, string room, string entryPoint)
     {
@@ -138,7 +147,7 @@ public sealed partial class SaveData
     /// <summary>Puts this saved game into <paramref name="session"/>: its world's layout, its progress and its player's inventory.</summary>
     public void ApplyTo(GameSession session)
     {
-        session.UseLayout(Layout?.Restore(session.WorldIndex) ?? session.WorldIndex.Authored);
+        session.UseLayout(LayoutIn(session.WorldIndex));
         Restore(session.Progress);
         foreach ((string name, string value) in Settings)
             session.GameLayer[name] = value;

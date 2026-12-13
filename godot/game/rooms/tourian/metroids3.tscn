@@ -74,6 +74,7 @@ Parts = Array[ExtResource("1")]([SubResource("r8"), SubResource("r9")])
 script = ExtResource("3")
 Area = "tourian"
 MapCell = Vector2i(14, 14)
+MapCells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0), Vector2i(5, 0)])
 Versions = Array[ExtResource("2")]([SubResource("r2"), SubResource("r3")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

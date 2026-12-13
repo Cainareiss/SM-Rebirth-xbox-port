@@ -16,17 +16,34 @@ namespace Engine.World;
 /// </summary>
 public partial class Room : Node2D
 {
-    /// <summary>The name of the area the room is in; empty for a room on no map.</summary>
+    /// <summary>
+    /// The name of the area the room is in as authored; empty for a room on no map. Play reads where the world's layout
+    /// puts the room (<see cref="Place"/>), of which this is the template.
+    /// </summary>
     [Export]
     public string Area { get; set; } = "";
 
-    /// <summary>The map cell of the room's top-left corner.</summary>
+    /// <summary>The map cell of the room's top-left corner as authored, the template of <see cref="Place"/>'s.</summary>
     [Export]
     public Vector2I MapCell { get; set; }
+
+    /// <summary>
+    /// The cells of its area's map that are the room's own, from <see cref="MapCell"/>: those it is drawn in, which go
+    /// with it wherever the world's layout puts it. Empty for a room on no map, or one whose every cell another room
+    /// holds, as a room lying over another does.
+    /// </summary>
+    [Export]
+    public Godot.Collections.Array<Vector2I> MapCells { get; set; } = [];
 
     /// <summary>The width and height of one map cell, in room pixels.</summary>
     [Export]
     public Vector2I MapCellSize { get; set; } = new(256, 256);
+
+    /// <summary>The name the world knows the room by: its scene, or for a room made by code, its node's name.</summary>
+    public string Scene => SceneFilePath.Length > 0 ? SceneFilePath : Name.ToString();
+
+    /// <summary>Where the world's layout puts the room on the maps (<see cref="WorldLayout.PlaceOf"/>).</summary>
+    public RoomPlace Place => Session.Layout.PlaceOf(Scene);
 
     /// <summary>The room's versions, in order; the first whose condition holds is used. Empty for a room with one version.</summary>
     [Export]
@@ -297,6 +314,8 @@ public partial class Room : Node2D
             }
         }
 
+        WallUpExitsLeadingNowhere();
+
         if (player.GetParent() != this)
         {
             player.GetParent()?.RemoveChild(player);
@@ -310,7 +329,7 @@ public partial class Room : Node2D
 
         // Said on the console, so that whoever plays can name the room when they report something, and kept by the
         // session for a recording of it to write.
-        session.EnteredRoom(SceneFilePath.Length > 0 ? SceneFilePath : Name.ToString(), entry.EntryPoint);
+        session.EnteredRoom(Scene, entry.EntryPoint);
         GD.Print($"[update {session.UpdateNumber}] room: {session.LastArrival!.Room}, entered at {(entry.EntryPoint.Length > 0 ? entry.EntryPoint : "a place given")}");
         // The player is put where they arrive before anything else enters, so that what enters finds them there.
         PlacePlayer(entry);
@@ -1586,17 +1605,50 @@ public partial class Room : Node2D
     }
 
     /// <summary>
+    /// Walls up every exit the world's layout leads nowhere that its scene leads somewhere (#4886), as a world laid out
+    /// anew leaves a door no room meets: its doorway takes the tile above it (<see cref="Terrain.WallUp"/>), its head,
+    /// a barrier whose corner lies within a tile of the doorway across it, is not there, its tiles as large as the
+    /// doorway from the barrier's corner empty air (<see cref="Terrain.ClearToAir"/>), and it is no exit of the room.
+    /// </summary>
+    private void WallUpExitsLeadingNowhere()
+    {
+        List<RoomExit> walled = [.. GetChildren().OfType<RoomExit>()
+            .Where(exit => exit.LeadsToRoom.Length > 0 && Session.Layout.LeadsTo(new ExitRef(Scene, exit.Name)) is null)];
+        int size = _terrain!.TileSize;
+        foreach (RoomExit exit in walled)
+        {
+            PixelRect doorway = exit.Area;
+            _terrain.WallUp(new Rect2I(doorway.Left / size, doorway.Top / size, doorway.Width / size, doorway.Height / size));
+            PixelRect head = doorway.Height > doorway.Width
+                ? new PixelRect(doorway.Left - size, doorway.Top, doorway.Width + 2 * size, doorway.Height)
+                : new PixelRect(doorway.Left, doorway.Top - size, doorway.Width, doorway.Height + 2 * size);
+            foreach (Objects.Barrier barrier in GetChildren().OfType<Objects.Barrier>()
+                         .Where(barrier => head.Contains(Mathf.RoundToInt(((Node2D)barrier).Position.X), Mathf.RoundToInt(((Node2D)barrier).Position.Y))).ToList())
+            {
+                var corner = new Vector2I(Mathf.RoundToInt(((Node2D)barrier).Position.X) / size, Mathf.RoundToInt(((Node2D)barrier).Position.Y) / size);
+                _terrain.ClearToAir(new Rect2I(corner, doorway.Width / size, doorway.Height / size));
+                RemoveChild(barrier);
+                barrier.Free();
+            }
+
+            RemoveChild(exit);
+            exit.Free();
+        }
+    }
+
+    /// <summary>
     /// Records the map cell the player is in as explored. Nothing is recorded while the player's place lies outside
     /// the room's blocks: beyond an edge they are in no cell of the room's.
     /// </summary>
     private void MarkExplored()
     {
-        if (Area.Length == 0 || !MapShown)
+        RoomPlace place = Place;
+        if (place.Area.Length == 0 || !MapShown)
             return;
         int x = Player.Position.X.Whole, y = Player.Position.Y.Whole;
         if (x < 0 || y < 0 || x >= Terrain.WidthInPixels || y >= Terrain.HeightInPixels)
             return;
-        Session.Progress.MarkExplored(Area, MapCell.X + x / MapCellSize.X, MapCell.Y + y / MapCellSize.Y);
+        Session.Progress.MarkExplored(place.Area, place.MapCell.X + x / MapCellSize.X, place.MapCell.Y + y / MapCellSize.Y);
     }
 
     /// <summary>
