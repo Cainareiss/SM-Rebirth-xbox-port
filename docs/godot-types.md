@@ -1825,7 +1825,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   page, is made into one: `SamusSpriteImport` cuts it by SpriteSomething's layout (`SpriteSheetLayout`, the layout
   shipped unchanged with its licence) into each body picture the sheet draws, as the cartridge's poses draw it, and
   writes them, with her colours file coloured by the words the sheet writes into her palettes (`SpriteSheetPalettes`,
-  SpriteSomething's rules), into the folder of a mod named for the sheet. Each picture carries a map of regions
+  SpriteSomething's rules), into the folder of a mod named for the sheet. The mod's colours file gives each colouring's
+  colours of her body alone (`SamusSpriteColoursData`), laid over the assets' key by key, so the rest of the file is the
+  game's as an update leaves it. Each picture carries a map of regions
   numbering every pixel by its ink, and her colourings give her body's colours ink by ink; a picture the sheet does
   not draw is the assets' own.
 - **What colours her is chosen once an update** (`Samus.StepColours`), after she has moved and just before she

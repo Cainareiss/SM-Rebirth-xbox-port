@@ -14,9 +14,10 @@ namespace Game.Sprites;
 /// Each picture is stored in the colours its body is stored in by the assets (the power suit's, or those a picture
 /// stored already coloured is pictured in), as the sheet gives them, with a map of regions beside it that numbers each
 /// pixel by the ink it is drawn in: the cartridge's palette row times sixteen and the colour's place in the row. Her
-/// colours file is the assets' own, its every colouring's colours of her body given anew, ink by ink, each its colour
-/// in the patched cartridge: the word the sheet writes at the colouring's address, or the cartridge's own where the
-/// sheet writes none. A picture the sheet draws no image of is not made: the assets' own is shown.
+/// colours file gives each colouring's colours of her body, ink by ink, each its colour in the patched cartridge: the
+/// word the sheet writes at the colouring's address, or the cartridge's own where the sheet writes none. It gives
+/// nothing else, so the rest of the file is the assets' own as the game has it, after an update too. A picture the
+/// sheet draws no image of is not made: the assets' own is shown.
 /// </remarks>
 public sealed class SamusSpriteImport
 {
@@ -309,13 +310,15 @@ public sealed class SamusSpriteImport
     }
 
     /// <summary>
-    /// Writes her colours file: the assets' own, each colouring's colours of her body given anew for the pictures made,
-    /// ink by ink and region by region, each the colour of the ink in the patched cartridge.
+    /// Writes her colours file: each colouring's colours of her body for the pictures made, ink by ink and region by
+    /// region, each the colour of the ink in the patched cartridge, and nothing else of the assets' file, which the mod's
+    /// is laid over key by key.
     /// </summary>
     private void WriteColours(string folder)
     {
         const string body = "samus/body";
-        foreach ((string shade, ColourChangeData shown) in _colours.Shades)
+        var given = new SamusSpriteColoursData();
+        foreach (string shade in _colours.Shades.Keys)
         {
             var swaps = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach ((int ink, SortedSet<string> stored) in _drawn)
@@ -326,13 +329,12 @@ public sealed class SamusSpriteImport
                     swaps[$"{from}/{ink}"] = colour;
             }
 
-            shown.Remove(body);
             if (swaps.Count > 0)
-                shown[body] = swaps;
+                given.Shades[shade] = new ColourChangeData { [body] = swaps };
         }
 
         string file = Path.Combine(folder, ColoursFile.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, _colours.Serialize());
+        File.WriteAllText(file, given.Serialize());
     }
 }
