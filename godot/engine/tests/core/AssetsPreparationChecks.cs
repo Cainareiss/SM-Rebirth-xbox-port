@@ -42,14 +42,14 @@ public sealed class AssetsPreparationChecks
     }
 
     /// <summary>
-    /// The mods installed in the player's files are not the assets': making the assets again, as an update does, leaves
+    /// The mods installed in the game's folder beside the assets are not the assets': making the assets again, as an update does, leaves
     /// them installed and whole (#4860).
     /// </summary>
     [Check]
     public void ModsInstalledSurviveTheAssetsBeingMadeAgain()
     {
         using var place = new Place();
-        string folder = Path.Combine(place.Root, "player", InstalledMods.Folder);
+        string folder = Path.Combine(place.Root, InstalledMods.Folder);
         var mods = new InstalledMods(folder, _ => true);
         using (var bytes = new MemoryStream())
         {
@@ -227,6 +227,9 @@ public sealed class AssetsPreparationChecks
             steps.Report(new MakingProgress("Reading", 0, "0 of 2"));
             steps.Report(new MakingProgress("Reading", 0.001f, "0 of 2"));
             steps.Report(new MakingProgress("Reading", 0.5f, "1 of 2"));
+            // As the game's maker does, the folder is made anew whole.
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
             Directory.CreateDirectory(folder);
             File.WriteAllBytes(Path.Combine(folder, "made.txt"), File.ReadAllBytes(source));
             Makings++;

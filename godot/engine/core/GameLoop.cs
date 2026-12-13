@@ -168,11 +168,26 @@ public partial class GameLoop : Node
                 GD.Print($"Playing the recording {_playback.File}, {_playback.Updates} updates, from the player's files in {PlayerFiles.Folder}");
             }
 
+            // The saves and the mods are kept in the game's own folder, each copy of the game with its own (#4860); where
+            // earlier versions kept them among the player's files, they are moved in, in place of any there. A recording
+            // played keeps to its own folder, which holds its saves and no mods.
+            string savesFolder = _playback is not null
+                ? PlayerFiles.PathOf(InputRecording.SavesFolder)
+                : Path.Combine(ContentLibrary.GameFolder, InputRecording.SavesFolder);
+            string modsFolder = _playback is not null
+                ? PlayerFiles.PathOf(InstalledMods.Folder)
+                : Path.Combine(ContentLibrary.GameFolder, InstalledMods.Folder);
+            if (_playback is null)
+            {
+                PlayerFiles.Move(PlayerFiles.PathOf(InputRecording.SavesFolder), savesFolder);
+                PlayerFiles.Move(PlayerFiles.PathOf(InstalledMods.Folder), modsFolder);
+            }
+
             // Started with --record, the session is recorded from the player's files it starts with, as they stand
             // before anything of the game reads or writes them.
             if (InputRecording.AskedFile(arguments, recordings) is { } file)
             {
-                _recording = InputRecording.Begin(file, PlayerFiles.Folder, ProjectSettings.GetSetting("application/config/version", "").AsString());
+                _recording = InputRecording.Begin(file, PlayerFiles.Folder, savesFolder, ProjectSettings.GetSetting("application/config/version", "").AsString());
                 GD.Print($"Recording the inputs to {_recording.File}");
             }
 
@@ -200,10 +215,8 @@ public partial class GameLoop : Node
             options.AddMissingControls(definition.StandardControls);
             options.ApplyBindings(actions);
             IInputSource source = _playback is not null ? _playback : Devices(actions, options);
-            var saves = new SaveFile(PlayerFiles.PathOf(InputRecording.SavesFolder), definition.SaveSlots);
-            // The player's mods are installed in the game's data, beside the saves (#4860); a recording played keeps to
-            // its own folder, which holds none.
-            var mods = new InstalledMods(PlayerFiles.PathOf(InstalledMods.Folder), definition.IsLookOrSound);
+            var saves = new SaveFile(savesFolder, definition.SaveSlots);
+            var mods = new InstalledMods(modsFolder, definition.IsLookOrSound);
             Start(definition, source, ContentLibrary.ForProject(), mods, saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
 

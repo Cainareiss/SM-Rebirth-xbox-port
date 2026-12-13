@@ -494,7 +494,8 @@ placed from the `ShownView` and fills the display, not the standard screen.
   tried without being copied over those; an exported game makes nothing into a folder named so, and a folder that is
   not there fails the start.
 - Mods (#4860) are archives of files laid out as the assets are, with a manifest (`mod.json`), installed into the
-  player's files (`mods`, `Engine.Content.InstalledMods`), never into the assets, which updates make again; they are
+  game's own folder (`mods`, beside `assets`, `Engine.Content.InstalledMods`, `ContentLibrary.GameFolder`), never into
+  the assets, which updates make again, each copy of the game with its own; they are
   found, installed, switched, ordered, updated and uninstalled only through the title's MODS page
   (`Game.Menus.ModsMode`): from a file, or from a GitHub repository's `Mods` folder, the project's own always among them
   and the player's added, each file checked against the git hash GitHub gives of it (`Game.Menus.ModRepository`,
@@ -516,10 +517,13 @@ placed from the `ShownView` and fills the display, not the standard screen.
   pack's zip as it is downloaded, with no manifest, or a single shader file, into a mod of its own (`ShaderImport`,
   #4884, #4885). A mod the
   game makes is named for what it was made of (`InstalledMods.MadeManifest`).
-- The player's own files (saves, options, mods, the tester's assists) are kept in one folder, named in
-  one place (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in
-  `RECOMPLAUNCHER_DATA` when it starts the game, so that the launcher moves, backs up and uninstalls the game with
-  them (#4669). A new kind of the player's file is put there through `PlayerFiles.PathOf`, never by `user://`. The
+- The saves and the mods are kept in the game's own folder, `saves` and `mods` beside `assets`
+  (`ContentLibrary.GameFolder`), each copy of the game with its own; where earlier versions kept them among the
+  player's files, the game moves them in as it starts, in place of any there (`PlayerFiles.Move`). The player's other
+  files (options, recordings, the tester's assists) are kept in one folder, named in one place
+  (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in `RECOMPLAUNCHER_DATA`
+  when it starts the game, so that the launcher moves, backs up and uninstalls the game with them (#4669). A new kind
+  of the player's file is put there through `PlayerFiles.PathOf`, never by `user://`. The
   renderer's file (`renderer.cfg`) is not the player's but Godot's, made from the player's RENDERER, which is kept with
   the options: Godot reads it from its own user folder as it starts, before the game runs, so it is there.
   What the launcher needs from a release is in `godot/recomplauncher.json`, which the release puts at the top of

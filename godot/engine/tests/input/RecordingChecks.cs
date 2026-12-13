@@ -58,7 +58,7 @@ public sealed class RecordingChecks
         File.WriteAllText(System.IO.Path.Combine(player, "options.json"), "{\n  \"Volume\": 3\n}");
         string file = System.IO.Path.Combine(folder.Path, "written.jsonl");
 
-        using (InputRecording recording = InputRecording.Begin(file, player, "1.3.6"))
+        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.3.6"))
         {
             recording.Screen(1, 256, 224);
             recording.Played(1, new GameInput([GameAction.Right], [GameAction.Right], ["key:68"]));
@@ -85,7 +85,7 @@ public sealed class RecordingChecks
         Directory.CreateDirectory(player);
         string file = System.IO.Path.Combine(folder.Path, "pointer.jsonl");
 
-        using (InputRecording recording = InputRecording.Begin(file, player, "1.4.0"))
+        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0"))
         {
             recording.Played(1, new GameInput([], [], pointer: new Pointer(new Godot.Vector2I(120, 64), Moved: true, Pressed: true, Back: false, Wheel: 0)));
             recording.Played(2, new GameInput([], [], pointer: new Pointer(new Godot.Vector2I(120, 64), Moved: false, Pressed: false, Back: true, Wheel: -2)));
@@ -114,7 +114,7 @@ public sealed class RecordingChecks
         string file = System.IO.Path.Combine(folder.Path, "touches.jsonl");
         Touch[] two = [new(0, new(40, 200)), new(1, new(440, 210))];
 
-        using (InputRecording recording = InputRecording.Begin(file, player, "1.4.0"))
+        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0"))
         {
             recording.Played(1, new GameInput([], [], touches: two));
             recording.Played(2, new GameInput([], [], touches: two));
@@ -143,7 +143,7 @@ public sealed class RecordingChecks
         var tap = new Pointer(new Godot.Vector2I(40, 50), Moved: true, Pressed: true, Back: false, Wheel: 0, Tapped: true);
         var swipe = tap with { Moved = false, Pressed = false, Tapped = false, Swiped = Swipe.Left };
 
-        using (InputRecording recording = InputRecording.Begin(file, player, "1.4.0"))
+        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0"))
         {
             recording.Played(1, new GameInput([], [], pointer: tap));
             recording.Played(2, new GameInput([], [], pointer: swipe));

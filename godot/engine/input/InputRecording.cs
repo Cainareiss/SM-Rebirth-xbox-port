@@ -93,16 +93,17 @@ public sealed class InputRecording : IDisposable
 
     /// <summary>
     /// Begins a recording to <paramref name="file"/> of a session that starts from the player's files in
-    /// <paramref name="playerFolder"/> as they stand now, of the game's version <paramref name="version"/>.
+    /// <paramref name="playerFolder"/> and the saves in <paramref name="saves"/> as they stand now, of the game's version
+    /// <paramref name="version"/>.
     /// </summary>
-    public static InputRecording Begin(string file, string playerFolder, string version)
+    public static InputRecording Begin(string file, string playerFolder, string saves, string version)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
+        ArgumentException.ThrowIfNullOrWhiteSpace(saves);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)) ?? throw new ArgumentException($"\"{file}\" is in no folder."));
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string data in Directory.Exists(playerFolder) ? Directory.GetFiles(playerFolder, "*.json").Order(StringComparer.Ordinal) : Enumerable.Empty<string>())
             files[Path.GetFileName(data)] = System.IO.File.ReadAllText(data);
-        string saves = Path.Combine(playerFolder, SavesFolder);
         foreach (string save in Directory.Exists(saves) ? Directory.GetFiles(saves).Order(StringComparer.Ordinal) : Enumerable.Empty<string>())
             files[$"{SavesFolder}/{Path.GetFileName(save)}"] = System.IO.File.ReadAllText(save);
 

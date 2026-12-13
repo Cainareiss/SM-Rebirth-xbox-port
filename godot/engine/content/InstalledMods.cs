@@ -24,7 +24,7 @@ public sealed partial class InstalledMods
     /// <summary>The manifest's name, at the top of a mod's archive and of its folder.</summary>
     public const string ManifestFile = "mod.json";
 
-    /// <summary>The folder of the player's files the mods are installed in.</summary>
+    /// <summary>The folder of the game's own folder the mods are installed in.</summary>
     public const string Folder = "mods";
 
     /// <summary>The folder in a mod that holds its options' files, each option's in a folder named by its id.</summary>

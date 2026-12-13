@@ -63,6 +63,17 @@ public sealed class ContentLibrary
             : Path.GetDirectoryName(OS.GetExecutablePath()) ?? throw new InvalidOperationException("The game's executable has no folder."),
         "assets");
 
+    /// <summary>
+    /// The game's own folder, which its assets and its saves are in: the folder the exported game's assets are installed
+    /// in (<see cref="InstalledFolder"/>), or the project's folder in the editor.
+    /// </summary>
+    public static string GameFolder =>
+#if TOOLS
+        ProjectSettings.GlobalizePath("res://");
+#else
+        Path.GetDirectoryName(InstalledFolder) ?? throw new InvalidOperationException($"The assets' folder {InstalledFolder} is in no folder.");
+#endif
+
     /// <summary>The assets tree's folder, as an absolute path.</summary>
     private readonly string _root;
 

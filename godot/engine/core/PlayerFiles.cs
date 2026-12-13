@@ -31,6 +31,37 @@ public static class PlayerFiles
         Folder = Path.GetFullPath(folder);
     }
 
+    /// <summary>
+    /// Moves the folder <paramref name="from"/>, where earlier versions kept it among the player's files, to
+    /// <paramref name="to"/> in the game's own folder, in place of anything there: the saves and the mods, which each copy
+    /// of the game keeps in its own folder. Nothing is done when <paramref name="from"/> is not there. The folder is
+    /// copied whole beside <paramref name="to"/> before it takes its place and the old one is removed, so a move cut short
+    /// leaves the old one where it was.
+    /// </summary>
+    public static void Move(string from, string to)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(from);
+        ArgumentException.ThrowIfNullOrWhiteSpace(to);
+        if (!Directory.Exists(from))
+            return;
+        string moving = Path.TrimEndingDirectorySeparator(Path.GetFullPath(to)) + ".moving";
+        if (Directory.Exists(moving))
+            Directory.Delete(moving, recursive: true);
+        Directory.CreateDirectory(moving);
+        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(moving, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        if (Directory.Exists(to))
+            Directory.Delete(to, recursive: true);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(to))!);
+        Directory.Move(moving, to);
+        Directory.Delete(from, recursive: true);
+    }
+
     /// <summary>The path of <paramref name="name"/>, a file or folder within the folder.</summary>
     public static string PathOf(string name)
     {
