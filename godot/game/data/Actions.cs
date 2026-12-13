@@ -11,6 +11,13 @@ public static class Actions
     /// <summary>Move on to the next item.</summary>
     public static GameAction ItemSelect { get; } = new("item_select");
 
+    /// <summary>
+    /// Whether <paramref name="input"/> asks a menu for item select's own doing (the pause screen's debug page, game over's
+    /// YES/NO, the save map's wait): item select pressed, but not with confirm, as one button the player mapped both to
+    /// gives them; that press is confirm's, which the menus keep.
+    /// </summary>
+    public static bool AsksItemSelectInMenu(GameInput input) => input.WasPressed(ItemSelect) && !input.WasPressed(GameAction.Confirm);
+
     /// <summary>Put the selected item away.</summary>
     public static GameAction ItemCancel { get; } = new("item_cancel");
 
