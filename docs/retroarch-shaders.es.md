@@ -4,7 +4,7 @@
 
 Rebirth puede dibujar su imagen a través de los presets de shaders de RetroArch: pantallas CRT, scanlines, LCD de
 portátiles, suavizado xBR y el resto. El juego no incluye ninguno. Los descargas de RetroArch e importas el zip tal
-cual: el juego lo convierte en un [mod](mods.es.md). Importar el zip de un paquete tal cual requiere Rebirth 1.5.3 o
+cual: el juego lo convierte en un [mod](mods.es.md). Importar el zip de un paquete tal cual requiere Rebirth 1.5.4 o
 posterior.
 
 ## 1. Consigue los shaders

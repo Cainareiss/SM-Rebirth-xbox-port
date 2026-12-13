@@ -4,7 +4,7 @@
 
 Rebirth can draw its picture through RetroArch's shader presets: CRT screens, scanlines, handheld LCDs, xBR smoothing
 and the rest. The game ships with none. You download them from RetroArch and import the zip as it is: the game makes it
-into a [mod](mods.md). Importing a pack's zip as it is needs Rebirth 1.5.3 or later.
+into a [mod](mods.md). Importing a pack's zip as it is needs Rebirth 1.5.4 or later.
 
 ## 1. Get the shaders
 
