@@ -1327,7 +1327,7 @@ public partial class FxShots : Node
 
             if (name.StartsWith("landing_map", StringComparison.Ordinal) && _frames == 20)
             {
-                foreach (Engine.World.AirLight air in Everything(_loop).OfType<Engine.World.AirLight>())
+                foreach (Engine.World.FrontAirLight air in Everything(_loop).OfType<Engine.World.FrontAirLight>())
                 {
                     var look = (ShaderMaterial)air.Material;
                     Node2D roomNode = (Node2D)air.GetParent().GetParent();

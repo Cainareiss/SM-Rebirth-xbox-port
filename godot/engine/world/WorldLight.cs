@@ -11,8 +11,10 @@ namespace Engine.World;
 /// menus) is not darkened. It holds too which of the experiment's looks are shown (<see cref="Shows"/>): each can be
 /// switched off on its own, and every effect of a kind reads its switch where it decides whether to show. The lights
 /// cast onto the room and what casts their shadows are every light and every occluder in the game, so it switches
-/// those itself, as each comes into the game and whenever their look is switched. Presentation alone: nothing of play
-/// reads it.
+/// those itself, as each comes into the game and whenever their look is switched; and keeps them, for the room's air,
+/// which draws its lights itself (<see cref="AirLight"/>, #4737): every light in the game (<see cref="Lights"/>), and
+/// the outlines of everything that casts shadows (<see cref="Casting"/>), told by what makes each occluder. Presentation
+/// alone: nothing of play reads it.
 /// </summary>
 public sealed class WorldLight
 {
@@ -28,6 +30,8 @@ public sealed class WorldLight
 
     private readonly CanvasModulate _cover = new() { Name = "WorldLight", Visible = false };
     private readonly HashSet<Look> _off = [];
+    private readonly List<Light2D> _lights = [];
+    private readonly List<ShadowOutlines> _casting = [];
     private readonly Node _host;
     private bool _watching;
     private bool _drawn;
@@ -47,20 +51,93 @@ public sealed class WorldLight
         Show();
     }
 
-    /// <summary>From when its host is in the game: every light and occluder that comes into it takes its look's switch.</summary>
+    /// <summary>
+    /// From when its host is in the game: every light and occluder that comes into it takes its look's switch, and
+    /// every light in the game is kept, those already in it too.
+    /// </summary>
     private void Watch()
     {
         if (_watching)
             return;
         _watching = true;
         SceneTree tree = _host.GetTree();
-        tree.NodeAdded += Switched;
-        // A session ended takes its switches with it.
+        Keep(tree.Root);
+        tree.NodeAdded += Joined;
+        tree.NodeRemoved += Gone;
+        // A session ended takes its switches with it, and keeps no light.
         _host.TreeExiting += () =>
         {
-            tree.NodeAdded -= Switched;
+            tree.NodeAdded -= Joined;
+            tree.NodeRemoved -= Gone;
+            _lights.Clear();
             _watching = false;
         };
+    }
+
+    /// <summary>Every light in the game, in the order each came into it.</summary>
+    internal IReadOnlyList<Light2D> Lights => _lights;
+
+    /// <summary>
+    /// The outlines of everything that casts shadows in the game, each told by what makes its occluders
+    /// (<see cref="Cast"/>): the air's light makes its shadows from them.
+    /// </summary>
+    internal IReadOnlyList<ShadowOutlines> Casting => _casting;
+
+    /// <summary>Raised with a light as it leaves the game.</summary>
+    internal event Action<Light2D>? LightLeft;
+
+    /// <summary>Raised with an area of the canvas when what casts shadows there may have changed.</summary>
+    internal event Action<Rect2>? ShadowsChanged;
+
+    /// <summary>Takes <paramref name="outlines"/> among what casts shadows in the game, from now until it is taken out.</summary>
+    internal void Cast(ShadowOutlines outlines)
+    {
+        _casting.Add(outlines);
+        outlines.Changed += TellShadowsChanged;
+        if (outlines.Casts is { } area)
+            TellShadowsChanged(area);
+    }
+
+    /// <summary>Takes <paramref name="outlines"/> out of what casts shadows in the game.</summary>
+    internal void CastNoMore(ShadowOutlines outlines)
+    {
+        if (!_casting.Remove(outlines))
+            throw new InvalidOperationException("Outlines that were never among what casts shadows are taken out of it.");
+        outlines.Changed -= TellShadowsChanged;
+        if (outlines.Casts is { } area)
+            TellShadowsChanged(area);
+    }
+
+    private void TellShadowsChanged(Rect2 area) => ShadowsChanged?.Invoke(area);
+
+    /// <summary>Keeps every light at or under <paramref name="node"/>.</summary>
+    private void Keep(Node node)
+    {
+        if (node is Light2D light)
+            _lights.Add(light);
+        foreach (Node child in node.GetChildren(includeInternal: true))
+            Keep(child);
+    }
+
+    /// <summary>
+    /// A node that has come into the game: a light is kept and takes its look's switch, as an occluder does. An
+    /// occluder must be one whose maker tells its outlines (the terrain's, or a thing's <see cref="Actors.Components.BlocksLight"/>):
+    /// nothing would tell the air's light when another changed, so another throws.
+    /// </summary>
+    private void Joined(Node node)
+    {
+        if (node is Light2D light)
+            _lights.Add(light);
+        else if (node is LightOccluder2D and not Actors.Components.BlocksLight && node.GetParent() is not TerrainShadows)
+            throw new InvalidOperationException($"{node.GetPath()} casts shadows and is neither the terrain's occluder nor a BlocksLight: nothing tells the air's light its outline.");
+        Switched(node);
+    }
+
+    /// <summary>A light that has left the game is kept no longer.</summary>
+    private void Gone(Node node)
+    {
+        if (node is Light2D light && _lights.Remove(light))
+            LightLeft?.Invoke(light);
     }
 
     /// <summary>

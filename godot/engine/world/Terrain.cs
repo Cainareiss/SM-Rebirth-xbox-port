@@ -1263,7 +1263,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     private AirLight? _air;
 
     /// <summary>The air over the open pixels of the tiles' pieces drawn in front, as over the wall beside them.</summary>
-    private AirLight? _frontAir;
+    private FrontAirLight? _frontAir;
 
     /// <summary>The light on the room's pictures of its rock other than its tiles: a turning floor's (<see cref="LightAlso"/>).</summary>
     private readonly List<TerrainLight> _alsoLit = [];
@@ -1311,7 +1311,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _midLight = new TerrainLight { Name = "MidGroundLight", RoomPlace = this, ZAsRelative = false, ZIndex = RoomDepth.MidGround, LightMask = BehindFront.Lit };
         AddChild(_midLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _midLight, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.MidGround, tiles));
-        _air = new AirLight { Name = "Air", Of = this };
+        _air = new AirLight { Name = "Air" };
         AddChild(_air, forceReadableName: false, InternalMode.Back);
         LightFront();
         if (_layout is not null)
@@ -1374,7 +1374,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         };
         AddChild(_frontWallLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _frontWallLight, (on, tiles) => DrawFront(on, FrontTiles.Shaped, tiles));
-        _frontAir = new AirLight { Name = "FrontAir", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, LightMask = AirLight.FrontMask };
+        _frontAir = new FrontAirLight { Name = "FrontAir" };
         AddChild(_frontAir, forceReadableName: false, InternalMode.Back);
         // What of its tiles glows, over everything of the tiles, their parts in front too: the one lamp that glows is
         // on a housing drawn in front of her (#4393); drawn at the tiles' own depth, the housing's part in front hid it.

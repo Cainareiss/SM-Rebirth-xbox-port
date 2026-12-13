@@ -35,6 +35,39 @@ public partial class TerrainShadows : Node2D
     /// <summary>The terrain whose solid pixels cast the shadows.</summary>
     internal Terrain? Of { get; set; }
 
+    /// <summary>
+    /// Its occluders' outlines, as numbers: told each patch's as the patch is cast, for the air's light, which makes
+    /// its shadows from them itself (<see cref="AirLight"/>, #4737).
+    /// </summary>
+    internal ShadowOutlines Outlines { get; }
+
+    /// <summary>The light of the room it is in, which its outlines are among what casts in; none in no room.</summary>
+    private WorldLight? _castsIn;
+
+    public TerrainShadows() => Outlines = new ShadowOutlines(this);
+
+    /// <inheritdoc/>
+    public override void _EnterTree() => SetProcess(true);
+
+    /// <inheritdoc/>
+    public override void _Process(double delta)
+    {
+        // Once, on its first frame in the game: its outlines are among what casts in its room. A terrain in no room has
+        // no session to cast in.
+        SetProcess(false);
+        if (GetParent()?.GetParent() is not Room room)
+            return;
+        _castsIn = room.Session.Light;
+        _castsIn.Cast(Outlines);
+    }
+
+    /// <inheritdoc/>
+    public override void _ExitTree()
+    {
+        _castsIn?.CastNoMore(Outlines);
+        _castsIn = null;
+    }
+
     /// <summary>Which tiles were lit as rock, and which stopped light, when it was last built, row by row; none before the first time.</summary>
     private bool[] _built = [], _builtBlocking = [];
 
@@ -274,6 +307,7 @@ public partial class TerrainShadows : Node2D
             old.Free();
         }
 
+        Outlines.Forget();
         (_solid, _blocking, _covered, _outline, _width, _height) = (solid, blocking, covered, outline, width, height);
         (DepthBytes, _deep) = (new byte[width * height], new bool[width * height]);
 
@@ -298,7 +332,7 @@ public partial class TerrainShadows : Node2D
         for (int patch = 0; patch < _patches.Length; patch++)
         {
             _patches[patch] = [];
-            CastAll(traced[patch], _patches[patch]);
+            CastAll(patch, traced[patch], _patches[patch]);
         }
     }
 
@@ -438,7 +472,7 @@ public partial class TerrainShadows : Node2D
         }
 
         occluders.Clear();
-        CastAll(Trace(patch), occluders);
+        CastAll(patch, Trace(patch), occluders);
     }
 
     /// <summary>
@@ -455,11 +489,16 @@ public partial class TerrainShadows : Node2D
         ];
     }
 
-    /// <summary>Casts every outline of <paramref name="lines"/>, each as it casts, kept in <paramref name="into"/>.</summary>
-    private void CastAll(List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)> lines, List<LightOccluder2D> into)
+    /// <summary>
+    /// Casts every outline of <paramref name="lines"/>, each as it casts, kept in <paramref name="into"/>, as all that
+    /// the patch <paramref name="patch"/> casts; and tells its outlines what each occluder made holds.
+    /// </summary>
+    private void CastAll(int patch, List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)> lines, List<LightOccluder2D> into)
     {
+        var told = new List<ShadowOutlines.Line>();
         foreach ((Vector2[] points, bool closed, OccluderPolygon2D.CullModeEnum cull) in lines)
-            Cast(points, closed, cull, into);
+            Cast(points, closed, cull, into, told);
+        Outlines.Tell(patch, told);
     }
 
     /// <summary>
@@ -806,20 +845,22 @@ public partial class TerrainShadows : Node2D
 
     /// <summary>
     /// An occluder along <paramref name="points"/>, a loop where <paramref name="closed"/>, casting as
-    /// <paramref name="cull"/> says, kept in <paramref name="into"/>. Its polygon is let go of here once the occluder holds it, so it is freed with the
+    /// <paramref name="cull"/> says, kept in <paramref name="into"/>, and what it holds in <paramref name="told"/>. Its polygon is let go of here once the occluder holds it, so it is freed with the
     /// occluder.
     /// </summary>
-    private void Cast(Vector2[] points, bool closed, OccluderPolygon2D.CullModeEnum cull, List<LightOccluder2D> into)
+    private void Cast(Vector2[] points, bool closed, OccluderPolygon2D.CullModeEnum cull, List<LightOccluder2D> into, List<ShadowOutlines.Line> told)
     {
         // A loop is cast as a line that comes back to its first corner: this renderer casts a closed polygon's edges
         // otherwise than a line's, and a closed loop of the rock's outline shadowed the very faces it should light.
         Vector2[] line = closed ? [.. points, points[0]] : points;
         for (int from = 0; from < line.Length - 1; from += MostCorners - 1)
         {
-            using var polygon = new OccluderPolygon2D { Polygon = line[from..Math.Min(from + MostCorners, line.Length)], Closed = false, CullMode = cull };
+            Vector2[] corners = line[from..Math.Min(from + MostCorners, line.Length)];
+            using var polygon = new OccluderPolygon2D { Polygon = corners, Closed = false, CullMode = cull };
             var occluder = new LightOccluder2D { Occluder = polygon };
             into.Add(occluder);
             AddChild(occluder);
+            told.Add(new ShadowOutlines.Line(corners, Closed: false, cull, occluder.OccluderLightMask));
         }
     }
 
