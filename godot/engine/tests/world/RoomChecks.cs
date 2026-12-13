@@ -302,6 +302,22 @@ public sealed class RoomChecks
         Expect.False(world.Session.Progress.IsExplored("caves", 5, 7));
     }
 
+    /// <summary>
+    /// A room on no map that the world's layout does not hold, as a cinematic's room is (the opening's flashback), is
+    /// played without its place being asked for: no cell is explored, and nothing throws.
+    /// </summary>
+    [Check]
+    public void ARoomOnNoMapTheLayoutHoldsNotIsPlayedWithoutAPlace()
+    {
+        string wide = new('.', 64);
+        using var world = new StandInWorld(wide, wide, wide, wide, wide, new string('#', 64)).StartAt(300, 80);
+        world.Room.Area = "";
+        world.Room.Name = "Flashback";
+        world.Setup();
+        world.Step(1);
+        Expect.False(world.Session.Progress.IsExplored("caves", 5, 7));
+    }
+
     [Check]
     public void StoppedGroupsDoNotRunWhileTheRestDo()
     {

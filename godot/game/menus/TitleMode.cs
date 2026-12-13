@@ -186,12 +186,14 @@ public partial class TitleMode : GameMode
     {
         // The title begun afresh, as the game starts or starts again after a game is left, is no game's: the last
         // game is forgotten, its layer of settings with it, so that the title and the options laid over it go by the
-        // player's own settings, and the looks are shown as those have them.
+        // player's own settings.
         if (_beginning == Beginning.Afresh)
-        {
             Session.BeginAgain();
-            Game.Settings.ShownSettings.Apply(Session);
-        }
+
+        // However it is come to, the title shows the looks as the settings have them and lays the mods switched on: it
+        // is no recording, so a mod that changes play that a demo played before it set aside is laid again, and the
+        // game begun from it has it (the randomizer's page, Redux's physics).
+        Game.Settings.ShownSettings.Apply(Session);
 
         _data = new TitleData();
         Session.Content.ReadData(DataFile, _data.Deserialize);

@@ -1642,9 +1642,11 @@ public partial class Room : Node2D
     /// </summary>
     private void MarkExplored()
     {
-        RoomPlace place = Place;
-        if (place.Area.Length == 0 || !MapShown)
+        // A room on no map as authored is on none however the world is laid out, and may be no room of the world at all,
+        // as a cinematic's is: its place is not asked for.
+        if (Area.Length == 0 || !MapShown)
             return;
+        RoomPlace place = Place;
         int x = Player.Position.X.Whole, y = Player.Position.Y.Whole;
         if (x < 0 || y < 0 || x >= Terrain.WidthInPixels || y >= Terrain.HeightInPixels)
             return;
