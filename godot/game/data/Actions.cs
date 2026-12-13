@@ -81,8 +81,7 @@ public static class Actions
     /// <summary>
     /// The control each action of play is on in a new game: the cartridge's own layout of its controller's seven
     /// buttons that can be given an action. The cartridge keeps which is on which with each saved game, and so does
-    /// this game where play is held to the cartridge's (<see cref="Engine.Core.SaveData.Controls"/>,
-    /// <see cref="Menus.FileSelectMode.TakeSlotControls"/>).
+    /// this game (<see cref="Engine.Core.SaveData.Controls"/>).
     /// </summary>
     public static Dictionary<string, string> StandardControls => new()
     {

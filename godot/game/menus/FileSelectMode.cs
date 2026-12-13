@@ -614,47 +614,35 @@ public partial class FileSelectMode : GameMode
     /// choosing are that file's: a saved game's as it was saved; a new game's empty, so that it starts from the home
     /// layer, but where play is held to the cartridge's, as the cartridge's new file has its special settings and
     /// language (ICON CANCEL and MOONWALK off, English). The cartridge's options, where they follow, change them from
-    /// there. Which control each action of play is on is then taken for the slot (<see cref="TakeSlotControls"/>).
+    /// there. Which control each action of play is on goes the same way: a saved game's as it was saved, and a new
+    /// game's the cartridge's own layout.
     /// </summary>
     private void TakeSlotSettings()
     {
+        Options options = Session.Options;
         Session.GameLayer.Clear();
-        SaveData? save = Session.Saves.Has(Session.Slot) ? Session.Saves.Read(Session.Slot) : null;
-        if (save is not null)
+        if (!Session.Saves.Has(Session.Slot))
         {
-            foreach ((string name, string value) in save.Settings)
-                Session.GameLayer[name] = value;
-        }
-        else if (Settings.CartridgePlay.Holds(Session))
-        {
-            Settings.PlayerSettings.IconCancel.Set(Session.GameLayer, false);
-            Settings.PlayerSettings.Moonwalk.Set(Session.GameLayer, false);
-            Settings.PlayerSettings.Language.Set(Session.GameLayer, Settings.LanguageSetting.Default);
+            if (Settings.CartridgePlay.Holds(Session))
+            {
+                Settings.PlayerSettings.IconCancel.Set(Session.GameLayer, false);
+                Settings.PlayerSettings.Moonwalk.Set(Session.GameLayer, false);
+                Settings.PlayerSettings.Language.Set(Session.GameLayer, Settings.LanguageSetting.Default);
+            }
+
+            options.Controls = new Dictionary<string, string>(Session.Definition.StandardControls);
+            options.ApplyBindings(Session.Definition.AllActions);
+            return;
         }
 
-        TakeSlotControls(Session, save);
-    }
-
-    /// <summary>
-    /// Puts each action of play on the control the slot just chosen has it on, where play is held to the cartridge's,
-    /// as the cartridge keeps its controller setting with each file and its options, which follow the choosing, change it
-    /// from there: a saved game's as <paramref name="save"/> kept them (one saved before they were kept leaves them as
-    /// they are), a new game's (<paramref name="save"/> null) the cartridge's own layout. Otherwise the controls are left
-    /// as the player set them on the options menu: they are the machine's, as the buttons bound to them are, and hold
-    /// whichever game is played (#4908).
-    /// </summary>
-    public static void TakeSlotControls(GameSession session, SaveData? save)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        if (!Settings.CartridgePlay.Holds(session))
-            return;
-        if (save is null)
-            session.Options.Controls = new Dictionary<string, string>(session.Definition.StandardControls);
-        else if (save.Controls.Count > 0)
-            session.Options.Controls = new Dictionary<string, string>(save.Controls);
-        else
-            return;
-        session.Options.ApplyBindings(session.Definition.AllActions);
+        SaveData save = Session.Saves.Read(Session.Slot);
+        foreach ((string name, string value) in save.Settings)
+            Session.GameLayer[name] = value;
+        if (save.Controls.Count > 0)
+        {
+            options.Controls = new Dictionary<string, string>(save.Controls);
+            options.ApplyBindings(Session.Definition.AllActions);
+        }
     }
 
     /// <summary>

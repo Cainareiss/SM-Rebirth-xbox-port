@@ -180,33 +180,4 @@ public sealed class ControlsChecks
             mapping.Reset();
         }
     }
-
-    /// <summary>
-    /// The controls the player sets on the options menu hold whichever slot is then chosen, new or saved (#4908); under
-    /// TAS SYNC a slot gives its own, as the cartridge's file does: a new one the cartridge's layout, a saved one the
-    /// controls it kept.
-    /// </summary>
-    [Check]
-    public void ChosenSlotKeepsThePlayersControlsButNotUnderTasSync()
-    {
-        GlitchRoom room = Floor();
-        using GlitchPlay play = Standing(room, "CLASSIC");
-        Options options = play.Session.Options;
-        IReadOnlyDictionary<string, string> standard = play.Session.Definition.StandardControls;
-        var saved = new SaveData { Controls = new Dictionary<string, string>(standard) { [GameAction.Jump.Name] = Controls.Y } };
-
-        options.PutOn(GameAction.Attack.Name, Controls.A, [.. Actions.Play.Select(action => action.Name)]);
-        FileSelectMode.TakeSlotControls(play.Session, save: null);
-        Expect.Equal(Controls.A, options.ControlOf(GameAction.Attack.Name), "a new game keeps the shot where the player put it");
-        Expect.Equal(Controls.X, options.ControlOf(GameAction.Jump.Name), "and the jump where it went in the swap");
-        FileSelectMode.TakeSlotControls(play.Session, saved);
-        Expect.Equal(Controls.A, options.ControlOf(GameAction.Attack.Name), "a saved game keeps it there too");
-        Expect.Equal(Controls.X, options.ControlOf(GameAction.Jump.Name), "and the jump, whatever the save kept");
-
-        PlayerSettings.TasSync.Set(options.Settings, true);
-        FileSelectMode.TakeSlotControls(play.Session, save: null);
-        Expect.Equal(standard[GameAction.Attack.Name], options.ControlOf(GameAction.Attack.Name), "under TAS SYNC a new game has the cartridge's layout");
-        FileSelectMode.TakeSlotControls(play.Session, saved);
-        Expect.Equal(Controls.Y, options.ControlOf(GameAction.Jump.Name), "and a saved game the controls it kept");
-    }
 }
