@@ -764,7 +764,9 @@ public partial class OptionsMenuMode : GameMode
             _afterFade = leaving.ResumesPlayFromOptions;
             return this;
         }
-        if (!AtHomeScreen && (input.WasPressed(GameAction.Pause) || input.WasPressed(Actions.ItemSelect)))
+        // As a page of the pause screen, item select leaves nothing, as it turns no other page of the ring. It turned back
+        // to the map, and with item select mapped to the confirm button, confirming a row did too.
+        if (!AtHomeScreen && Ring is null && (input.WasPressed(GameAction.Pause) || Actions.AsksItemSelectInMenu(input)))
             return Leave();
 
         // Laid over a screen it is a page of, that screen's own buttons turn from it to its other pages.

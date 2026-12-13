@@ -161,7 +161,7 @@ public partial class GameOverMode : GameMode
         bool moved = true;
         if (pointed is { } answer && answer == 0 != _yes)
             Choose(yes: answer == 0);
-        else if (!taken && (input.WasPressed(Actions.ItemSelect) || input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
+        else if (!taken && (Actions.AsksItemSelectInMenu(input) || input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
             Choose(yes: !_yes);
         else
             moved = false;
