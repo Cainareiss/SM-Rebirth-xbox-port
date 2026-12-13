@@ -197,6 +197,23 @@ public sealed class ModChecks
         Expect.True(File.Exists(Path.Combine(mod.Folder, "music", "a.pcm")));
     }
 
+    /// <summary>
+    /// A zip is a mod's archive where it holds a manifest at its top or at the top of its one folder, and something the game
+    /// makes a mod of where it holds none there (#4884); the manifest of a mod the game makes is named for what it was made
+    /// of, its id made of the name.
+    /// </summary>
+    [Check]
+    public void AnArchiveHoldsAManifestAtItsTopOrAtTheTopOfItsOneFolder()
+    {
+        Expect.True(InstalledMods.HoldsManifest(Archive(Manifest("a"))));
+        Expect.True(InstalledMods.HoldsManifest(Archive(("pack/" + InstalledMods.ManifestFile, Manifest("a").Bytes))));
+        Expect.False(InstalledMods.HoldsManifest(Archive(("pack/deeper/" + InstalledMods.ManifestFile, Manifest("a").Bytes), ("crt/a.slangp", []))));
+        Expect.False(InstalledMods.HoldsManifest(Archive(("crt/a.slangp", []))));
+        Expect.Throws<InvalidDataException>(() => InstalledMods.HoldsManifest("not a zip"u8.ToArray()));
+        Rebirth.Values.ModManifestData made = InstalledMods.MadeManifest("sprite", "Zero Suit 2");
+        Expect.Equal("sprite-zero-suit-2 Zero Suit 2 1 0", $"{made.Id} {made.Name} {made.Version} {made.GameVersions}");
+    }
+
     /// <summary>An archive that cannot be installed changes nothing: the mod installed under its id stays as it was.</summary>
     [Check]
     public void AnArchiveThatCannotBeInstalledChangesNothing()

@@ -503,7 +503,9 @@ placed from the `ShownView` and fills the display, not the standard screen.
   look or sound alone (`GameDefinition.IsLookOrSound`) is not laid. A check, a recording played and a capture play
   with no mods (`InstalledMods.None`). Music packs (`music/<piece>.pcm`, `.wav`), RetroArch shader packs
   (`filters/`), Samus's sprite sets and languages are mods, each reached that way and no other: a SpriteSomething
-  sheet imported on the MODS page is made into a sprite set's mod (`SamusSpriteImport`).
+  sheet imported on the MODS page is made into a sprite set's mod (`SamusSpriteImport`), and a RetroArch shader
+  pack's zip as it is downloaded, with no manifest, into a shader pack's mod (`ShaderPackImport`, #4884). A mod the
+  game makes is named for what it was made of (`InstalledMods.MadeManifest`).
 - The player's own files (saves, options, mods, the tester's assists) are kept in one folder, named in
   one place (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in
   `RECOMPLAUNCHER_DATA` when it starts the game, so that the launcher moves, backs up and uninstalls the game with

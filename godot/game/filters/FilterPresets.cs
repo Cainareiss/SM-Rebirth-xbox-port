@@ -26,9 +26,16 @@ public static class FilterPresets
     {
         ArgumentNullException.ThrowIfNull(content);
         return [.. content.FilesWithin(Folder)
-            .Where(file => file.EndsWith(".glslp", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".slangp", StringComparison.OrdinalIgnoreCase))
+            .Where(IsPreset)
             .OrderBy(FolderOf, StringComparer.OrdinalIgnoreCase)
             .ThenBy(place => place, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>Whether the file at <paramref name="path"/> is a preset: a <c>.glslp</c> or a <c>.slangp</c>.</summary>
+    public static bool IsPreset(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return path.EndsWith(".glslp", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".slangp", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The folder a place is in, "" for the filters folder itself.</summary>
