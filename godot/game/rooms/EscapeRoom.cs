@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Input;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -13,6 +14,7 @@ namespace Game.Rooms;
 /// shaking has no length only until something gives it one: indoors a shake started by anything else, a super missile
 /// against a wall, runs its length and leaves the room still, the harder spells then changing a shake that does not
 /// run; out of doors the length is taken from it again on every update, and the room shakes on with that shake's look.
+/// Each blast is felt in the player's hands, heavy, for as long as it goes off.
 /// </summary>
 public partial class EscapeRoom : RoomSequence
 {
@@ -150,7 +152,14 @@ public partial class EscapeRoom : RoomSequence
             }, ""),
         };
         if (effect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, effect), at));
+        {
+            FrameTimeline timeline = FrameTimeline.Read(room.Content, effect);
+            room.Spawn(Effect.Of(timeline, at));
+            // A blast is felt, heavy, for as long as it goes off; dust and smoke are not felt.
+            if (effect == SmallExplosionEffect)
+                room.Session.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, timeline.Updates));
+        }
+
         if (sound.Length > 0)
             room.Session.Sounds.Request(sound, channel: "room");
         return false;

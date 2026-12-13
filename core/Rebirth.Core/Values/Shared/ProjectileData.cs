@@ -106,6 +106,9 @@ public sealed partial class ProjectileData
     /// <summary>The sound it makes as it ends.</summary>
     public string? EndingSound { get; set; }
 
+    /// <summary>The rumble the player feels as it ends, as its explosion is felt.</summary>
+    public RumbleData? EndingRumble { get; set; }
+
     /// <summary>What it leaves behind when it is destroyed.</summary>
     public DropTableData? Drops { get; set; }
 }

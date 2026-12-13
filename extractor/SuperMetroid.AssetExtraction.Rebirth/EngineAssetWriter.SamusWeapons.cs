@@ -637,7 +637,8 @@ public sealed partial class EngineAssetWriter
         projectile.TerrainBy = ProjectileTerrainBy.Middle;
         projectile.MeetingTarget = ProjectileTarget.Ends;
         string burst = $"samus/shots/{name}_burst.json";
-        _tree.WriteData(burst, ShotTimeline(pictures, super ? Segment.SuperMissileExplosion : Segment.MissileExplosion, sized: false).Serialize());
+        TimelineData burstTimeline = ShotTimeline(pictures, super ? Segment.SuperMissileExplosion : Segment.MissileExplosion, sized: false);
+        _tree.WriteData(burst, burstTimeline.Serialize());
         projectile.EndingEffect = burst;
         projectile.EndingEffectStanding = Standing.Topmost;
         // The cartridge sounds a missile's impact as it meets terrain alone, not as its hit lands on an enemy.
@@ -647,6 +648,12 @@ public sealed partial class EngineAssetWriter
             projectile.TerrainShake = Shake(SuperMissileDefinitions.WallImpactEarthquake, SuperMissileDefinitions.EarthquakeDuration);
             projectile.TargetShake = Shake(SuperMissileDefinitions.EnemyHitEarthquake, SuperMissileDefinitions.EarthquakeDuration);
         }
+
+        // Rebirth's own: the explosion is felt in the player's hands, a super missile's heavy for as long as it shakes the
+        // room, a missile's light for as long as its burst shows.
+        projectile.EndingRumble = super
+            ? new RumbleData { Strength = RumbleStrength.Heavy, Updates = SuperMissileDefinitions.EarthquakeDuration }
+            : new RumbleData { Strength = RumbleStrength.Light, Updates = burstTimeline.Steps.Sum(step => step.Updates) };
 
         // The old game keeps a place among her shots for the unseen thing that trails a super missile, so she has
         // half as many of them out at once as that leaves room for.

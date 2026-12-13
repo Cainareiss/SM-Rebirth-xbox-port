@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Core;
+using Engine.Input;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -153,6 +154,8 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
         // The fuse is out: the bomb is gone, and its blast takes its first step as the next update opens.
         // Its own sound is asked for before the blast is under way, which turns every other sound away.
         room.Session.Sounds.Request(Data.Sounds.PowerBombExplosion, channel: "explosions", priority: SoundPriority.Essential);
+        // The blast is felt, heavy, for as long as it reaches out: one reach an update.
+        room.Session.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, Values.BlastReaches.Length));
         _blasting = true;
         StopShowing();
     }

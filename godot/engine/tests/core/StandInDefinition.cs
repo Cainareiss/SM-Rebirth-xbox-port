@@ -61,10 +61,14 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>Whether the first mode is laid over another stand-in mode, which it keeps.</summary>
     public bool FirstLaidOverAnother { get; set; }
 
+    /// <summary>The rumbles the first mode asks for, by the number of its update that asks, from one.</summary>
+    public IReadOnlyDictionary<int, Engine.Input.Rumble> RumblesAsked { get; set; } = new Dictionary<int, Engine.Input.Rumble>();
+
     /// <inheritdoc/>
     public override GameMode CreateFirstMode() => new StandInMode
     {
         Name = "First", UpdatesBeforeHandOver = UpdatesBeforeHandOver, LaidOver = FirstLaidOverAnother ? new StandInMode { Name = "Beneath" } : null,
+        RumblesAsked = RumblesAsked,
     };
 
     /// <inheritdoc/>

@@ -64,6 +64,37 @@ public sealed class GameLoopChecks
         loop.Free();
     }
 
+    /// <summary>
+    /// The rumble an update asks for is felt on the source of the player's actions as that update ends. One asked for while
+    /// another is felt takes its place if it is harder, or as hard and longer than what is left; otherwise it is not felt.
+    /// </summary>
+    [Check]
+    public void ARumbleIsFeltOnTheSourceAndAHarderOrLongerOneTakesThePlaceOfTheOneFelt()
+    {
+        Rumble light10 = new(RumbleStrength.Light, 10), heavy5 = new(RumbleStrength.Heavy, 5), light20 = new(RumbleStrength.Light, 20);
+        Rumble light3 = new(RumbleStrength.Light, 3), light9 = new(RumbleStrength.Light, 9), light1 = new(RumbleStrength.Light, 1);
+        var source = new ScriptedInputSource();
+        var loop = new GameLoop();
+        loop.StartStandIn(
+            new StandInDefinition
+            {
+                UpdatesBeforeHandOver = 0,
+                // The heavy one, asked for on the 3rd update, is felt through the 7th: the light one on the 4th is not
+                // felt, the one on the 8th is. On the 9th, 2 updates are left of that one: 9 is longer, and 1 is not.
+                RumblesAsked = new Dictionary<int, Rumble> { [1] = light10, [3] = heavy5, [4] = light20, [8] = light3, [9] = light9, [10] = light1 },
+            },
+            source);
+        source.Session = loop.Session;
+
+        for (int update = 0; update < 12; update++)
+            loop.Step();
+
+        Expect.True(
+            source.Felt.SequenceEqual([(1L, light10), (3L, heavy5), (8L, light3), (9L, light9)]),
+            $"felt {string.Join(", ", source.Felt)}");
+        loop.Free();
+    }
+
     [Check]
     public void TheModeSeesTheUpdatesInput()
     {

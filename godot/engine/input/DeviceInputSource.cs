@@ -18,6 +18,7 @@ namespace Engine.Input;
 /// moved most each time it has moved a step's length; let go soon, having moved hardly at all and swiped nothing, a tap,
 /// which presses where it let go. Godot's own turning of touches into the mouse's clicks is off (the project's
 /// settings), as a click the moment a finger touches would take what a swipe is begun on.
+/// A rumble is felt on the device the player plays on (<see cref="Feel"/>).
 /// </summary>
 public partial class DeviceInputSource : Node, IInputSource
 {
@@ -41,6 +42,15 @@ public partial class DeviceInputSource : Node, IInputSource
 
     /// <summary>The controllers read, by Godot's numbers for them, as they stood when they last came or went.</summary>
     private HashSet<int> _controllers = [];
+
+    /// <summary>
+    /// The controller the player plays on, by Godot's number for it: the read one whose button was last pressed; none
+    /// before one is, once a key, the mouse or a finger is used after it, and once it goes.
+    /// </summary>
+    private int? _controllerPlayed;
+
+    /// <summary>How hard a handheld is shaken for a heavy rumble and for a light one, of its whole strength.</summary>
+    private const float HeavyOnHandheld = 1f, LightOnHandheld = 0.35f;
 
     /// <summary>The pixel the pointer was last seen in, and the one it stood in as it was last taken; none before it was.</summary>
     private Vector2I? _pointerAt, _pointerTakenAt;
@@ -103,7 +113,12 @@ public partial class DeviceInputSource : Node, IInputSource
     public override void _ExitTree() => Godot.Input.JoyConnectionChanged -= ControllersChanged;
 
     /// <summary>A controller came or went: the controllers read are worked out again.</summary>
-    private void ControllersChanged(long controller, bool connected) => _controllers = [.. Controllers.Read()];
+    private void ControllersChanged(long controller, bool connected)
+    {
+        _controllers = [.. Controllers.Read()];
+        if (_controllerPlayed is int played && !_controllers.Contains(played))
+            _controllerPlayed = null;
+    }
 
     /// <inheritdoc/>
     public override void _Input(InputEvent @event)
@@ -114,21 +129,32 @@ public partial class DeviceInputSource : Node, IInputSource
             if (@event is InputEventJoypadButton { Pressed: true })
                 Godot.Input.MouseMode = Godot.Input.MouseModeEnum.Hidden;
             if (_controllers.Contains(@event.Device))
+            {
+                if (@event is InputEventJoypadButton { Pressed: true })
+                    _controllerPlayed = @event.Device;
                 Read(@event.Device);
+            }
+
             return;
         }
 
         if (@event is InputEventMouse mouse)
         {
+            if (mouse is InputEventMouseButton { Pressed: true })
+                _controllerPlayed = null;
             ReadPointer(mouse);
             return;
         }
 
         if (@event is InputEventScreenTouch or InputEventScreenDrag)
         {
+            _controllerPlayed = null;
             ReadFinger(@event);
             return;
         }
+
+        if (@event is InputEventKey { Pressed: true })
+            _controllerPlayed = null;
 
         if (Core.Options.KeyOf(@event) is { } key)
             _buttonsSinceTaken.Add(key);
@@ -153,6 +179,27 @@ public partial class DeviceInputSource : Node, IInputSource
         _pressedSinceTaken.UnionWith(ActionsOf(held.Except(_held.GetValueOrDefault(controller) ?? [])));
         _held[controller] = held;
         _pressedSinceTaken.UnionWith(OnSticks([controller]));
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// On a phone or a handheld the device itself is shaken, played by touch or by its own buttons: Godot shakes no
+    /// controller there. On a computer the controller played on rumbles, a heavy rumble on its strong motor and a light
+    /// one on its weak motor; played on the keys, nothing is felt.
+    /// </remarks>
+    public void Feel(Rumble rumble)
+    {
+        ArgumentNullException.ThrowIfNull(rumble);
+        double seconds = rumble.Updates / (double)Godot.Engine.PhysicsTicksPerSecond;
+        bool heavy = rumble.Strength == RumbleStrength.Heavy;
+        if (OS.HasFeature("mobile"))
+        {
+            Godot.Input.VibrateHandheld((int)Math.Round(seconds * 1000), heavy ? HeavyOnHandheld : LightOnHandheld);
+            return;
+        }
+
+        if (_controllerPlayed is int controller)
+            Godot.Input.StartJoyVibration(controller, heavy ? 0 : 1, heavy ? 1 : 0, (float)seconds);
     }
 
     /// <inheritdoc/>
