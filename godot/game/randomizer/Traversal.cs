@@ -24,6 +24,7 @@ public static class Traversal
         {
             var places = new HashSet<string>(StringComparer.Ordinal);
             var rooms = new HashSet<int>();
+            var left = new HashSet<ExitRef>();
             var found = new HashSet<string>(StringComparer.Ordinal);
             var seen = new HashSet<(int Room, int Node, int Obstacles)>();
             var waiting = new Queue<(int Room, int Node, int Obstacles)>();
@@ -52,18 +53,21 @@ public static class Traversal
                 }
 
                 if (room.Doors.TryGetValue(at.Node, out string? exit)
-                    && (!room.Locks.TryGetValue(at.Node, out Requirement? locked) || locked.Holds(here))
-                    && leadsTo(new ExitRef(room.Scene, exit)) is { } to
-                    && logic.TryNodeOf(to, out (int Room, int Node) arrival))
+                    && (!room.Locks.TryGetValue(at.Node, out Requirement? locked) || locked.Holds(here)))
                 {
-                    LogicRoom next = logic.Rooms[arrival.Room];
-                    Reach((arrival.Room, next.Spawn.GetValueOrDefault(arrival.Node, arrival.Node), 0));
+                    var leaving = new ExitRef(room.Scene, exit);
+                    left.Add(leaving);
+                    if (leadsTo(leaving) is { } to && logic.TryNodeOf(to, out (int Room, int Node) arrival))
+                    {
+                        LogicRoom next = logic.Rooms[arrival.Room];
+                        Reach((arrival.Room, next.Spawn.GetValueOrDefault(arrival.Node, arrival.Node), 0));
+                    }
                 }
             }
 
             found.ExceptWith(flags);
             if (found.Count == 0)
-                return new Reached(places, flags, rooms, logic.Goal.Holds(new Situation(holdings, flags, settings, 0)));
+                return new Reached(places, flags, rooms, left, logic.Goal.Holds(new Situation(holdings, flags, settings, 0)));
             flags.UnionWith(found);
         }
     }
@@ -73,5 +77,6 @@ public static class Traversal
 /// <param name="Places">The places of the items reached, by the names they are remembered by.</param>
 /// <param name="Flags">The flags of the world reached.</param>
 /// <param name="Rooms">The rooms reached, by their place in the logic.</param>
+/// <param name="Left">The exits the player can leave by: reached, with their locks opened.</param>
 /// <param name="Finishes">Whether what finishes the game was reached.</param>
-public sealed record Reached(IReadOnlySet<string> Places, IReadOnlySet<string> Flags, IReadOnlySet<int> Rooms, bool Finishes);
+public sealed record Reached(IReadOnlySet<string> Places, IReadOnlySet<string> Flags, IReadOnlySet<int> Rooms, IReadOnlySet<ExitRef> Left, bool Finishes);

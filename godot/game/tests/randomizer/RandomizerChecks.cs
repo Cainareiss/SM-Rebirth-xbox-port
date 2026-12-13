@@ -149,6 +149,20 @@ public sealed class RandomizerChecks
     }
 
     /// <summary>
+    /// A world of all three features, the rooms laid out on a map of the pool, the doors between its areas shuffled and
+    /// the items placed anew, is made, and is finishable.
+    /// </summary>
+    [Check]
+    public void AWorldOfItemsAreasAndMapIsMadeAndIsFinishable()
+    {
+        (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
+        IReadOnlyList<PoolMap> maps = MapPool.In(RandomizerContent()).Maps;
+        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: true, Map: true), settings, logic, index, maps, typeOf, seed: 4);
+        WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of ITEMS, AREAS and MAP was made.");
+        Expect.True(Solver.Rounds(logic, layout.LeadsTo, layout.Items, typeOf, settings) is not null, "the world is finishable");
+    }
+
+    /// <summary>
     /// A world of MAP's maps are made of its rooms' pieces: each looks' map of each area has a moved room's own cells
     /// where the room now lies, drawn from the sheets of the room's own area, and no two rooms' pieces share a cell.
     /// </summary>

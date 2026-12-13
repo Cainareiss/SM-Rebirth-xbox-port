@@ -546,7 +546,8 @@ the maps by doors between them and leaving the rest leading nowhere, and each pr
 made, `game/tests/randomizer/map_judge.tscn`; the pool only grows, each run adding new maps after those it holds;
 #4886), the doors between areas shuffled (`AreaShuffle`, each door
 between the areas of the world drawn joined anew to another of its kind facing the other way, the areas the settings
-keep left as they are), the items
+keep left as they are, two pairs trading partners while a player holding everything misses a room, a door they can
+leave by taking one of a room not reached, since on a map MAP drew a pairing at random almost never reaches it all), the items
 placed by a forward fill (`ItemFiller`), and the world proven finishable from where play begins (`Solver`, by
 `Traversal`, which judges what a player holding what they hold reaches). It tries again within the settings' attempts
 and processor time, and says so on the page when it can make no world. The world made is given to the opening

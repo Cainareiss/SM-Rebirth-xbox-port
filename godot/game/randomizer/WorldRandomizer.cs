@@ -43,7 +43,7 @@ public static class WorldRandomizer
             IReadOnlyDictionary<ExitRef, ExitRef?> world = map?.LeadsIn(index) ?? index.Authored.Leads;
             IReadOnlyDictionary<string, RoomPlace> places = map?.PlacesOf() ?? index.Authored.Places;
             IReadOnlyDictionary<ExitRef, ExitRef?> leads = chosen.Areas
-                ? AreaShuffle.Leads(logic, index, world, room => places[room].Area, settings, random)
+                ? AreaShuffle.Leads(logic, index, world, room => places[room].Area, settings, everything, random)
                 : world;
             Func<ExitRef, ExitRef?> leadsTo = Lookup(leads);
 
