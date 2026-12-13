@@ -22,29 +22,44 @@ public sealed class StandInWorld : IDisposable
 {
     private readonly GameLoop _loop = new();
     private bool _setUp;
+    private bool _started;
 
     /// <summary>A world whose room's terrain is the given rows of letters. The player starts at "Start", placed by <see cref="StartAt"/>.</summary>
     public StandInWorld(params string[] rows)
     {
         StandInRoom.WriteAssets(Assets, rows);
-        _loop.Start(
-            new StandInDefinition { UpdatesBeforeHandOver = 0 },
-            new ScriptedInputSource(),
-            Assets.Library,
-            Engine.Content.InstalledMods.None,
-            new SaveFile(Path.Combine(Assets.Folder, "saves"), 3),
-            new Options());
         Room = new Room { Name = "Room" };
         Room.AddChild(new Terrain { Name = "Terrain", LayoutFile = "room.json" });
-        _loop.AddChild(Room);
         StartAt(24, 32);
     }
 
     /// <summary>The world's assets, to which a check may add files before the room is set up.</summary>
     public TempAssets Assets { get; } = new();
 
-    /// <summary>The session.</summary>
-    public GameSession Session => _loop.Session;
+    /// <summary>
+    /// The session, started the first time it is asked for, with the assets as the check has written them by then: a
+    /// library reads its folder as it is when made (<see cref="Engine.Content.AssetTree"/>).
+    /// </summary>
+    public GameSession Session
+    {
+        get
+        {
+            if (!_started)
+            {
+                _started = true;
+                _loop.Start(
+                    new StandInDefinition { UpdatesBeforeHandOver = 0 },
+                    new ScriptedInputSource(),
+                    Assets.Library,
+                    Engine.Content.InstalledMods.None,
+                    new SaveFile(Path.Combine(Assets.Folder, "saves"), 3),
+                    new Options());
+                _loop.AddChild(Room);
+            }
+
+            return _loop.Session;
+        }
+    }
 
     /// <summary>The room.</summary>
     public Room Room { get; }
@@ -68,7 +83,7 @@ public sealed class StandInWorld : IDisposable
         // The player reads their values as they enter the room, after this: their standing height is read here from
         // the file they will read.
         var values = new PlayerValues();
-        Session.Content.ReadData(Player.DataFile, values.Deserialize);
+        Assets.Library.ReadData(StandInPlayer.ValuesFile, values.Deserialize);
         Room.AddChild(new Marker2D { Name = "Start", Position = new Vector2(x, feetY - values.Forms[Player.Standing]) });
         return this;
     }
@@ -160,6 +175,8 @@ public sealed class StandInWorld : IDisposable
     /// <summary>Frees the world's nodes and deletes its assets.</summary>
     public void Dispose()
     {
+        if (!_started)
+            Room.Free();
         _loop.Free();
         Assets.Dispose();
     }

@@ -29,8 +29,9 @@ namespace Game.Menus;
 /// tags and what it does. PREVIEWS shows its preview pictures one at a time over the whole screen, as they are or enlarged a whole number
 /// of times, the next on a press, a tap or a swipe, a mod offered's downloaded as they are asked for.</item>
 /// <item>IMPORT opens the system's file chooser for a mod's archive (a zip) made for the running game, a RetroArch shader
-/// pack's zip as it is downloaded (#4884), which is made into a mod of its own (<see cref="ShaderPackImport"/>), or a
-/// SpriteSomething sprite sheet (a PNG), which is made into a sprite set and installed as a mod of its own.</item>
+/// pack's zip as it is downloaded (#4884) or a single shader file (#4885), each made into a mod of its own
+/// (<see cref="ShaderImport"/>), or a SpriteSomething sprite sheet (a PNG), which is made into a sprite set and
+/// installed as a mod of its own.</item>
 /// </list>
 /// Beneath the rows, a line or two say what the row the cursor is on is, what is under way, and what came of it; a failure
 /// says why and leaves what was installed as it was. Whatever changes the mods lays them again over the assets at once
@@ -442,18 +443,19 @@ public partial class ModsMode : GameMode
         return () => then(done);
     }
 
-    /// <summary>Opens the system's file chooser for a mod's archive or a sprite sheet to install.</summary>
+    /// <summary>Opens the system's file chooser for a mod's archive, a shader or a sprite sheet to install.</summary>
     private void ChooseFile()
     {
         Error shown = DisplayServer.FileDialogShow(Session.Text.Get("mods_choose"), "", "", false, DisplayServer.FileDialogMode.OpenFile,
-            ["*.zip", "*.png"], Callable.From<bool, string[], int>(FileChosen));
+            ["*.zip", "*.png", "*.slang", "*.glsl"], Callable.From<bool, string[], int>(FileChosen));
         if (shown != Error.Ok)
             Say(Session.Text.Get("menu_chooser_failed", ("error", $"{shown}")));
     }
 
     /// <summary>
     /// Installs the file the player chose, apart from play: an archive with a manifest as it is, where it is made for the
-    /// running game; one without, as the shader pack it holds; a sprite sheet as the sprite set it makes.
+    /// running game; one without, as the shader pack it holds; a single shader with its preset; a sprite sheet as the
+    /// sprite set it makes.
     /// </summary>
     private void FileChosen(bool chose, string[] files, int filter)
     {
@@ -469,8 +471,12 @@ public partial class ModsMode : GameMode
         }
 
         NuGetVersion? running = _running;
-        string name = ChosenName(files[0]);
-        if (files[0].EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+        string file = ChosenFile(files[0]), name = Path.GetFileNameWithoutExtension(file);
+        if (ShaderImport.IsShader(file))
+        {
+            Begin(Then(Task.Run(() => Mods.Install(folder => ShaderImport.MakeOfShader(bytes, file, folder))), mod => Changed(Installed(mod))));
+        }
+        else if (file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
         {
             string manifest = InstalledMods.MadeManifest("sprite", name).Serialize();
             Begin(Then(Task.Run(() => Mods.Install(folder =>
@@ -485,7 +491,7 @@ public partial class ModsMode : GameMode
             {
                 if (!InstalledMods.HoldsManifest(bytes))
                 {
-                    ShaderPackImport.Make(bytes, name, folder);
+                    ShaderImport.MakeOfPack(bytes, name, folder);
                     return;
                 }
 
@@ -518,11 +524,11 @@ public partial class ModsMode : GameMode
     }
 
     /// <summary>
-    /// The name of the file the chooser named <paramref name="file"/>, without its kind: a path, or an address whose last
-    /// part may hide its folders behind escapes, as Android's does.
+    /// The name of the file the chooser named <paramref name="file"/>: a path, or an address whose last part may hide its
+    /// folders behind escapes, as Android's does.
     /// </summary>
-    private static string ChosenName(string file) =>
-        Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(file[(file.LastIndexOfAny(['/', '\\']) + 1)..]));
+    private static string ChosenFile(string file) =>
+        Path.GetFileName(Uri.UnescapeDataString(file[(file.LastIndexOfAny(['/', '\\']) + 1)..]));
 
     /// <summary>
     /// Asks for words, saying <paramref name="prompt"/>, beneath the rows, <paramref name="typed"/> already there; entered,

@@ -87,11 +87,10 @@ public sealed class ContentLibrary
         public Dictionary<string, PictureSurfaces> Tiles { get; } = new(StringComparer.Ordinal);
 
         /// <summary>
-        /// The files found in the assets folder, by their full path: a file found stays, as nothing takes assets away
-        /// while the game runs. One not found is looked for again, as one extracted meanwhile may be there. Every picture
-        /// read looked on the disk for it and its map of regions, as much of reading it as reading the picture (#4439).
+        /// The tree with the folders laid over it flattened: the file every path reads and every data file's values,
+        /// worked out whole before anything is read, so nothing is looked for on the disk while the game runs (#4883).
         /// </summary>
-        public HashSet<string> Present { get; } = new(StringComparer.Ordinal);
+        public required AssetTree Assets { get; set; }
 
         /// <summary>Each picture asked for so far and the name of its map of regions, by name; none where it has none (<see cref="RegionsOf"/>).</summary>
         public Dictionary<string, string?> RegionMaps { get; } = new(StringComparer.Ordinal);
@@ -141,7 +140,7 @@ public sealed class ContentLibrary
         ArgumentException.ThrowIfNullOrWhiteSpace(rootFolder);
         _root = Path.GetFullPath(rootFolder);
         PictureNames tree = PictureNames.Of(_root);
-        _textures = new LoadedPictures { Tree = tree, Names = tree };
+        _textures = new LoadedPictures { Tree = tree, Names = tree, Assets = AssetTree.Of(_root, []) };
     }
 
     private ContentLibrary(ContentLibrary whole, string graphics)
@@ -188,7 +187,7 @@ public sealed class ContentLibrary
     public static ContentLibrary ForProject() => new(ProjectFolder);
 
     /// <summary>Whether the assets tree holds a file at <paramref name="path"/>, or a picture by that name, or a folder laid over it does.</summary>
-    public bool Has(string path) => Replacement(path) is not null || (IsPicture(path) ? Pictures.Has(ForSet(path)) : IsPresent(Resolve(path)));
+    public bool Has(string path) => Replacement(path) is not null || (IsPicture(path) ? Pictures.Has(ForSet(path)) : _textures.Assets.TryGetFile(ForSet(path), out _));
 
     /// <summary>
     /// Lays the folders at <paramref name="folders"/>, absolute paths, over the tree, the first over the rest, in place of
@@ -210,15 +209,16 @@ public sealed class ContentLibrary
         if (full.FirstOrDefault(folder => !Directory.Exists(folder)) is { } missing)
             throw new DirectoryNotFoundException($"There is no folder to lay over the assets at {missing}.");
 
-        // The pictures' names as the folders lay them, read before anything changes, so that a list that cannot be read
-        // leaves what is laid as it was.
-        PictureNames names = _textures.Tree.LaidOver([.. full.Select(folder => Path.Combine(folder, PictureNames.File)).Where(File.Exists).Select(File.ReadAllText)]);
+        // The tree with the folders laid over it, worked out whole, and the pictures' names as the folders lay them, made
+        // before anything changes, so that what cannot be read or laid leaves what is laid as it was.
+        AssetTree assets = AssetTree.Of(_root, full);
+        PictureNames names = _textures.Tree.LaidOver(assets.LaidPictureNames);
 
         // Whatever was read, from the tree or a folder, may be another file's now: all of it is read again as asked.
         _textures.ByPath.Clear();
         _textures.Tiles.Clear();
         _textures.Kept.Clear();
-        _textures.Present.Clear();
+        _textures.Assets = assets;
         _textures.Layers = full;
         _textures.RegionMaps.Clear();
         _textures.Maps.Clear();
@@ -236,43 +236,14 @@ public sealed class ContentLibrary
     public int Layings => _textures.Layings;
 
     /// <summary>The file the first folder laid over the tree that holds one holds for <paramref name="path"/>, as an absolute path, or null where none does.</summary>
-    private string? Replacement(string path)
-    {
-        foreach (string folder in _textures.Layers)
-        {
-            if (Within(folder, path) is { } file && IsPresent(file))
-                return file;
-        }
-
-        return null;
-    }
-
-    /// <summary>The place <paramref name="path"/> names in <paramref name="folder"/>, laid over the tree, as an absolute path.</summary>
-    /// <exception cref="ContentException">The path leads out of the folder.</exception>
-    private string Within(string folder, string path)
-    {
-        string file = Path.GetFullPath(Path.Combine(folder, ForSet(path)));
-        if (!file.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new ContentException(path, "is not a path inside a folder laid over the assets.");
-        return file;
-    }
+    private string? Replacement(string path) =>
+        _textures.Assets.TryGetFile(ForSet(path), out AssetTree.Entry entry) && entry.Laid ? entry.File : null;
 
     /// <summary>The turn the picture named <paramref name="path"/> is read by: none for one laid over the tree.</summary>
     private PictureTurn TurnOf(string path) => Replacement(path) is null ? Pictures.TurnOf(ForSet(path)) : PictureTurn.None;
 
     /// <summary>Whether <paramref name="path"/> names a picture, which is found by its name (<see cref="PictureNames"/>) rather than as a file.</summary>
     private static bool IsPicture(string path) => path.EndsWith(".png", StringComparison.Ordinal);
-
-    /// <summary>Whether the file at <paramref name="file"/>, a full path, is there, as found once or looked for now.</summary>
-    private bool IsPresent(string file)
-    {
-        if (_textures.Present.Contains(file))
-            return true;
-        if (!File.Exists(file))
-            return false;
-        _textures.Present.Add(file);
-        return true;
-    }
 
     /// <summary>
     /// The names, without their ".json", of the data files directly in the folder at <paramref name="folder"/> of the
@@ -282,11 +253,11 @@ public sealed class ContentLibrary
     /// <exception cref="ContentException">Neither the tree nor a folder laid over it has such a folder.</exception>
     public IReadOnlyList<string> DataNamesIn(string folder)
     {
-        string[] holding = [.. Places(folder).Where(Directory.Exists)];
-        if (holding.Length == 0)
+        string[] files = [.. _textures.Assets.FilesWithin(ForSet(folder))];
+        if (files.Length == 0)
             throw new ContentException(folder, "is not a folder of the assets folder, nor of a mod laid over it.");
-        return [.. holding.SelectMany(full => Directory.GetFiles(full, "*.json")).Select(file => Path.GetFileNameWithoutExtension(file))
-            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        return [.. files.Where(file => !file.Contains('/', StringComparison.Ordinal) && file.EndsWith(".json", StringComparison.Ordinal))
+            .Select(file => file[..^".json".Length]).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -297,10 +268,7 @@ public sealed class ContentLibrary
     public IReadOnlyList<string> FilesWithin(string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
-        return [.. Places(folder).Where(Directory.Exists)
-            .SelectMany(full => Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories)
-                .Select(file => Path.GetRelativePath(full, file).Replace(Path.DirectorySeparatorChar, '/')))
-            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        return [.. _textures.Assets.FilesWithin(ForSet(folder)).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -310,24 +278,21 @@ public sealed class ContentLibrary
     /// <exception cref="ContentException">Neither holds it.</exception>
     public string FileOf(string path) => RequireFile(path);
 
-    /// <summary>The places <paramref name="path"/> names, in the folders laid over the tree, first first, and last in the tree.</summary>
-    private IEnumerable<string> Places(string path) => [.. _textures.Layers.Select(layer => Within(layer, path)), Resolve(path)];
-
     /// <summary>
     /// Reads the data file at <paramref name="path"/> through <paramref name="deserialize"/>, the <c>Deserialize</c> of
     /// the class it is written as. Where folders laid over the tree hold the file too, its values are theirs key by key,
-    /// the first that gives a key giving its value, and a key none gives the tree's (<see cref="Rebirth.Json.JsonLayers"/>).
+    /// the first that gives a key giving its value, and a key none gives the tree's (<see cref="Rebirth.Json.JsonLayers"/>),
+    /// as they were laid when the assets were flattened (<see cref="AssetTree"/>).
     /// </summary>
     /// <exception cref="ContentException">Neither the tree nor a folder laid over it holds the file, or the values are not that class written as JSON.</exception>
     public void ReadData(string path, Action<string> deserialize)
     {
         ArgumentNullException.ThrowIfNull(deserialize);
-        string[] layers = [.. Places(path).Where(IsPresent).Select(File.ReadAllText)];
-        if (layers.Length == 0)
-            RequireFile(path);
+        if (!_textures.Assets.TryGetData(ForSet(path), out string? values))
+            throw new ContentException(path, "does not exist in the assets folder.");
         try
         {
-            deserialize(Rebirth.Json.JsonLayers.Merge(layers));
+            deserialize(values);
         }
         catch (Rebirth.Json.JsonReadException exception)
         {
@@ -941,15 +906,16 @@ public sealed class ContentLibrary
     {
         if (Replacement(path) is { } replaced)
             return replaced;
+        string read = ForSet(path);
         if (IsPicture(path))
         {
-            return Pictures.FileOf(ForSet(path)) is { } stored
-                ? Replacement(stored) ?? Resolve(stored)
-                : throw new ContentException(path, $"is not a picture of the assets folder: {PictureNames.File} names none so.");
+            read = Pictures.FileOf(read)
+                ?? throw new ContentException(path, $"is not a picture of the assets folder: {PictureNames.File} names none so.");
         }
 
-        string file = Resolve(path);
-        return IsPresent(file) ? file : throw new ContentException(path, "does not exist in the assets folder.");
+        return _textures.Assets.TryGetFile(read, out AssetTree.Entry entry)
+            ? entry.File
+            : throw new ContentException(path, "does not exist in the assets folder.");
     }
 
     /// <summary>A path with this library's set of graphics put where the path leaves the set to be named.</summary>
@@ -963,13 +929,4 @@ public sealed class ContentLibrary
         return path.Replace(GraphicsPlaceholder, _graphics, StringComparison.Ordinal);
     }
 
-    /// <summary>The absolute file a path within the assets tree names. The path must stay inside the tree.</summary>
-    private string Resolve(string path)
-    {
-        path = ForSet(path);
-        string file = Path.GetFullPath(Path.Combine(_root, path));
-        if (!file.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new ContentException(path, "is not a path inside the assets folder.");
-        return file;
-    }
 }

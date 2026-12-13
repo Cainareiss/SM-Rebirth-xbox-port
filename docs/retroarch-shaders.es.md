@@ -4,7 +4,7 @@
 
 Rebirth puede dibujar su imagen a través de los presets de shaders de RetroArch: pantallas CRT, scanlines, LCD de
 portátiles, suavizado xBR y el resto. El juego no incluye ninguno. Los descargas de RetroArch e importas el zip tal
-cual: el juego lo convierte en un [mod](mods.es.md). Importar el zip de un paquete tal cual requiere Rebirth 1.5.3 o
+cual: el juego lo convierte en un [mod](mods.es.md). Importar el zip de un paquete tal cual requiere Rebirth 1.5.4 o
 posterior.
 
 ## 1. Consigue los shaders
@@ -33,6 +33,11 @@ todas las plataformas, Android incluido, y las actualizaciones del juego lo deja
 - En la página del mod, en **INSTALLED**, **ENABLED** lo activa y lo desactiva. Mientras está desactivado, sus presets
   no aparecen en el menú.
 - Un filtro es solo aspecto, así que un paquete de shaders sigue activo con **TAS SYNC** activado.
+
+Un solo shader también sirve: importa con **IMPORT** un archivo `.slang` o `.glsl` por sí solo. El juego lo instala
+como un mod con el nombre del archivo, con un preset de una pasada que lo dibuja, como hace RetroArch con un shader
+cargado por sí solo. Aparece en la carpeta `FILTERS` con su nombre. Un preset (`.slangp`, `.glslp`) no se puede
+importar solo, porque necesita los archivos de shader que nombra: importa el zip de su paquete.
 
 ## 3. Elige un preset
 

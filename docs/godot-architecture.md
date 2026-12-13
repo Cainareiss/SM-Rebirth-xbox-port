@@ -503,13 +503,17 @@ placed from the `ShownView` and fills the display, not the standard screen.
   is read from the first that holds it; a data file key by key, the first to give a key giving its value, a key none
   gives the assets', and a key given as `null` null (`Rebirth.Json.JsonLayers`, the owner's ruling: "a missing key
   cascades. An explicit null is returned as null"). Every reader gets this through the library, with nothing of its
-  own. The session lays them before anything is read (`GameSession.LayMods`), and again whenever the mods or TAS SYNC
+  own. The tree, with the folders laid over it, is flattened whole as the library is made and again as other folders
+  are laid (`Engine.Content.AssetTree`, #4883): the one file every path reads, and every data file's values laid key by
+  key, are worked out then and held, and nothing is looked for on the disk to know what a path reads while the game
+  runs; a library reads the tree as it was when made. The session lays them before anything is read (`GameSession.LayMods`), and again whenever the mods or TAS SYNC
   change (`ShownSettings.Apply`); while play is held to the game's own, a mod with any file the game does not name as
   look or sound alone (`GameDefinition.IsLookOrSound`) is not laid. A check, a recording played and a capture play
   with no mods (`InstalledMods.None`). Music packs (`music/<piece>.pcm`, `.wav`), RetroArch shader packs
   (`filters/`), Samus's sprite sets and languages are mods, each reached that way and no other: a SpriteSomething
   sheet imported on the MODS page is made into a sprite set's mod (`SamusSpriteImport`), and a RetroArch shader
-  pack's zip as it is downloaded, with no manifest, into a shader pack's mod (`ShaderPackImport`, #4884). A mod the
+  pack's zip as it is downloaded, with no manifest, or a single shader file, into a mod of its own (`ShaderImport`,
+  #4884, #4885). A mod the
   game makes is named for what it was made of (`InstalledMods.MadeManifest`).
 - The player's own files (saves, options, mods, the tester's assists) are kept in one folder, named in
   one place (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in
