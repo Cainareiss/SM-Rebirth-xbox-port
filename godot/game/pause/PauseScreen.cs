@@ -655,7 +655,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
         if (StepPageTurn() is { } turning)
             return turning;
-        if (input.WasPressed(Actions.ItemSelect))
+        // Item select mapped to the confirm button is confirm here: the equipment page's switch, the map page's A.
+        if (Actions.AsksItemSelectInMenu(input))
             return InUse.OpensDebug;
         bool forward = _repeating.Contains(OnButton(Controls.R)) || PressedOn(input, _sides?.Right);
         bool back = _repeating.Contains(OnButton(Controls.L)) || PressedOn(input, _sides?.Left);

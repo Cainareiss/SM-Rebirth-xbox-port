@@ -80,6 +80,54 @@ public sealed class PauseRingChecks
     }
 
     /// <summary>
+    /// Item select does not leave the pause screen's CONFIG page either, alone or on the confirm button it may be mapped
+    /// to: it turned back to the map, so that confirming a row there left it (only Start, L and R leave a page of the ring).
+    /// </summary>
+    [Check]
+    public void ItemSelectDoesNotLeaveTheConfigPage()
+    {
+        GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        play.Step(GameAction.Pause);
+        StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use");
+        PageFade fade = ((PauseScreen)play.Session.Mode).PageFade;
+        StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [Actions.AngleDown], "L held on the map opens the options");
+        play.Steps(fade.InUpdates);
+
+        play.Step(Actions.ItemSelect);
+        play.Steps(fade.OutUpdates + fade.InUpdates + 2);
+        Expect.True(play.Session.Mode is OptionsMenuMode, $"item select left the CONFIG page for {play.Session.Mode.GetType().Name}");
+
+        // MAPPING confirmed on the button item select is mapped to opens its page, as the player reported it did not.
+        var options = (OptionsMenuMode)play.Session.Mode;
+        play.PointAt(Shown(play, options, "menu_mapping"), press: false);
+        play.Step(GameAction.Confirm, Actions.ItemSelect);
+        play.Steps(fade.OutUpdates + fade.InUpdates + 2);
+        Expect.True(play.Session.Mode is OptionsMenuMode, $"confirm on item select's button left the CONFIG page for {play.Session.Mode.GetType().Name}");
+        Expect.True(Shows(play, options, "menu_reset_to_default"), "confirm on item select's button opened MAPPING");
+    }
+
+    /// <summary>
+    /// On the pause screen's own pages, item select mapped to the confirm button is confirm: it opens no debug page,
+    /// where item select alone does.
+    /// </summary>
+    [Check]
+    public void ItemSelectOnTheConfirmButtonDoesNotOpenTheDebugPage()
+    {
+        GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        play.Step(GameAction.Pause);
+        StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use");
+        play.Steps(((PauseScreen)play.Session.Mode).PageFade.InUpdates);
+
+        play.Step(GameAction.Confirm, Actions.ItemSelect);
+        Expect.True(play.Session.Mode is PauseScreen, $"confirm on item select's button opened {play.Session.Mode.GetType().Name}");
+        play.Step();
+        play.Step(Actions.ItemSelect);
+        Expect.True(play.Session.Mode is OptionsMenuMode, "item select alone opens the debug page");
+    }
+
+    /// <summary>
     /// On the pause screen, going back from a page two deep, ADVANCED within GAMEPAD within CONTROLS as TOUCH MAPPING is
     /// within TOUCH on Android, comes back to the page that opened it, on its row; it crashed the game, looking for that
     /// row on the CONFIG page (#4863).

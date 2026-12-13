@@ -515,7 +515,7 @@ public partial class SaveMapMode : GameMode
         switch (_phase)
         {
             case Phase.Area:
-                if (ScrollingMap.Ways.Any(way => input.WasPressed(way.Action)) || input.WasPressed(Data.Actions.ItemSelect))
+                if (ScrollingMap.Ways.Any(way => input.WasPressed(way.Action)) || Data.Actions.AsksItemSelectInMenu(input))
                     return;
                 if (cancel)
                     _phase = Phase.OptionsRequested;
