@@ -355,8 +355,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             // A glow that throws no light has none, nor anything softening one; nor has a glow whose maps, as written,
             // hold no glowing pixel: a tile only ever glows again as it was written (Show), so it can never light. Its
             // light would light nothing and cost all its picture covers, the whole room's, on every pixel it falls on
-            // (#4714: two of the Magdollite Tunnel's four).
-            if (!of.Throws || !Glows(behind) && !Glows(front))
+            // (#4714: two of the Magdollite Tunnel's four). Where nothing is drawn (headless) no glow throws one: its
+            // softening is never drawn, and has no picture to read back (#4903).
+            if (!of.Throws || !Engine.Core.Renderer.Draws || !Glows(behind) && !Glows(front))
                 return;
             var bake = new Baked(of, name, _behindShown, _frontShown);
             // Dark until its first softening is finished.
