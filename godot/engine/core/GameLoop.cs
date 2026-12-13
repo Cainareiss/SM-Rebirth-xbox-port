@@ -225,6 +225,11 @@ public partial class GameLoop : Node
             SetWindow();
             if (diagnosing)
             {
+                // Nothing the player presses reaches a diagnostic run: no devices are watched (its input is
+                // NothingPressed), the picture passes no key or button on to what it holds, and the window's own
+                // controls take none.
+                Picture.Shown.SetProcessInput(false);
+                GetWindow().GuiDisableInput = true;
                 _frameTimes = new FrameTimes(Session);
                 AddChild(_frameTimes);
             }

@@ -8,7 +8,8 @@ namespace Engine.Core;
 /// <summary>
 /// The timing of a diagnostic run (#4907): the game started with <c>--diagnose</c> (<see cref="Flag"/>), as a player's
 /// copy of it starts, with their settings, renderer and mods, plays its definition's diagnostic game unattended
-/// (<see cref="GameDefinition.CreateDiagnosticGame"/>), nothing the player presses reaching it, and ends once that has
+/// (<see cref="GameDefinition.CreateDiagnosticGame"/>), no key, button or pointer the player presses reaching it (no
+/// devices are watched, the picture passes nothing on, the window's controls take nothing), and ends once that has
 /// played all it plays (<see cref="GameDefinition.HasDiagnosed"/>). Every frame drawn meanwhile is timed, each part of
 /// it (<see cref="FrameTime"/>), and at the end written, in the folder <see cref="Folder"/> beside the game, as a CSV
 /// of every frame and a summary: the machine, its graphics and display, the renderer, the player's settings and
