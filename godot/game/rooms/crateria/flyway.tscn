@@ -89,7 +89,6 @@ LeadsToRoom = "res://game/rooms/crateria/bomb_torizo.tscn"
 LeadsToExit = "ToFlyway"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToParlor" type="Node2D" parent="."]
@@ -100,7 +99,6 @@ LeadsToRoom = "res://game/rooms/crateria/parlor.tscn"
 LeadsToExit = "ToFlyway"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 2)
 SamusStep = 0.78125
 
 [node name="Mellow" parent="." instance=ExtResource("6")]

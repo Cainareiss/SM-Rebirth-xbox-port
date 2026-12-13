@@ -60,7 +60,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn"
 LeadsToExit = "ToWreckedShipWestSuper"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(4, 6)
 SamusStep = 0.78125
 
 [node name="BlueCap" parent="." instance=ExtResource("6")]

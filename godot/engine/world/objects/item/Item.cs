@@ -46,7 +46,10 @@ public partial class Item : RoomObject, IFinishesAfterMessages
     [Export]
     public string TellsWhat { get; set; } = "";
 
-    /// <summary>The data file of its item type.</summary>
+    /// <summary>
+    /// The data file of the item type authored here: the template of the world's layout, which play asks what lies here
+    /// (<see cref="WorldLayout.ItemAt"/>).
+    /// </summary>
     [Export(PropertyHint.File)]
     public string TypeFile { get; set; } = "";
 
@@ -80,11 +83,10 @@ public partial class Item : RoomObject, IFinishesAfterMessages
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        if (TypeFile.Length == 0)
-            throw new InvalidOperationException($"The item \"{Name}\" names no item type.");
         if (RememberedAs.Length == 0)
             throw new InvalidOperationException($"The item \"{Name}\" has no name to be remembered by; every item needs one.");
-        _type = ItemType.Read(Room.Content, TypeFile);
+        // What lies here is the world's layout's to say: the type authored here is its template.
+        _type = ItemType.Read(Room.Content, Room.Session.Layout.ItemAt(RememberedAs));
         if (IsRemembered)
         {
             Room.MarkGone(Name);

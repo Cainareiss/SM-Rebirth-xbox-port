@@ -57,9 +57,7 @@ LeadsToRoom = "res://game/rooms/brinstar/kraid.tscn"
 LeadsToExit = "ToKraidEyeDoor"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
-ShowsTilesThrough = false
 
 [node name="ToKraidRefill" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -69,7 +67,6 @@ LeadsToRoom = "res://game/rooms/brinstar/kraid_refill.tscn"
 LeadsToExit = "ToKraidEyeDoor"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToMiniKraid" type="Node2D" parent="."]
@@ -80,7 +77,6 @@ LeadsToRoom = "res://game/rooms/brinstar/mini_kraid.tscn"
 LeadsToExit = "ToKraidEyeDoor"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(5, 0)
 SamusStep = 0.78125
 
 [node name="Zeb" parent="." instance=ExtResource("6")]

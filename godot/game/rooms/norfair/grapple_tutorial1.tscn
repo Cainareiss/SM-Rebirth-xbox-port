@@ -39,7 +39,6 @@ LeadsToRoom = "res://game/rooms/norfair/grapple_beam.tscn"
 LeadsToExit = "ToGrappleTutorial1"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToGrappleTutorial2" type="Node2D" parent="."]
@@ -50,7 +49,6 @@ LeadsToRoom = "res://game/rooms/norfair/grapple_tutorial2.tscn"
 LeadsToExit = "ToGrappleTutorial1"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="BlueCap" parent="." instance=ExtResource("5")]

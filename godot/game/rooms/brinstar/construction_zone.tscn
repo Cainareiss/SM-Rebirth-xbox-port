@@ -65,7 +65,6 @@ LeadsToRoom = "res://game/rooms/brinstar/blue_brinstar_energy_tank.tscn"
 LeadsToExit = "ToConstructionZone"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="ToFirstMissile" type="Node2D" parent="."]
@@ -76,7 +75,6 @@ LeadsToRoom = "res://game/rooms/brinstar/first_missile.tscn"
 LeadsToExit = "ToConstructionZone"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToMorphBall" type="Node2D" parent="."]
@@ -87,7 +85,6 @@ LeadsToRoom = "res://game/rooms/brinstar/morph_ball.tscn"
 LeadsToExit = "ToConstructionZone"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(7, 2)
 SamusStep = 0.78125
 
 [node name="Sbug" parent="." instance=ExtResource("6")]

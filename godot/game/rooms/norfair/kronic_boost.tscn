@@ -54,7 +54,6 @@ LeadsToRoom = "res://game/rooms/norfair/lava_dive.tscn"
 LeadsToExit = "ToKronicBoost"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 0)
 SamusStep = 0.78125
 
 [node name="ToMagdolliteTunnel" type="Node2D" parent="."]
@@ -65,7 +64,6 @@ LeadsToRoom = "res://game/rooms/norfair/magdollite_tunnel.tscn"
 LeadsToExit = "ToKronicBoost"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="ToSpikyAcidSnakesTunnel" type="Node2D" parent="."]
@@ -76,7 +74,6 @@ LeadsToRoom = "res://game/rooms/norfair/spiky_acid_snakes_tunnel.tscn"
 LeadsToExit = "ToKronicBoost"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 0)
 SamusStep = 0.78125
 
 [node name="ToVolcano" type="Node2D" parent="."]
@@ -87,7 +84,6 @@ LeadsToRoom = "res://game/rooms/norfair/volcano.tscn"
 LeadsToExit = "ToKronicBoost"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="Viola" parent="." instance=ExtResource("6")]

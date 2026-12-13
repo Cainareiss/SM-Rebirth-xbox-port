@@ -56,7 +56,6 @@ LeadsToRoom = "res://game/rooms/brinstar/big_pink.tscn"
 LeadsToExit = "ToGreenHillZone"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 6)
 SamusStep = 0.78125
 
 [node name="ToMorphBall" type="Node2D" parent="."]
@@ -67,7 +66,6 @@ LeadsToRoom = "res://game/rooms/brinstar/morph_ball.tscn"
 LeadsToExit = "ToGreenHillZone"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="ToNoobBridge" type="Node2D" parent="."]
@@ -78,7 +76,6 @@ LeadsToRoom = "res://game/rooms/brinstar/noob_bridge.tscn"
 LeadsToExit = "ToGreenHillZone"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Sidehopper" parent="." instance=ExtResource("7")]

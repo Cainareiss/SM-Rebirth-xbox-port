@@ -44,7 +44,6 @@ LeadsToRoom = "res://game/rooms/norfair/grapple_beam.tscn"
 LeadsToExit = "ToPostCrocomireJump"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="ToPostCrocomireShaft" type="Node2D" parent="."]
@@ -55,8 +54,7 @@ LeadsToRoom = "res://game/rooms/norfair/post_crocomire_shaft.tscn"
 LeadsToExit = "ToPostCrocomireJump"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(0, 4)
-SamusStep = 1.75
+SamusStep = 1.25
 
 [node name="Mella" parent="." instance=ExtResource("5")]
 position = Vector2(1475, 595)

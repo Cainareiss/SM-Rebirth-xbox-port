@@ -52,9 +52,7 @@ LeadsToRoom = "res://game/rooms/maridia/draygon.tscn"
 LeadsToExit = "ToSpaceJump"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
-ShowsTilesThrough = false
 
 [node name="SpaceJump" parent="." instance=ExtResource("6")]
 position = Vector2(72, 136)

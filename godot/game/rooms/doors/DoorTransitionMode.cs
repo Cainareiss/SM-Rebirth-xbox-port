@@ -25,8 +25,8 @@ namespace Game;
 /// the few colours the passage keeps (<see cref="LitColours"/>, written for each set of graphics), which the doors'
 /// frames are drawn in, as dark as the world's light leaves the rooms. The room left gives up its terrain as the next is loaded and its screen stays where it was,
 /// sliding off as the next room scrolls in round it. Under the cover the rooms and what stands in them are drawn as
-/// ever and are not seen. A door into or out of a room that shows only what stands in it through its doors
-/// (<see cref="Door.ShowsTilesThrough"/>) shows no tiles through its scroll.
+/// ever and are not seen. A passage into or out of a room that shows only what stands in it through its doors
+/// (<see cref="Door.ShowsTilesThrough"/>, both doors' own) shows no tiles through its scroll.
 /// </para>
 /// <para>
 /// A door entered while an elevator's door is armed is an elevator's. Going down, the ride goes on for a wait of
@@ -108,7 +108,9 @@ public partial class DoorTransitionMode : GameMode
 
     /// <summary>
     /// The passage that follows Samus entering <paramref name="door"/> during <paramref name="playing"/>, the room
-    /// it leads to loaded at the pace <paramref name="loads"/> gives.
+    /// it leads to loaded at the pace <paramref name="loads"/> gives. Where it leads is the world's layout's to say,
+    /// and what the passage knows of the door it arrives at is that door's own, as the world's index gives it: the
+    /// screen the view comes to rest on is the one Samus arrives in, and she is carried at the pace of her arrival.
     /// </summary>
     public DoorTransitionMode(PlayingMode playing, Door door, IRoomLoadPace loads)
     {
@@ -116,15 +118,20 @@ public partial class DoorTransitionMode : GameMode
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(loads);
         _loads = loads;
-        if (door.LeadsToRoom.Length == 0 || door.LeadsToExit.Length == 0)
-            throw new InvalidOperationException($"The door \"{door.Name}\" does not say which room and exit it leads to.");
         _playing = playing;
+        GameSession session = playing.Room.Session;
+        var from = new ExitRef(playing.Room.SceneFilePath, door.Name);
+        ExitRef to = session.Layout.LeadsTo(from)
+            ?? throw new InvalidOperationException($"The door {from} leads nowhere in this world, and was entered all the same.");
+        if (session.WorldIndex.Exit(to) is not AuthoredDoor arrival)
+            throw new InvalidOperationException($"The door {from} leads to {to}, which is no door: this game passes between its rooms only through doors.");
 
         // The door is gone with its room before the passage is over: what it says is taken now.
-        (_toRoom, _toExit, _way, _toScreen) = (door.LeadsToRoom, door.LeadsToExit, door.Travel, door.ToScreen);
-        _showsTilesThrough = door.ShowsTilesThrough;
+        (_toRoom, _toExit, _way) = (to.Room, to.Exit, door.Travel);
+        _toScreen = new Vector2I(arrival.ArrivalPoint.X.Whole / Camera.Screen, arrival.ArrivalPoint.Y.Whole / Camera.Screen);
+        _showsTilesThrough = door.ShowsTilesThrough && arrival.ShowsTilesThrough;
         _exchangesExploredMaps = door.ExchangesExploredMaps;
-        _samusStep = Pixels.FromNumber(door.SamusStep);
+        _samusStep = Pixels.FromNumber(arrival.SamusStep);
     }
 
     private readonly bool _exchangesExploredMaps;
@@ -449,7 +456,7 @@ public partial class DoorTransitionMode : GameMode
                     if (!_enemiesSetUp)
                         throw new InvalidOperationException($"The load of \"{_toRoom}\" outlasts the door's scroll: its enemies were to be set up {_turnIn} and {_enemiesIn} updates on.");
 
-                    // The view comes to rest on the door's screen, a little lower for a door going up, and the
+                    // The view comes to rest on the screen Samus arrives in, a little lower for a door going up, and the
                     // room's objects run once before the fade begins.
                     _view = RestingView;
                     Session.Camera.MoveTo(_view.X, _view.Y);
@@ -596,7 +603,7 @@ public partial class DoorTransitionMode : GameMode
     /// </summary>
     private bool FastDoors => Game.Settings.CartridgePlay.Allows(Session, Game.Settings.PlayerSettings.FastDoors);
 
-    /// <summary>Where the view comes to rest in the next room: on the door's screen, a little lower for a door going up.</summary>
+    /// <summary>Where the view comes to rest in the next room: on the screen Samus arrives in, a little lower for a door going up.</summary>
     private Vector2I RestingView => new(_toScreen.X * Camera.Screen, _toScreen.Y * Camera.Screen + (_way == Door.Way.Up ? UpwardViewSnap : 0));
 
     /// <summary>Where the view stands as the next room's scroll is set up, from the screen the door leads to.</summary>

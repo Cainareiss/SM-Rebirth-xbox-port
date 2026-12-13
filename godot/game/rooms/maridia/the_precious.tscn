@@ -73,7 +73,6 @@ LeadsToRoom = "res://game/rooms/maridia/colosseum.tscn"
 LeadsToExit = "ToThePrecious"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(6, 1)
 SamusStep = 0.78125
 
 [node name="ToDraygon" type="Node2D" parent="."]
@@ -84,9 +83,7 @@ LeadsToRoom = "res://game/rooms/maridia/draygon.tscn"
 LeadsToExit = "ToThePrecious"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
-ShowsTilesThrough = false
 
 [node name="EyeCap" parent="." instance=ExtResource("7")]
 position = Vector2(16, 608)

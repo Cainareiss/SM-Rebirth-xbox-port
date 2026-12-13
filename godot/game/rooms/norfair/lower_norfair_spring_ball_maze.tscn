@@ -51,8 +51,7 @@ LeadsToRoom = "res://game/rooms/norfair/lower_norfair_escape_power_bombs.tscn"
 LeadsToExit = "ToLowerNorfairSpringBallMaze"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="ToLowerNorfairFireflea" type="Node2D" parent="."]
 script = ExtResource("5")
@@ -62,7 +61,6 @@ LeadsToRoom = "res://game/rooms/norfair/lower_norfair_fireflea.tscn"
 LeadsToExit = "ToLowerNorfairSpringBallMaze"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToThreeMusketeers" type="Node2D" parent="."]
@@ -73,7 +71,6 @@ LeadsToRoom = "res://game/rooms/norfair/three_musketeers.tscn"
 LeadsToExit = "ToLowerNorfairSpringBallMaze"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 2)
 SamusStep = 0.78125
 
 [node name="Alcoon" parent="." instance=ExtResource("6")]

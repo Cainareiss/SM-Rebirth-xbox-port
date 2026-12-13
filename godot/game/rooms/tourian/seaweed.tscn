@@ -38,7 +38,6 @@ LeadsToRoom = "res://game/rooms/tourian/big_boy.tscn"
 LeadsToExit = "ToSeaweed"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToTourianEyeDoor" type="Node2D" parent="."]
@@ -49,7 +48,6 @@ LeadsToRoom = "res://game/rooms/tourian/tourian_eye_door.tscn"
 LeadsToExit = "ToSeaweed"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToTourianRecharge" type="Node2D" parent="."]
@@ -60,7 +58,6 @@ LeadsToRoom = "res://game/rooms/tourian/tourian_recharge.tscn"
 LeadsToExit = "ToSeaweed"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="RedCap" parent="." instance=ExtResource("5")]

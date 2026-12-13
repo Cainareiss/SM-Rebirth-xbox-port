@@ -77,6 +77,12 @@ public sealed partial class SaveData
     [JsonName("Settings")]
     private Dictionary<string, string>? KeptSettings { get; set; }
 
+    /// <summary>
+    /// How the game's world is put together, where it is not as the rooms' scenes give it (<see cref="WorldLayout"/>);
+    /// missing for a game of the authored world, which follows the scenes as they are.
+    /// </summary>
+    public SavedLayout? Layout { get; set; }
+
     /// <summary>The saved form of <paramref name="session"/>'s game, to resume in <paramref name="room"/> at <paramref name="entryPoint"/>.</summary>
     public static SaveData Capture(GameSession session, string room, string entryPoint)
     {
@@ -97,6 +103,7 @@ public sealed partial class SaveData
             EntryPoint = entryPoint,
             Controls = new Dictionary<string, string>(session.Options.Controls),
             Settings = new Dictionary<string, string>(session.GameLayer),
+            Layout = session.Layout.IsAuthored ? null : SavedLayout.Of(session.Layout),
         };
     }
 
@@ -128,9 +135,10 @@ public sealed partial class SaveData
         progress.RestoreGameUpdates(GameUpdates ?? 0);
     }
 
-    /// <summary>Puts this saved game into <paramref name="session"/>: its progress and its player's inventory.</summary>
+    /// <summary>Puts this saved game into <paramref name="session"/>: its world's layout, its progress and its player's inventory.</summary>
     public void ApplyTo(GameSession session)
     {
+        session.UseLayout(Layout?.Restore(session.WorldIndex) ?? session.WorldIndex.Authored);
         Restore(session.Progress);
         foreach ((string name, string value) in Settings)
             session.GameLayer[name] = value;

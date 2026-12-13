@@ -68,7 +68,6 @@ LeadsToRoom = "res://game/rooms/brinstar/blue_brinstar_boulders.tscn"
 LeadsToExit = "ToBlueBrinstarEnergyTank"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToConstructionZone" type="Node2D" parent="."]
@@ -79,7 +78,6 @@ LeadsToRoom = "res://game/rooms/brinstar/construction_zone.tscn"
 LeadsToExit = "ToBlueBrinstarEnergyTank"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="MorphBallEye" parent="." instance=ExtResource("6")]

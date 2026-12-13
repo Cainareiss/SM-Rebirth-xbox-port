@@ -39,7 +39,6 @@ LeadsToRoom = "res://game/rooms/maridia/oasis.tscn"
 LeadsToExit = "ToWestSandHall"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToWestSandHallTunnel" type="Node2D" parent="."]
@@ -50,7 +49,6 @@ LeadsToRoom = "res://game/rooms/maridia/west_sand_hall_tunnel.tscn"
 LeadsToExit = "ToWestSandHall"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Evir" parent="." instance=ExtResource("5")]
@@ -113,5 +111,9 @@ position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/maridia_green_wall.png"
 ScrollShare = Vector2(0.75, 0)
 
-[node name="FromWestSandHoleToWestSandHall" type="Marker2D" parent="."]
+[node name="FromWestSandHoleToWestSandHall" type="Node2D" parent="."]
+script = ExtResource("4")
 position = Vector2(640, 128)
+Size = Vector2i(0, 0)
+Travel = 3
+SamusStep = 1.5

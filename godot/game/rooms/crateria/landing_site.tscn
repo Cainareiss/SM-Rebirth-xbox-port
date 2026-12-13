@@ -139,7 +139,6 @@ LeadsToRoom = "res://game/rooms/crateria/crateria_power_bombs.tscn"
 LeadsToExit = "ToLandingSite"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToCrateriaTube" type="Node2D" parent="."]
@@ -150,7 +149,6 @@ LeadsToRoom = "res://game/rooms/crateria/crateria_tube.tscn"
 LeadsToExit = "ToLandingSite"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToGauntletEntrance" type="Node2D" parent="."]
@@ -161,7 +159,6 @@ LeadsToRoom = "res://game/rooms/crateria/gauntlet_entrance.tscn"
 LeadsToExit = "ToLandingSite"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(4, 0)
 SamusStep = 0.78125
 
 [node name="ToParlor" type="Node2D" parent="."]
@@ -172,7 +169,6 @@ LeadsToRoom = "res://game/rooms/crateria/parlor.tscn"
 LeadsToExit = "ToLandingSite"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(4, 0)
 SamusStep = 0.78125
 
 [node name="Gunship" parent="." instance=ExtResource("6")]

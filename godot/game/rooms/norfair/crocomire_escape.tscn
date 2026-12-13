@@ -55,7 +55,6 @@ LeadsToRoom = "res://game/rooms/norfair/business_center.tscn"
 LeadsToExit = "ToCrocomireEscape"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 6)
 SamusStep = 0.78125
 
 [node name="ToCrocomireSpeedway" type="Node2D" parent="."]
@@ -66,7 +65,6 @@ LeadsToRoom = "res://game/rooms/norfair/crocomire_speedway.tscn"
 LeadsToExit = "ToCrocomireEscape"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(12, 0)
 SamusStep = 0.78125
 
 [node name="Dragon" parent="." instance=ExtResource("6")]

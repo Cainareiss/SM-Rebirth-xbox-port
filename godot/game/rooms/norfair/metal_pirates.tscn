@@ -53,7 +53,6 @@ LeadsToRoom = "res://game/rooms/norfair/plowerhouse.tscn"
 LeadsToExit = "ToMetalPirates"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="ToWasteland" type="Node2D" parent="."]
@@ -64,7 +63,6 @@ LeadsToRoom = "res://game/rooms/norfair/wasteland.tscn"
 LeadsToExit = "ToMetalPirates"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(1, 2)
 SamusStep = 0.78125
 
 [node name="PirateGoldNinja" parent="." instance=ExtResource("6")]

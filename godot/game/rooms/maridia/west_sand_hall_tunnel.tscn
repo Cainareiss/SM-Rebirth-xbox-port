@@ -38,7 +38,6 @@ LeadsToRoom = "res://game/rooms/maridia/crab_hole.tscn"
 LeadsToExit = "ToWestSandHallTunnel"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWestSandHall" type="Node2D" parent="."]
@@ -49,7 +48,6 @@ LeadsToRoom = "res://game/rooms/maridia/west_sand_hall.tscn"
 LeadsToExit = "ToWestSandHallTunnel"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Sciser" parent="." instance=ExtResource("5")]

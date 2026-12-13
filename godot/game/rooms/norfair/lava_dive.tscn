@@ -50,7 +50,6 @@ LeadsToRoom = "res://game/rooms/norfair/kronic_boost.tscn"
 LeadsToExit = "ToLavaDive"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(1, 2)
 SamusStep = 0.78125
 
 [node name="ToLowerNorfairElevator" type="Node2D" parent="."]
@@ -61,7 +60,6 @@ LeadsToRoom = "res://game/rooms/norfair/lower_norfair_elevator.tscn"
 LeadsToExit = "ToLavaDive"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Namihe" parent="." instance=ExtResource("6")]

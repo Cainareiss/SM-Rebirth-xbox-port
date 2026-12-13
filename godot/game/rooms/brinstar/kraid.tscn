@@ -77,7 +77,6 @@ LeadsToRoom = "res://game/rooms/brinstar/kraid_eye_door.tscn"
 LeadsToExit = "ToKraid"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 1)
 SamusStep = 0.78125
 ShowsTilesThrough = false
 
@@ -89,7 +88,6 @@ LeadsToRoom = "res://game/rooms/brinstar/varia_suit.tscn"
 LeadsToExit = "ToKraid"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 ShowsTilesThrough = false
 

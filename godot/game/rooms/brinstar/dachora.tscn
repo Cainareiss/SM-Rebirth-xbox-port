@@ -50,7 +50,6 @@ LeadsToRoom = "res://game/rooms/brinstar/big_pink.tscn"
 LeadsToExit = "ToDachora"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(2, 2)
 SamusStep = 0.78125
 
 [node name="ToDachoraEnergyRefill" type="Node2D" parent="."]
@@ -61,7 +60,6 @@ LeadsToRoom = "res://game/rooms/brinstar/dachora_energy_refill.tscn"
 LeadsToExit = "ToDachora"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToGreenBrinstarMainShaft" type="Node2D" parent="."]
@@ -72,7 +70,6 @@ LeadsToRoom = "res://game/rooms/brinstar/green_brinstar_main_shaft.tscn"
 LeadsToExit = "ToDachora"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 6)
 SamusStep = 0.78125
 
 [node name="Zeela" parent="." instance=ExtResource("6")]

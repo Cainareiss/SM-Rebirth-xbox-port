@@ -43,7 +43,6 @@ LeadsToRoom = "res://game/rooms/norfair/bat_cave.tscn"
 LeadsToExit = "ToBubbleMountain"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToBubbleMountainSave" type="Node2D" parent="."]
@@ -54,7 +53,6 @@ LeadsToRoom = "res://game/rooms/norfair/bubble_mountain_save.tscn"
 LeadsToExit = "ToBubbleMountain"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToGreenBubblesMissiles" type="Node2D" parent="."]
@@ -65,7 +63,6 @@ LeadsToRoom = "res://game/rooms/norfair/green_bubbles_missiles.tscn"
 LeadsToExit = "ToBubbleMountain"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToPurpleShaft" type="Node2D" parent="."]
@@ -76,8 +73,7 @@ LeadsToRoom = "res://game/rooms/norfair/purple_shaft.tscn"
 LeadsToExit = "ToBubbleMountain"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="ToRisingTide" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -87,7 +83,6 @@ LeadsToRoom = "res://game/rooms/norfair/rising_tide.tscn"
 LeadsToExit = "ToBubbleMountain"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(4, 0)
 SamusStep = 0.78125
 
 [node name="ToSingleChamber" type="Node2D" parent="."]
@@ -98,7 +93,6 @@ LeadsToRoom = "res://game/rooms/norfair/single_chamber.tscn"
 LeadsToExit = "ToBubbleMountain"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToUpperNorfairFarming" type="Node2D" parent="."]
@@ -109,7 +103,6 @@ LeadsToRoom = "res://game/rooms/norfair/upper_norfair_farming.tscn"
 LeadsToExit = "ToBubbleMountain"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="JetRipper" parent="." instance=ExtResource("5")]

@@ -64,7 +64,6 @@ LeadsToRoom = "res://game/rooms/brinstar/early_supers.tscn"
 LeadsToExit = "ToBrinstarReserveTank"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 1)
 SamusStep = 0.78125
 
 [node name="ReserveTank" parent="." instance=ExtResource("7")]

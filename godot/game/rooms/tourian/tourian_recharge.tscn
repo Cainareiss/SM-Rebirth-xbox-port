@@ -37,7 +37,6 @@ LeadsToRoom = "res://game/rooms/tourian/seaweed.tscn"
 LeadsToExit = "ToTourianRecharge"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="MissileStation" parent="." instance=ExtResource("5")]

@@ -62,7 +62,6 @@ LeadsToRoom = "res://game/rooms/norfair/green_bubbles_missiles.tscn"
 LeadsToExit = "ToNorfairReserveTank"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Dragon" parent="." instance=ExtResource("6")]

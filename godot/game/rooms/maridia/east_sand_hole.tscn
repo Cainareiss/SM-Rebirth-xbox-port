@@ -40,8 +40,6 @@ LeadsToRoom = "res://game/rooms/maridia/east_sand_hall.tscn"
 LeadsToExit = "FromEastSandHoleToEastSandHall"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(1, 0)
-SamusStep = 1.5
 
 [node name="Boulder" parent="." instance=ExtResource("5")]
 position = Vector2(400, 160)
@@ -110,5 +108,9 @@ position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/level_east_sand_hole.png"
 ScrollShare = Vector2(1, 1)
 
-[node name="FromEastAqueductQuicksandToEastSandHole" type="Marker2D" parent="."]
+[node name="FromEastAqueductQuicksandToEastSandHole" type="Node2D" parent="."]
+script = ExtResource("4")
 position = Vector2(128, 128)
+Size = Vector2i(0, 0)
+Travel = 3
+SamusStep = 1.5

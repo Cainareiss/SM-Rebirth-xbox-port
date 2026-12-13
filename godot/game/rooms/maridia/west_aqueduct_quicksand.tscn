@@ -36,8 +36,6 @@ LeadsToRoom = "res://game/rooms/maridia/west_sand_hole.tscn"
 LeadsToExit = "FromWestAqueductQuicksandToWestSandHole"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(1, 0)
-SamusStep = 1.5
 
 [node name="Bull" parent="." instance=ExtResource("5")]
 position = Vector2(40, 184)
@@ -100,5 +98,9 @@ position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/level_west_aqueduct_quicksand.png"
 ScrollShare = Vector2(1, 1)
 
-[node name="FromAqueductToWestAqueductQuicksand" type="Marker2D" parent="."]
+[node name="FromAqueductToWestAqueductQuicksand" type="Node2D" parent="."]
+script = ExtResource("4")
 position = Vector2(128, 128)
+Size = Vector2i(0, 0)
+Travel = 3
+SamusStep = 1.5

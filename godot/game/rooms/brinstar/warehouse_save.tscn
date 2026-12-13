@@ -44,7 +44,6 @@ LeadsToRoom = "res://game/rooms/brinstar/warehouse_kihunter.tscn"
 LeadsToExit = "ToWarehouseSave"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 0)
 SamusStep = 0.78125
 
 [node name="SaveStation" parent="." instance=ExtResource("6")]

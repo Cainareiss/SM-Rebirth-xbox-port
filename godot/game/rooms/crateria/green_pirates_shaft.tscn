@@ -41,7 +41,6 @@ LeadsToRoom = "res://game/rooms/crateria/gauntlet_energy_tank.tscn"
 LeadsToExit = "ToGreenPiratesShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToLowerMushrooms" type="Node2D" parent="."]
@@ -52,7 +51,6 @@ LeadsToRoom = "res://game/rooms/crateria/lower_mushrooms.tscn"
 LeadsToExit = "ToGreenPiratesShaft"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 0)
 SamusStep = 0.78125
 
 [node name="ToStatuesHallway" type="Node2D" parent="."]
@@ -63,7 +61,6 @@ LeadsToRoom = "res://game/rooms/crateria/statues_hallway.tscn"
 LeadsToExit = "ToGreenPiratesShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToTerminator" type="Node2D" parent="."]
@@ -74,7 +71,6 @@ LeadsToRoom = "res://game/rooms/crateria/terminator.tscn"
 LeadsToExit = "ToGreenPiratesShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="PirateGreenWalking" parent="." instance=ExtResource("5")]

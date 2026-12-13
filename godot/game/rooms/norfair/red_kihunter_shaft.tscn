@@ -44,7 +44,6 @@ LeadsToRoom = "res://game/rooms/norfair/amphitheatre.tscn"
 LeadsToExit = "ToRedKihunterShaft"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 0)
 SamusStep = 0.78125
 
 [node name="ToLowerNorfairFireflea" type="Node2D" parent="."]
@@ -55,7 +54,6 @@ LeadsToRoom = "res://game/rooms/norfair/lower_norfair_fireflea.tscn"
 LeadsToExit = "ToRedKihunterShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(1, 3)
 SamusStep = 0.78125
 
 [node name="ToLowerNorfairSave" type="Node2D" parent="."]
@@ -66,7 +64,6 @@ LeadsToRoom = "res://game/rooms/norfair/lower_norfair_save.tscn"
 LeadsToExit = "ToRedKihunterShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWasteland" type="Node2D" parent="."]
@@ -77,8 +74,7 @@ LeadsToRoom = "res://game/rooms/norfair/wasteland.tscn"
 LeadsToExit = "ToRedKihunterShaft"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(5, 0)
-SamusStep = 1.5
+SamusStep = 2.0
 
 [node name="KihunterRed" parent="." instance=ExtResource("5")]
 position = Vector2(185, 470)

@@ -88,7 +88,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/gravity_suit.tscn"
 LeadsToExit = "ToBowlingAlley"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToPreBowling" type="Node2D" parent="."]
@@ -99,8 +98,7 @@ LeadsToRoom = "res://game/rooms/crateria/pre_bowling.tscn"
 LeadsToExit = "ToBowlingAlley"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
-SamusStep = 0.78125
+SamusStep = 0.625
 
 [node name="ToWestOcean" type="Node2D" parent="."]
 script = ExtResource("5")
@@ -110,7 +108,6 @@ LeadsToRoom = "res://game/rooms/crateria/west_ocean.tscn"
 LeadsToExit = "ToBowlingAlley"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(7, 1)
 SamusStep = 0.78125
 
 [node name="ChozoStatue" parent="." instance=ExtResource("6")]

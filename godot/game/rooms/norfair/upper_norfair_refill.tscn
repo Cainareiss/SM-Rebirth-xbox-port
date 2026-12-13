@@ -37,7 +37,6 @@ LeadsToRoom = "res://game/rooms/norfair/acid_snakes_tunnel.tscn"
 LeadsToExit = "ToUpperNorfairRefill"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 0)
 SamusStep = 0.78125
 
 [node name="ToSpikyAcidSnakesTunnel" type="Node2D" parent="."]
@@ -48,7 +47,6 @@ LeadsToRoom = "res://game/rooms/norfair/spiky_acid_snakes_tunnel.tscn"
 LeadsToExit = "ToUpperNorfairRefill"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="EnergyStation" parent="." instance=ExtResource("5")]

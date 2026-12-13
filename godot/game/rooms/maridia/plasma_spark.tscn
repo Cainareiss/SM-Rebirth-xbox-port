@@ -50,7 +50,6 @@ LeadsToRoom = "res://game/rooms/maridia/bug_sand_hole.tscn"
 LeadsToExit = "ToPlasmaSpark"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToButterfly" type="Node2D" parent="."]
@@ -61,7 +60,6 @@ LeadsToRoom = "res://game/rooms/maridia/butterfly.tscn"
 LeadsToExit = "ToPlasmaSpark"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToButterflyAt48x22" type="Node2D" parent="."]
@@ -72,7 +70,6 @@ LeadsToRoom = "res://game/rooms/maridia/butterfly.tscn"
 LeadsToExit = "ToPlasmaSpark"
 ArrivalOffset = Vector2i(8, 32)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToButterflyAt0x41" type="Node2D" parent="."]
@@ -83,7 +80,6 @@ LeadsToRoom = "res://game/rooms/maridia/butterfly.tscn"
 LeadsToExit = "ToPlasmaSpark"
 ArrivalOffset = Vector2i(8, 8)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToKassiuz" type="Node2D" parent="."]
@@ -94,7 +90,6 @@ LeadsToRoom = "res://game/rooms/maridia/kassiuz.tscn"
 LeadsToExit = "ToPlasmaSpark"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 3)
 SamusStep = 0.78125
 
 [node name="ToToilet" type="Node2D" parent="."]
@@ -105,8 +100,7 @@ LeadsToRoom = "res://game/rooms/maridia/toilet.tscn"
 LeadsToExit = "ToPlasmaSpark"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.5
+SamusStep = 2.0
 
 [node name="Owtch" parent="." instance=ExtResource("6")]
 position = Vector2(848, 1272)
@@ -271,5 +265,9 @@ position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/level_plasma_spark.png"
 ScrollShare = Vector2(0.875, 1)
 
-[node name="FromPseudoPlasmaSparkToPlasmaSpark" type="Marker2D" parent="."]
+[node name="FromPseudoPlasmaSparkToPlasmaSpark" type="Node2D" parent="."]
+script = ExtResource("4")
 position = Vector2(128, 640)
+Size = Vector2i(0, 0)
+Travel = 1
+SamusStep = 0.78125

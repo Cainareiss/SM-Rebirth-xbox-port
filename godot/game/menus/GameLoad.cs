@@ -115,18 +115,20 @@ public partial class GameLoad : GameMode
     /// <summary>
     /// A new game, in the game's first room. Whatever came before did with Samus is forgotten: she is as she starts.
     /// The game's own layer of settings begins as <paramref name="layer"/> has it: its difficulty, chosen for it before
-    /// its opening (#3038). The game is saved to the session's slot as it is made, so that it is taken up again at its
-    /// arrival there, with its layer.
+    /// its opening (#3038). Its world is laid out as <paramref name="layout"/> says. The game is saved to the session's
+    /// slot as it is made, so that it is taken up again at its arrival there, with its layer and its world.
     /// </summary>
-    public static GameLoad OfNewGame(IReadOnlyDictionary<string, string> layer)
+    public static GameLoad OfNewGame(IReadOnlyDictionary<string, string> layer, Engine.World.WorldLayout layout)
     {
         ArgumentNullException.ThrowIfNull(layer);
-        return OfNewGameWith(new Dictionary<string, string>(layer));
+        ArgumentNullException.ThrowIfNull(layout);
+        return OfNewGameWith(new Dictionary<string, string>(layer), layout);
     }
 
-    private static GameLoad OfNewGameWith(Dictionary<string, string> layer) => new(session =>
+    private static GameLoad OfNewGameWith(Dictionary<string, string> layer, Engine.World.WorldLayout layout) => new(session =>
     {
         session.BeginAgain();
+        session.UseLayout(layout);
         foreach ((string name, string value) in layer)
             session.GameLayer[name] = value;
         Assists.TesterAssists.Of(session).AfterNewGame(session);

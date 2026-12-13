@@ -42,7 +42,6 @@ LeadsToRoom = "res://game/rooms/brinstar/red_tower.tscn"
 LeadsToExit = "ToRedTowerRefill"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 9)
 SamusStep = 0.78125
 
 [node name="EnergyStation" parent="." instance=ExtResource("6")]

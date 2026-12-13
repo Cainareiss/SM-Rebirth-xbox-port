@@ -44,7 +44,6 @@ LeadsToRoom = "res://game/rooms/brinstar/green_brinstar_main_shaft.tscn"
 LeadsToExit = "ToGreenBrinstarSave"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 5)
 SamusStep = 0.78125
 
 [node name="SaveStation" parent="." instance=ExtResource("6")]

@@ -42,7 +42,6 @@ LeadsToRoom = "res://game/rooms/norfair/business_center.tscn"
 LeadsToExit = "ToIceBeamGate"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 3)
 SamusStep = 0.78125
 
 [node name="ToCrumbleShaft" type="Node2D" parent="."]
@@ -53,7 +52,6 @@ LeadsToRoom = "res://game/rooms/norfair/crumble_shaft.tscn"
 LeadsToExit = "ToIceBeamGate"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToIceBeamAcid" type="Node2D" parent="."]
@@ -64,7 +62,6 @@ LeadsToRoom = "res://game/rooms/norfair/ice_beam_acid.tscn"
 LeadsToExit = "ToIceBeamGate"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToIceBeamTutorial" type="Node2D" parent="."]
@@ -75,7 +72,6 @@ LeadsToRoom = "res://game/rooms/norfair/ice_beam_tutorial.tscn"
 LeadsToExit = "ToIceBeamGate"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="GrowingShutter" parent="." instance=ExtResource("5")]

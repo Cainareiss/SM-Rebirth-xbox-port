@@ -149,7 +149,6 @@ LeadsToRoom = "res://game/rooms/crateria/crateria_super.tscn"
 LeadsToExit = "ToClimbLower"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 7)
 SamusStep = 0.78125
 
 [node name="ToCrateriaSuperUpper" type="Node2D" parent="."]
@@ -160,7 +159,6 @@ LeadsToRoom = "res://game/rooms/crateria/crateria_super.tscn"
 LeadsToExit = "ToClimbUpper"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToParlor" type="Node2D" parent="."]
@@ -171,8 +169,7 @@ LeadsToRoom = "res://game/rooms/crateria/parlor.tscn"
 LeadsToExit = "ToClimb"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(1, 4)
-SamusStep = 1.75
+SamusStep = 1.5
 
 [node name="ToPit" type="Node2D" parent="."]
 script = ExtResource("6")
@@ -182,7 +179,6 @@ LeadsToRoom = "res://game/rooms/crateria/pit.tscn"
 LeadsToExit = "ToClimb"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToTourianEscape4" type="Node2D" parent="."]
@@ -193,7 +189,6 @@ LeadsToRoom = "res://game/rooms/tourian/tourian_escape4.tscn"
 LeadsToExit = "ToClimb"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 1)
 SamusStep = 0.78125
 ExchangesExploredMaps = false
 

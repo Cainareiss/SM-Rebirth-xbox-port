@@ -43,8 +43,7 @@ LeadsToRoom = "res://game/rooms/norfair/bubble_mountain.tscn"
 LeadsToExit = "ToPurpleShaft"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(0, 3)
-SamusStep = 1.75
+SamusStep = 1.5
 
 [node name="ToMagdolliteTunnel" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -54,7 +53,6 @@ LeadsToRoom = "res://game/rooms/norfair/magdollite_tunnel.tscn"
 LeadsToExit = "ToPurpleShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToPurpleFarming" type="Node2D" parent="."]
@@ -65,7 +63,6 @@ LeadsToRoom = "res://game/rooms/norfair/purple_farming.tscn"
 LeadsToExit = "ToPurpleShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="BlueCap" parent="." instance=ExtResource("5")]

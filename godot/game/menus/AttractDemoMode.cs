@@ -77,6 +77,9 @@ public partial class AttractDemoMode : PlayingMode
     /// <inheritdoc/>
     protected override void Enter()
     {
+        // A demo is no game's: it plays in the world as the rooms' scenes give it.
+        Session.UseLayout(Session.WorldIndex.Authored);
+
         // What the demo says has already happened is so before its room is entered.
         foreach (string fact in _data.Facts ?? [])
             Session.Progress.Record(fact);

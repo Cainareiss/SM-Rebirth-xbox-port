@@ -77,8 +77,7 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/attic.tscn"
 LeadsToExit = "ToWreckedShipMainShaft"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(4, 0)
-SamusStep = 1.75
+SamusStep = 1.5
 
 [node name="ToBasement" type="Node2D" parent="."]
 script = ExtResource("6")
@@ -88,8 +87,7 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/basement.tscn"
 LeadsToExit = "ToWreckedShipMainShaft"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(2, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="ToSpongeBath" type="Node2D" parent="."]
 script = ExtResource("6")
@@ -99,7 +97,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/sponge_bath.tscn"
 LeadsToExit = "ToWreckedShipMainShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWreckedShipEastSuper" type="Node2D" parent="."]
@@ -110,7 +107,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_east_super.tscn"
 LeadsToExit = "ToWreckedShipMainShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWreckedShipEntrance" type="Node2D" parent="."]
@@ -121,7 +117,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_entrance.tscn"
 LeadsToExit = "ToWreckedShipMainShaft"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 0)
 SamusStep = 0.78125
 
 [node name="ToWreckedShipSave" type="Node2D" parent="."]
@@ -132,7 +127,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_save.tscn"
 LeadsToExit = "ToWreckedShipMainShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWreckedShipWestSuper" type="Node2D" parent="."]
@@ -143,7 +137,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_west_super.tscn"
 LeadsToExit = "ToWreckedShipMainShaft"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Coven" parent="." instance=ExtResource("7")]

@@ -59,7 +59,6 @@ LeadsToRoom = "res://game/rooms/norfair/red_kihunter_shaft.tscn"
 LeadsToExit = "ToAmphitheatre"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWorstRoomInTheGame" type="Node2D" parent="."]
@@ -70,7 +69,6 @@ LeadsToRoom = "res://game/rooms/norfair/worst_room_in_the_game.tscn"
 LeadsToExit = "ToAmphitheatre"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="PirateGoldWalking" parent="." instance=ExtResource("6")]

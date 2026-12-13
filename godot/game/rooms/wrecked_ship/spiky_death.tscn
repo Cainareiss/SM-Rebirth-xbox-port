@@ -60,7 +60,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/electric_death.tscn"
 LeadsToExit = "ToSpikyDeath"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="ToSpongeBath" type="Node2D" parent="."]
@@ -71,7 +70,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/sponge_bath.tscn"
 LeadsToExit = "ToSpikyDeath"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="BlueCap" parent="." instance=ExtResource("6")]

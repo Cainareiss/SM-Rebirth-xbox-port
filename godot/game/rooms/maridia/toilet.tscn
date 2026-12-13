@@ -55,7 +55,6 @@ LeadsToRoom = "res://game/rooms/maridia/oasis.tscn"
 LeadsToExit = "ToToilet"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
 SamusStep = 1.5
 
 [node name="ToPlasmaSpark" type="Node2D" parent="."]
@@ -66,8 +65,7 @@ LeadsToRoom = "res://game/rooms/maridia/plasma_spark.tscn"
 LeadsToExit = "ToToilet"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(0, 2)
-SamusStep = 2.0
+SamusStep = 1.5
 
 [node name="Mochtroid" parent="." instance=ExtResource("6")]
 position = Vector2(160, 904)

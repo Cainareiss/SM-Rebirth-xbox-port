@@ -37,7 +37,6 @@ LeadsToRoom = "res://game/rooms/norfair/grapple_tutorial3.tscn"
 LeadsToExit = "ToPostCrocomireShaft"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="ToPostCrocomireFarming" type="Node2D" parent="."]
@@ -48,8 +47,7 @@ LeadsToRoom = "res://game/rooms/norfair/post_crocomire_farming.tscn"
 LeadsToExit = "ToPostCrocomireShaft"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(0, 1)
-SamusStep = 1.75
+SamusStep = 1.5
 
 [node name="ToPostCrocomireJump" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -59,8 +57,7 @@ LeadsToRoom = "res://game/rooms/norfair/post_crocomire_jump.tscn"
 LeadsToExit = "ToPostCrocomireShaft"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(6, 2)
-SamusStep = 1.25
+SamusStep = 1.75
 
 [node name="ToPostCrocomireMissile" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -70,7 +67,6 @@ LeadsToRoom = "res://game/rooms/norfair/post_crocomire_missile.tscn"
 LeadsToExit = "ToPostCrocomireShaft"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Viola" parent="." instance=ExtResource("5")]

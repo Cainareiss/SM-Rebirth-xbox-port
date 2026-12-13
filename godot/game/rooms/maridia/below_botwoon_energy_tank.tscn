@@ -41,7 +41,6 @@ LeadsToRoom = "res://game/rooms/maridia/aqueduct.tscn"
 LeadsToExit = "ToBelowBotwoonEnergyTank"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(5, 1)
 SamusStep = 0.78125
 
 [node name="Zoa" parent="." instance=ExtResource("5")]
@@ -106,8 +105,16 @@ position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/level_below_botwoon_energy_tank.png"
 ScrollShare = Vector2(1, 1)
 
-[node name="FromBotwoonQuicksandToBelowBotwoonEnergyTankLeft" type="Marker2D" parent="."]
+[node name="FromBotwoonQuicksandToBelowBotwoonEnergyTankLeft" type="Node2D" parent="."]
+script = ExtResource("4")
 position = Vector2(640, 128)
+Size = Vector2i(0, 0)
+Travel = 3
+SamusStep = 1.5
 
-[node name="FromBotwoonQuicksandToBelowBotwoonEnergyTankRight" type="Marker2D" parent="."]
+[node name="FromBotwoonQuicksandToBelowBotwoonEnergyTankRight" type="Node2D" parent="."]
+script = ExtResource("4")
 position = Vector2(896, 128)
+Size = Vector2i(0, 0)
+Travel = 3
+SamusStep = 1.5

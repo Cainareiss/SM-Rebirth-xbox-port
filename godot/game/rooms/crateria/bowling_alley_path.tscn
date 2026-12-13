@@ -39,7 +39,6 @@ LeadsToRoom = "res://game/rooms/crateria/pre_bowling.tscn"
 LeadsToExit = "ToBowlingAlleyPath"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWestOcean" type="Node2D" parent="."]
@@ -50,7 +49,6 @@ LeadsToRoom = "res://game/rooms/crateria/west_ocean.tscn"
 LeadsToExit = "ToBowlingAlleyPath"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 2)
 SamusStep = 0.78125
 
 [node name="Choot" parent="." instance=ExtResource("5")]

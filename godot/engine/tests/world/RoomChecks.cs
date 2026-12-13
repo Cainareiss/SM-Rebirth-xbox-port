@@ -27,7 +27,8 @@ public sealed class RoomChecks
     public void EnteringAnExitIsReportedOnce()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
-        var exit = world.Place(new RoomExit { Name = "East", Size = new Vector2I(16, 80), LeadsToRoom = "next.tscn", LeadsToExit = "West" }, 120, 0);
+        var exit = world.Place(new RoomExit { Name = "East", Size = new Vector2I(16, 80), LeadsToRoom = "Room", LeadsToExit = "West" }, 120, 0);
+        world.Place(new RoomExit { Name = "West", Size = Vector2I.Zero }, 0, 0);
         world.Setup();
         Expect.True(world.Room.ExitEntered is null);
         world.Step(60, GameAction.Right);

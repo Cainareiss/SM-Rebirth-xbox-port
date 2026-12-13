@@ -40,7 +40,6 @@ LeadsToRoom = "res://game/rooms/norfair/cathedral_entrance.tscn"
 LeadsToExit = "ToBusinessCenter"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToCrocomireEscape" type="Node2D" parent="."]
@@ -51,7 +50,6 @@ LeadsToRoom = "res://game/rooms/norfair/crocomire_escape.tscn"
 LeadsToExit = "ToBusinessCenter"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToFrogSave" type="Node2D" parent="."]
@@ -62,7 +60,6 @@ LeadsToRoom = "res://game/rooms/norfair/frog_save.tscn"
 LeadsToExit = "ToBusinessCenter"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToHiJumpEnergyTank" type="Node2D" parent="."]
@@ -73,7 +70,6 @@ LeadsToRoom = "res://game/rooms/norfair/hi_jump_energy_tank.tscn"
 LeadsToExit = "ToBusinessCenter"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToIceBeamGate" type="Node2D" parent="."]
@@ -84,7 +80,6 @@ LeadsToRoom = "res://game/rooms/norfair/ice_beam_gate.tscn"
 LeadsToExit = "ToBusinessCenter"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(6, 2)
 SamusStep = 0.78125
 
 [node name="ToNorfairMap" type="Node2D" parent="."]
@@ -95,7 +90,6 @@ LeadsToRoom = "res://game/rooms/norfair/norfair_map.tscn"
 LeadsToExit = "ToBusinessCenter"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWarehouseEntrance" type="Node2D" parent="."]
@@ -106,7 +100,6 @@ LeadsToRoom = "res://game/rooms/brinstar/warehouse_entrance.tscn"
 LeadsToExit = "ToBusinessCenter"
 ArrivalOffset = Vector2i(16, 40)
 Travel = 3
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.0
 
 [node name="Elevator" parent="." instance=ExtResource("5")]

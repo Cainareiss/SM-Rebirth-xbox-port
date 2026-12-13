@@ -69,7 +69,6 @@ LeadsToRoom = "res://game/rooms/norfair/acid_statue.tscn"
 LeadsToExit = "ToGoldenTorizo"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 2)
 SamusStep = 0.78125
 
 [node name="ToScrewAttack" type="Node2D" parent="."]
@@ -80,7 +79,6 @@ LeadsToRoom = "res://game/rooms/norfair/screw_attack.tscn"
 LeadsToExit = "ToGoldenTorizo"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="GoldenTorizo" parent="." instance=ExtResource("6")]

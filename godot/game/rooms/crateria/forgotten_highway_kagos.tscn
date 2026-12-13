@@ -35,8 +35,7 @@ LeadsToRoom = "res://game/rooms/crateria/crab_maze.tscn"
 LeadsToExit = "ToForgottenHighwayKagos"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(3, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="ToEastOcean" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -46,7 +45,6 @@ LeadsToRoom = "res://game/rooms/crateria/east_ocean.tscn"
 LeadsToExit = "ToForgottenHighwayKagos"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(6, 4)
 SamusStep = 0.78125
 
 [node name="Kago" parent="." instance=ExtResource("5")]

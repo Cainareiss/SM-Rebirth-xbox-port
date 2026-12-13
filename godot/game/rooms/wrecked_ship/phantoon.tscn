@@ -66,7 +66,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/basement.tscn"
 LeadsToExit = "ToPhantoon"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(4, 0)
 SamusStep = 0.78125
 
 [node name="Phantoon" parent="." instance=ExtResource("6")]
