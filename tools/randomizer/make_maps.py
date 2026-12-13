@@ -25,7 +25,10 @@ last built). A loose judgement of its own sets aside first what cannot pass: it 
 flags of the world reached on the way, the doors' locks and the obstacles each room's ways clear with them, every
 requirement but a technique, a named strat, a runway, a flag, an obstacle or "never" taken as met.
 
-    python tools/randomizer/make_maps.py [--count 50] [--seed 1]
+The pool only grows, since the maps already shipped stay in it: a run adds `--count` new maps after those the file
+holds, never one it holds already. Its seed is by default the number of maps held, so each run makes new ones.
+
+    python tools/randomizer/make_maps.py [--count 50] [--seed N]
 """
 from __future__ import annotations
 
@@ -651,15 +654,23 @@ def judge(candidates: list[dict]) -> list[int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--count', type=int, default=50)
-    parser.add_argument('--seed', type=int, default=1)
+    parser.add_argument('--count', type=int, default=50, help='how many maps to add to the pool')
+    parser.add_argument('--seed', type=int, default=None, help='by default, the number of maps the pool holds')
     arguments = parser.parse_args()
+    # The pool only grows: the maps it holds stay as they are, in their order, and the new ones follow them.
+    pool = []
+    if os.path.exists(OUT):
+        with open(OUT, encoding='utf-8') as file:
+            pool = json.load(file)['maps']
+    seen = {json.dumps(held, sort_keys=True) for held in pool}
+    seed = len(pool) if arguments.seed is None else arguments.seed
     logic = Logic()
     world = World(read_world(), logic)
     sizes = sorted((len(members) for members in world.clusters.values()), reverse=True)
     print(f'{len(world.rooms)} rooms in {len(world.clusters)} clusters (largest {sizes[:6]}), '
-          f'{len(world.free)} doors joined anew, {len(world.fixed)} kept, {len(world.follows)} following their door')
-    rng = random.Random(arguments.seed)
+          f'{len(world.free)} doors joined anew, {len(world.fixed)} kept, {len(world.follows)} following their door; '
+          f'{len(pool)} maps held, seed {seed}')
+    rng = random.Random(seed)
     maps = []
     tries = 0
     while len(maps) < arguments.count:
@@ -667,18 +678,23 @@ def main() -> int:
         while len(candidates) < 2 * (arguments.count - len(maps)):
             tries += 1
             if tries > arguments.count * TRIES:
-                raise SystemExit(f'Only {len(maps)} maps could be made in {tries - 1} tries.')
+                raise SystemExit(f'Only {len(maps)} maps could be made in {tries - 1} tries; the pool is left as it was.')
             layout = Layout(world, random.Random(rng.random()))
             if layout.grow() and layout.link() and logic.reaches_every_room(layout.leads()):
-                candidates.append(layout.written())
+                written = layout.written()
+                key = json.dumps(written, sort_keys=True)
+                if key not in seen:
+                    seen.add(key)
+                    candidates.append(written)
         passed = judge(candidates)
         print(f'{len(passed)} of {len(candidates)} candidates pass the game\'s judgement')
         maps.extend(candidates[at] for at in passed[:arguments.count - len(maps)])
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8', newline='\n') as file:
-        json.dump({'maps': maps}, file, separators=(',', ':'))
+        json.dump({'maps': pool + maps}, file, separators=(',', ':'))
         file.write('\n')
-    print(f'{len(maps)} maps written in {tries} tries to {os.path.relpath(OUT, ROOT)} ({os.path.getsize(OUT) // 1024} KiB)')
+    print(f'{len(maps)} maps added in {tries} tries to the {len(pool)} held: {len(pool) + len(maps)} in '
+          f'{os.path.relpath(OUT, ROOT)} ({os.path.getsize(OUT) // 1024} KiB)')
     return 0
 
 

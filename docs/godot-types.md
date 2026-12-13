@@ -543,7 +543,8 @@ toggle for each feature, ITEMS, AREAS and MAP; START with all off begins the aut
 (`MapPool`, `randomizer/maps.json`: maps made ahead of time by `tools/randomizer/make_maps.py`, as Map Rando makes its
 own, each putting every room of Zebes on any area's map with no two overlapping, joining the doors that meet, linking
 the maps by doors between them and leaving the rest leading nowhere, and each proven by the game's own logic as it is
-made, `game/tests/randomizer/map_judge.tscn`; #4886), the doors between areas shuffled (`AreaShuffle`, each door
+made, `game/tests/randomizer/map_judge.tscn`; the pool only grows, each run adding new maps after those it holds;
+#4886), the doors between areas shuffled (`AreaShuffle`, each door
 between the areas of the world drawn joined anew to another of its kind facing the other way, the areas the settings
 keep left as they are), the items
 placed by a forward fill (`ItemFiller`), and the world proven finishable from where play begins (`Solver`, by
