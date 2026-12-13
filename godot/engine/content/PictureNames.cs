@@ -16,12 +16,6 @@ public sealed class PictureNames
     /// <summary>The data file of the pictures' names, at the root of the assets tree.</summary>
     public const string File = "pictures.json";
 
-    /// <summary>
-    /// The pictures' tags the extractor writes beside their names, for a tool to edit sprites with: the game never reads
-    /// it, and nothing of it is read as the assets are flattened (<see cref="AssetTree"/>).
-    /// </summary>
-    public const string TagsFile = "pictures.tags.json";
-
     /// <summary>How many hexadecimal digits a picture's id is.</summary>
     private const int IdDigits = 16;
 

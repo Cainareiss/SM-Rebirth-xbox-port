@@ -106,12 +106,6 @@ public sealed class ContentLibrary
 
         /// <summary>How many times <see cref="Layers"/> has changed, shared by every library drawn from the one it was laid on.</summary>
         public int Layings { get; set; }
-
-        /// <summary>The tree's own pictures by their names, read whole as the first library is made.</summary>
-        public required PictureNames Tree { get; init; }
-
-        /// <summary>The pictures by their names, the lists of the folders laid over the tree laid over the tree's (<see cref="PictureNames.LaidOver"/>).</summary>
-        public required PictureNames Names { get; set; }
     }
 
     /// <summary>
@@ -122,7 +116,7 @@ public sealed class ContentLibrary
     private static readonly Dictionary<string, PackedScene> Scenes = new(StringComparer.Ordinal);
 
     /// <summary>The pictures by their names, as the folders laid over the tree lay them. A library and those made from it share them.</summary>
-    private PictureNames Pictures => _textures.Names;
+    private PictureNames Pictures => _textures.Assets.Pictures;
 
     /// <summary>What a picture's path has put for <see cref="GraphicsPlaceholder"/>; empty for a library that puts nothing.</summary>
     private readonly string _graphics = "";
@@ -139,8 +133,7 @@ public sealed class ContentLibrary
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootFolder);
         _root = Path.GetFullPath(rootFolder);
-        PictureNames tree = PictureNames.Of(_root);
-        _textures = new LoadedPictures { Tree = tree, Names = tree, Assets = AssetTree.Of(_root, []) };
+        _textures = new LoadedPictures { Assets = AssetTree.Of(_root) };
     }
 
     private ContentLibrary(ContentLibrary whole, string graphics)
@@ -209,10 +202,9 @@ public sealed class ContentLibrary
         if (full.FirstOrDefault(folder => !Directory.Exists(folder)) is { } missing)
             throw new DirectoryNotFoundException($"There is no folder to lay over the assets at {missing}.");
 
-        // The tree with the folders laid over it, worked out whole, and the pictures' names as the folders lay them, made
-        // before anything changes, so that what cannot be read or laid leaves what is laid as it was.
-        AssetTree assets = AssetTree.Of(_root, full);
-        PictureNames names = _textures.Tree.LaidOver(assets.LaidPictureNames);
+        // The tree with the folders laid over it, worked out whole, the pictures' names with it, made before anything
+        // changes, so that what cannot be read or laid leaves what is laid as it was.
+        AssetTree assets = _textures.Assets.LaidOver(full);
 
         // Whatever was read, from the tree or a folder, may be another file's now: all of it is read again as asked.
         _textures.ByPath.Clear();
@@ -223,7 +215,6 @@ public sealed class ContentLibrary
         _textures.RegionMaps.Clear();
         _textures.Maps.Clear();
         _textures.Fronts.Clear();
-        _textures.Names = names;
         _textures.Layings++;
         return true;
     }

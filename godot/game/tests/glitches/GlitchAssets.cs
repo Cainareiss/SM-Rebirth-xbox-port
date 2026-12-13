@@ -22,9 +22,6 @@ public sealed class GlitchAssets : IDisposable
 
     private readonly List<string> _junctions = [];
 
-    /// <summary>The pictures' tags at the assets' top, beside their names, which the extractor writes for tools (#4755).</summary>
-    private const string PictureTagsFile = "pictures.tags.json";
-
     /// <summary>Makes the folder, joining each of the project's asset folders into it.</summary>
     public GlitchAssets()
     {
@@ -33,8 +30,7 @@ public sealed class GlitchAssets : IDisposable
         string project = ProjectSettings.GlobalizePath("res://assets");
         // The assets hold two files at their top: one tells Godot to leave the folder alone (godot/assets.ps1), which the
         // glitch room's folder, outside the project, needs not; the other names the pictures (PictureNames), copied in.
-        // A third, the pictures' tags (#4755), is for tools to edit pictures by, and the game never reads it.
-        if (Directory.GetFiles(project).Any(file => Path.GetFileName(file) is not (".gdignore" or PictureNames.File or PictureTagsFile)))
+        if (Directory.GetFiles(project).Any(file => Path.GetFileName(file) is not (".gdignore" or PictureNames.File)))
             throw new InvalidOperationException($"The project's assets hold files at their top, which a glitch room's assets do not join: {project}.");
         File.Copy(Path.Combine(project, PictureNames.File), Path.Combine(Root, PictureNames.File));
         foreach (string folder in Directory.GetDirectories(project))
