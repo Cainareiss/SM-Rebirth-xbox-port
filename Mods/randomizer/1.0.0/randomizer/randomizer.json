@@ -1,6 +1,7 @@
 {
   "items": true,
   "areas": false,
+  "map": false,
   "kept_areas": [
     "ceres",
     "tourian"

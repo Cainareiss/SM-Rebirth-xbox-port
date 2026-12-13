@@ -20,6 +20,7 @@ KeepsMusic = true
 script = ExtResource("2")
 Area = "tourian"
 MapCell = Vector2i(11, 17)
+MapCells = Array[Vector2i]([Vector2i(0, 0)])
 Versions = Array[ExtResource("1")]([SubResource("r1")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

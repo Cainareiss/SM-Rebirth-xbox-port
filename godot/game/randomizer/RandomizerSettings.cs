@@ -18,11 +18,17 @@ public sealed partial class RandomizerSettings
     /// <summary>The randomizer's logic, beside its settings.</summary>
     public const string LogicFile = "randomizer/logic.json";
 
+    /// <summary>The maps MAP draws from, beside the settings (<see cref="MapPool"/>).</summary>
+    public const string MapsFile = "randomizer/maps.json";
+
     /// <summary>Whether the page of features begins with items randomized.</summary>
     public bool Items { get; set; } = true;
 
     /// <summary>Whether the page of features begins with the doors between areas shuffled.</summary>
     public bool Areas { get; set; }
+
+    /// <summary>Whether the page of features begins with the rooms laid out on a map drawn from the pool.</summary>
+    public bool Map { get; set; }
 
     /// <summary>The areas whose doors the shuffle of doors between areas keeps as they are, by the names rooms give them.</summary>
     public List<string> KeptAreas { get; set; } = [];

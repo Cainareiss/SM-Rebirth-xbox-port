@@ -83,7 +83,7 @@ godot/
       movement/    the shared ways of moving (section 6)
       components/  Health, StateMachine, State, TimelinePlayer, ActorVisual
     world/         Room, Terrain, Liquid, RoomEffect, Backdrop, Camera, ShownView, ViewReach, CameraZone, Trigger, RoomExit,
-                   RoomObject, RoomSequence, WorldIndex, WorldLayout
+                   RoomObject, RoomSequence, RoomPlace, WorldIndex, WorldLayout
       objects/<name>/    the general-purpose room object kinds
     ui/            ScreenLayer, ScreenCover, ScreenFade, PixelFont, PixelText, TypedText, MessageBox, MessageLettering, WrittenMessage, MapView, Cinematic
     tests/         checks of the engine, using only the engine's own stand-in content
@@ -102,8 +102,9 @@ godot/
     icon/          the game's icon, an original drawing (#4777): its SVG, the project's icon, and the pictures each
                    platform's export takes, every one drawn and rendered from the vector by `tools/icon/make_icon.py`
     data/          the names this game's code refers to: its items, story events, hit kinds, music and sounds
-    randomizer/    the randomizer a new file may be made by: its settings, its logic, its fill, its shuffle of doors
-                   between areas and its proof that a world can be finished
+    randomizer/    the randomizer a new file may be made by: its settings, its logic, its pool of maps, its fill, its
+                   shuffle of doors between areas and its proof that a world can be finished
+    maps/          the areas' maps as the world's layout lays its rooms (AreaMaps)
     compatibility/ this game's oddities that plug into the engine
     tests/         checks of this game's things
 ```
@@ -464,7 +465,7 @@ Each is a set of values, and so comes from a data file for this game (section 8,
 | `PickupType` | A kind of drop | Which inventory amount it adds to, and how much. |
 | `BlockType` | A reactive tile | Its rules (section 5). |
 | `LiquidType` | A kind of liquid | How it slows movement, the ongoing damage it does, which equipment cancels each, and how it looks: the timeline of the strip drawn along its surface and that of the picture tiled under it, whether they brighten, darken or cover what is under them, and how far they move across each update where a room's liquid drifts. Liquids of one kind that are coloured differently are types of their own with one name. |
-| `Area` | An area of the world as its map shows it | Its name, the fact that reveals its map, the cells of the map and the small picture each shows, which cells are secret and which have the cell above explored with them (`AreaCell.ExploresAbove`), the colour a cell's fill shows in once explored where it is not the sheet's own (`AreaCell.Fill`: Metroid: Zero Mission's red for a room whose heat burns, #4524, and its green for a secret, #4525, and the cartridge's own map blue for a cell fully underwater, #4541, laid over the cell's picture through a sheet of where each picture shows its fill), its markers (`AreaMarker`: a sign at a cell, one of the map's small pictures over the cell or a picture of its own at a place in the map's pixels, showing while its cell shows, only once its cell has been explored, or always; one with a picture of its own may change it once every one of a list of facts is held, as an item's mark changes from Metroid Fusion's circle to its dot once the items of its cell are taken, #3041; any may be hidden once a fact is held, as a locked door's icon is once the door is opened, #3032), and the sheet the pictures come from. This game's areas are VARIA's map (#3032), its tiles drawn from VARIA's own files, which the extractor carries. A room says which area it is in and which cell its top-left corner is. It may give a second sheet for cells that show but are not explored and a third for the cell the player is in; without them such cells are the explored pictures, dimmed. It may give labels (`AreaLabel`): pictures of their own laid over the map at a place in its pixels, each showing while one fact is held and another is not. |
+| `Area` | An area of the world as its map shows it | Its name, the fact that reveals its map, the cells of the map and the small picture each shows, which cells are secret and which have the cell above explored with them (`AreaCell.ExploresAbove`), the colour a cell's fill shows in once explored where it is not the sheet's own (`AreaCell.Fill`: Metroid: Zero Mission's red for a room whose heat burns, #4524, and its green for a secret, #4525, and the cartridge's own map blue for a cell fully underwater, #4541, laid over the cell's picture through a sheet of where each picture shows its fill), its markers (`AreaMarker`: a sign at a cell, one of the map's small pictures over the cell or a picture of its own at a place in the map's pixels, showing while its cell shows, only once its cell has been explored, or always; one with a picture of its own may change it once every one of a list of facts is held, as an item's mark changes from Metroid Fusion's circle to its dot once the items of its cell are taken, #3041; any may be hidden once a fact is held, as a locked door's icon is once the door is opened, #3032), and the sheets the pictures come from (`AreaSheet`), which each cell and marker names, so that a map made of rooms from several areas (`Area.Composed`) draws each in its own; a marker on an edge of its cell, as a half of a door is, says which (`AreaMarker.Edge`). This game's areas are VARIA's map (#3032), its tiles drawn from VARIA's own files, which the extractor carries. A room says which area it is in, which cell its top-left corner is and which cells are its own. It may give a second sheet for cells that show but are not explored and a third for the cell the player is in; without them such cells are the explored pictures, dimmed. It may give labels (`AreaLabel`): pictures of their own laid over the map at a place in its pixels, each showing while one fact is held and another is not. |
 | `FrameTimeline` | A timed sequence gameplay follows | Ordered steps, each with a picture to show, how many updates it lasts, and optional named cues; and where it loops or ends. |
 | `DemoRecording` | One title-screen demo | The room it plays in, the entry point the player starts at, and the actions held for each stretch of updates. An action is newly pressed when it is first held; a stretch may say otherwise ("pressed": one pressed again without being let go, or held and never pressed). A recording may end "holding" its last stretch for good. `RecordedInputSource` plays it, giving each update's input. |
 | `PixelFont` | One font | A picture of its characters, each one cell of the same size, in the order the font lists them. The game definition names the font the game's words are drawn in (`FontFile`); anything with a font of its own names it in its data. |
@@ -511,16 +512,24 @@ putting the save back gives the session that layout, or the authored world for a
 
 **The world's layout.** How the world of one game is put together is one value, `WorldLayout` (`engine/world/`):
 where each exit leads (`LeadsTo`, an `ExitRef` by the room's scene and the exit's name, none for nowhere) and
-what item type lies at each place an item lies, by the name it is remembered by (`ItemAt`). It is a fixed fact of
-a game, a shared definition that never changes while it is played. The rooms' scenes are its template: the world's
-`WorldIndex`, read from every room of the game once (`GameDefinition.Rooms`) for a content library, holds every
-exit as authored (`AuthoredExit`, which a game's own exit extends with what a passage needs of it before its room
-is made: this game's `AuthoredDoor`) and every item's authored type; it gives the authored world (`Authored`) and
-makes any other (`Laid`), refusing one that leaves out or adds an exit or a place. The session holds the game's
+what item type lies at each place an item lies, by the name it is remembered by (`ItemAt`), and where each room lies
+on the maps (`PlaceOf`, a `RoomPlace`: the area whose map draws it, whose explored cells it marks and whose map
+station reveals it, and the cell of its top-left corner there; #4886). It is a fixed fact of a game, a shared
+definition that never changes while it is played. The rooms' scenes are its template: the world's `WorldIndex`, read
+from every room of the game once (`GameDefinition.Rooms`) for a content library, holds every exit as authored
+(`AuthoredExit`, which a game's own exit extends with what a passage needs of it before its room is made: this
+game's `AuthoredDoor`), every item's authored type, every room's authored place and its shape on its map
+(`ShapeOf`, `Room.MapCells`), and the room of every entry point (`RoomOfEntry`); it gives the authored world
+(`Authored`) and makes any other (`Laid`), refusing one that leaves out or adds an exit, a place or a room. The session holds the game's
 (`GameSession.Layout`, `UseLayout`): the authored world until a game says otherwise, a loaded game its file's, a
 new game the one it is begun with, a demo the authored world; beginning again keeps it, as a death does. Play asks
-the layout and never the scenes: a door's passage where it leads, an item what it is. An exit with no region that
-leads nowhere is a way in alone and is never entered.
+the layout and never the scenes: a door's passage where it leads, an item what it is, a room where it lies
+(`Room.Place`; `Room.Area` and `Room.MapCell` are the template). An exit with no region that leads nowhere is a way
+in alone and is never entered. An exit that leads somewhere as authored and nowhere in the layout is walled up as
+its room is set up (`Room`, `Terrain.WallUp`), as the owner set it out for a world laid out anew: its doorway takes
+the tile above it, cloned down through it (one wider than it is tall takes the tile to its left, cloned across), its
+head, a barrier whose corner lies within a tile of the doorway across it, is not there and its tiles are empty air
+(`Terrain.ClearToAir`), and it is no exit of the room.
 
 **The randomizer** (this game's, `game/randomizer/`) makes a new file's layout, once, as the file is begun: it is no
 part of play, and play never knows a world was made by it. It is switched on by a mod, as a feature flag: the data file
@@ -529,9 +538,14 @@ part of play, and play never knows a world was made by it. It is switched on by 
 and the ways between them, each with what it requires (`Requirement`: an item of equipment, a technique the settings
 count on, a flag of the world, an obstacle of the room, a capacity, energy, a runway), made from sm-json-data by
 `tools/randomizer/convert_logic.py`. While the flag is there, a page after the difficulty (`RandomizerMode`) holds a
-toggle for each feature, ITEMS and AREAS; START with all off begins the authored world, and with any on has
-`WorldRandomizer` make one on a worker while the page waits: the doors between areas shuffled (`AreaShuffle`, each
-door joined anew to another of its kind facing the other way, the areas the settings keep left as they are), the items
+toggle for each feature, ITEMS, AREAS and MAP; START with all off begins the authored world, and with any on has
+`WorldRandomizer` make one on a worker while the page waits: the rooms laid out on a map drawn from the pool
+(`MapPool`, `randomizer/maps.json`: maps made ahead of time by `tools/randomizer/make_maps.py`, as Map Rando makes its
+own, each putting every room of Zebes on any area's map with no two overlapping, joining the doors that meet, linking
+the maps by doors between them and leaving the rest leading nowhere, and each proven by the game's own logic as it is
+made, `game/tests/randomizer/map_judge.tscn`; #4886), the doors between areas shuffled (`AreaShuffle`, each door
+between the areas of the world drawn joined anew to another of its kind facing the other way, the areas the settings
+keep left as they are), the items
 placed by a forward fill (`ItemFiller`), and the world proven finishable from where play begins (`Solver`, by
 `Traversal`, which judges what a player holding what they hold reaches). It tries again within the settings' attempts
 and processor time, and says so on the page when it can make no world. The world made is given to the opening
@@ -720,8 +734,17 @@ dead, a boss alive or beaten. It is still one scene.
   a `Condition`; the first whose condition is true is used, and the last has none.
 - There is never a second scene for the same room.
 
-**A room's place on the map.** A room's settings say which `Area` it is in and which map cells it covers. The room
-turns the player's position into a cell; `Progress` records it; `MapView` draws it.
+**A room's place on the map.** A room's settings say which `Area` it is in, which cell its top-left corner is, and
+which cells of the map are its own (`MapCells`: those it is drawn in, which the room generator works out from the
+map and the room's layout, a cell within several rooms' rectangles going to the room most open there, one within
+none to the nearest room beside it). Where it lies in play is the world's layout's (`Room.Place`). The room turns the
+player's position into a cell of its place; `Progress` records it; `MapView` draws it. This game reads every map
+through `AreaMaps` (`game/maps/`): the area files as they are for the authored world, and for any other each area's
+map made of the pieces of the rooms the layout puts on it, each room's own cells as its own area's file draws them,
+in that area's sheets (`AreaSheet`, `Area.Composed`), with the markers on them and the labels nearest them; a half of
+a door the layout walls up comes off (`AreaMarker.Edge`), and a label that names the area a way leads to names where
+it leads now, or is not drawn. A save station's map (`SaveMapMode`) shows the area the station's room lies in, the
+station where its room lies.
 
 ### Terrain and blocks
 

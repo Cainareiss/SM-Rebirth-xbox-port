@@ -15,4 +15,11 @@ namespace Engine.World;
 /// <param name="ChangedPicture">The file of the picture it shows once every one of <paramref name="Facts"/> is held; empty for one that never changes.</param>
 /// <param name="Unless">The fact that, once held, hides it; empty for none.</param>
 public sealed record AreaMarker(
-    Vector2I Place, string Shows, string Picture, Vector2I At, AreaMarkerShows When, IReadOnlyList<string> Facts, string ChangedPicture, string Unless);
+    Vector2I Place, string Shows, string Picture, Vector2I At, AreaMarkerShows When, IReadOnlyList<string> Facts, string ChangedPicture, string Unless)
+{
+    /// <summary>The sheets that draw it, where it shows one of their small pictures: those of the area whose map it was read from.</summary>
+    public required AreaSheet Sheet { get; init; }
+
+    /// <summary>The edge of its cell it lies on, as a half of a door does; null for one within its cell.</summary>
+    public AreaCellEdge? Edge { get; init; }
+}

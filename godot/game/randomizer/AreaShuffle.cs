@@ -5,22 +5,31 @@ namespace Game.Randomizer;
 /// <summary>
 /// Shuffles the doors between areas, as VARIA's area randomizer does: every pair of doors that joins two areas and
 /// leads both ways is parted, and each door is joined anew to another of its kind, a door Samus leaves by going right
-/// to one she leaves by going left, one up to one down, an elevator to an elevator. The doors of the areas the
+/// to one she leaves by going left, one up to one down, an elevator to an elevator. It shuffles the world it is given:
+/// the authored one, or one MAP drew, whose areas are those its rooms are placed in. The doors of the areas the
 /// settings keep as they are (<see cref="RandomizerSettings.KeptAreas"/>), and every door within an area, stay as
-/// authored; a further block of a door's own doorway follows the door.
+/// they were; a further block of a door's own doorway follows the door.
 /// </summary>
 public static class AreaShuffle
 {
-    /// <summary>Where every exit of the world leads once the doors between its areas are shuffled by <paramref name="random"/>.</summary>
-    public static Dictionary<ExitRef, ExitRef?> Leads(Logic logic, WorldIndex index, RandomizerSettings settings, Random random)
+    /// <summary>
+    /// Where every exit of the world leads once the doors between its areas are shuffled by <paramref name="random"/>:
+    /// the world in which the exits lead as <paramref name="world"/> says and each room is in the area
+    /// <paramref name="areaOf"/> gives.
+    /// </summary>
+    public static Dictionary<ExitRef, ExitRef?> Leads(
+        Logic logic, WorldIndex index, IReadOnlyDictionary<ExitRef, ExitRef?> world, Func<string, string> areaOf, RandomizerSettings settings, Random random)
     {
         ArgumentNullException.ThrowIfNull(logic);
         ArgumentNullException.ThrowIfNull(index);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(areaOf);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(random);
-        var leads = new Dictionary<ExitRef, ExitRef?>(index.Authored.Leads);
-        List<AuthoredDoor> shuffled = [.. index.Exits.OfType<AuthoredDoor>().Where(door => IsShuffled(door, logic, index, settings)).OrderBy(door => door.Ref.Written, StringComparer.Ordinal)];
-        foreach (IGrouping<string, AuthoredDoor> kind in shuffled.GroupBy(door => KindOf(door, index)))
+        var leads = new Dictionary<ExitRef, ExitRef?>(world);
+        List<AuthoredDoor> shuffled = [.. index.Exits.OfType<AuthoredDoor>()
+            .Where(door => IsShuffled(door, logic, world, areaOf, settings)).OrderBy(door => door.Ref.Written, StringComparer.Ordinal)];
+        foreach (IGrouping<string, AuthoredDoor> kind in shuffled.GroupBy(door => KindOf(door, index, world)))
         {
             List<AuthoredDoor> leaving = [.. kind.Where(door => door.Travel is Door.Way.Right or Door.Way.Down)];
             List<AuthoredDoor> meeting = [.. kind.Where(door => door.Travel is Door.Way.Left or Door.Way.Up).OrderBy(_ => random.Next())];
@@ -37,9 +46,9 @@ public static class AreaShuffle
         HashSet<ExitRef> moved = [.. shuffled.Select(door => door.Ref)];
         foreach (AuthoredExit exit in index.Exits)
         {
-            if (moved.Contains(exit.Ref) || exit.LeadsTo is not { } authored)
+            if (moved.Contains(exit.Ref) || world[exit.Ref] is not { } was)
                 continue;
-            AuthoredDoor? main = shuffled.FirstOrDefault(door => door.Ref.Room == exit.Ref.Room && door.LeadsTo == authored);
+            AuthoredDoor? main = shuffled.FirstOrDefault(door => door.Ref.Room == exit.Ref.Room && world[door.Ref] == was);
             if (main is not null)
                 leads[exit.Ref] = leads[main.Ref];
         }
@@ -48,21 +57,22 @@ public static class AreaShuffle
     }
 
     /// <summary>Whether <paramref name="door"/> is one the shuffle joins anew: a door of the logic between two areas neither of them kept, which leads both ways.</summary>
-    private static bool IsShuffled(AuthoredDoor door, Logic logic, WorldIndex index, RandomizerSettings settings)
+    private static bool IsShuffled(
+        AuthoredDoor door, Logic logic, IReadOnlyDictionary<ExitRef, ExitRef?> world, Func<string, string> areaOf, RandomizerSettings settings)
     {
-        if (door.LeadsTo is not { } to || !logic.TryNodeOf(door.Ref, out _) || !logic.TryNodeOf(to, out _))
+        if (world[door.Ref] is not { } to || !logic.TryNodeOf(door.Ref, out _) || !logic.TryNodeOf(to, out _))
             return false;
-        if (index.Exit(to).LeadsTo != door.Ref)
+        if (world[to] != door.Ref)
             return false;
-        string area = index.AreaOf(door.Ref.Room), other = index.AreaOf(to.Room);
+        string area = areaOf(door.Ref.Room), other = areaOf(to.Room);
         return area != other && !settings.KeptAreas.Contains(area) && !settings.KeptAreas.Contains(other);
     }
 
     /// <summary>The kind of door <paramref name="door"/> is: across, or up and down, by a ride of an elevator or not.</summary>
-    private static string KindOf(AuthoredDoor door, WorldIndex index) => door.Travel switch
+    private static string KindOf(AuthoredDoor door, WorldIndex index, IReadOnlyDictionary<ExitRef, ExitRef?> world) => door.Travel switch
     {
         Door.Way.Right or Door.Way.Left => "across",
         // A door arrived through with no step of Samus's own is an elevator's, whose ride carries her.
-        _ => door.SamusStep == 0 || ((AuthoredDoor)index.Exit(door.LeadsTo!.Value)).SamusStep == 0 ? "elevator" : "up and down",
+        _ => door.SamusStep == 0 || ((AuthoredDoor)index.Exit(world[door.Ref]!.Value)).SamusStep == 0 ? "elevator" : "up and down",
     };
 }

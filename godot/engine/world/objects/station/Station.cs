@@ -425,8 +425,8 @@ public partial class Station : RoomObject
         _ => true,
     };
 
-    /// <summary>Whether the map of the room's area has been revealed.</summary>
-    private bool MapIsRevealed => Room.Area.Length > 0 && Room.Session.Progress.Has(MapRevealedFact(Room.Area));
+    /// <summary>Whether the map of the area the room lies in has been revealed.</summary>
+    private bool MapIsRevealed => Room.Place.Area.Length > 0 && Room.Session.Progress.Has(MapRevealedFact(Room.Place.Area));
 
     /// <summary>Shows the station at rest: as one with nothing more to do, where it has a look for that and it is so.</summary>
     private void ShowAtRest() =>
@@ -441,9 +441,9 @@ public partial class Station : RoomObject
                 // Saved as its work began.
                 break;
             case Does.RevealsMap:
-                if (Room.Area.Length == 0)
+                if (Room.Place.Area.Length == 0)
                     throw new InvalidOperationException($"The map station \"{Name}\" is in a room that is in no area.");
-                Room.Session.Progress.Record(MapRevealedFact(Room.Area));
+                Room.Session.Progress.Record(MapRevealedFact(Room.Place.Area));
                 break;
             case Does.Refills:
                 foreach (string amount in Refills)

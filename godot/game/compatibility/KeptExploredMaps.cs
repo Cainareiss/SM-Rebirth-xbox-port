@@ -33,9 +33,6 @@ public sealed class KeptExploredMaps : ISessionService
     private readonly Dictionary<string, HashSet<(int Column, int Row)>> _copies =
         Data.Areas.All.ToDictionary(area => area, _ => new HashSet<(int Column, int Row)>(), StringComparer.Ordinal);
 
-    /// <summary>The areas' maps read so far, by the area's name.</summary>
-    private readonly Dictionary<string, Area> _maps = new(StringComparer.Ordinal);
-
     /// <summary>The session's kept explored maps.</summary>
     public static KeptExploredMaps Of(GameSession session)
     {
@@ -145,7 +142,7 @@ public sealed class KeptExploredMaps : ISessionService
         if (!session.Player.IsDying)
             MarkWhereSamusIs(session);
         if (session.SaveRequested is not null)
-            Store(session.Player.Room.Area);
+            Store(session.Player.Room.Place.Area);
     }
 
     /// <inheritdoc/>
@@ -164,17 +161,18 @@ public sealed class KeptExploredMaps : ISessionService
         ArgumentNullException.ThrowIfNull(session);
         Player samus = session.Player;
         Room room = samus.Room;
-        if (room.Area.Length == 0 || !room.MapShown)
+        RoomPlace place = room.Place;
+        if (place.Area.Length == 0 || !room.MapShown)
             return;
         int x = samus.Position.X.Whole, y = samus.Position.Y.Whole;
         if (x < 0 || y < 0 || x >= room.Terrain.WidthInPixels || y >= room.Terrain.HeightInPixels)
             return;
 
         // No room runs past the edges of its map, so a cell of the room is a cell of the map.
-        int column = room.MapCell.X + x / room.MapCellSize.X;
-        int row = room.MapCell.Y + y / room.MapCellSize.Y;
+        int column = place.MapCell.X + x / room.MapCellSize.X;
+        int row = place.MapCell.Y + y / room.MapCellSize.Y;
         MarkLive(column, row);
-        if (row > 0 && MapOf(session, room.Area).CellAt(column, row) is { ExploresAbove: true })
+        if (row > 0 && MapOf(session, place.Area).CellAt(column, row) is { ExploresAbove: true })
             MarkLive(column, row - 1);
     }
 
@@ -194,12 +192,8 @@ public sealed class KeptExploredMaps : ISessionService
         return false;
     }
 
-    private Area MapOf(GameSession session, string area)
-    {
-        if (!_maps.TryGetValue(area, out Area? map))
-            _maps[area] = map = Area.Read(session.Content, $"{AreaFolder}/{area}.json");
-        return map;
-    }
+    /// <summary>The map of <paramref name="area"/> as the world lies.</summary>
+    private static Area MapOf(GameSession session, string area) => Maps.AreaMaps.Of(session, AreaFolder, area);
 
     private HashSet<(int Column, int Row)> CopyOf(string area) =>
         _copies.TryGetValue(area, out HashSet<(int Column, int Row)>? copy)

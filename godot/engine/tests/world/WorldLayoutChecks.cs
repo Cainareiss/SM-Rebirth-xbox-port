@@ -1,5 +1,7 @@
+using Engine.Collision;
 using Engine.Core;
 using Engine.Input;
+using Engine.Shared;
 using Engine.World;
 using Engine.World.Objects;
 using Godot;
@@ -21,12 +23,31 @@ public sealed class WorldLayoutChecks
         world.Assets.With("items/tank.json", """{ "name": "missile tank", "expands": "missiles", "expands_by": 5 }""");
         world.Assets.With("items/boots.json", """{ "name": "boots", "grants_equipment": "boots" }""");
         world.Place(new Item { Name = "Tank", TypeFile = "items/tank.json", RememberedAs = "tank in open room" }, 100, 72);
-        world.LayOut(index => index.Laid(index.Authored.Leads, new Dictionary<string, string> { ["tank in open room"] = "items/boots.json" }));
+        world.LayOut(index => index.Laid(index.Authored.Leads, new Dictionary<string, string> { ["tank in open room"] = "items/boots.json" }, index.Authored.Places));
 
         world.Step(60, GameAction.Right);
         Expect.True(world.Player.Inventory.Owns("boots"));
         Expect.Equal(0, world.Player.Inventory.Capacity("missiles"));
         Expect.True(world.Session.Progress.Has("tank in open room"));
+    }
+
+    [Check]
+    public void AnExitTheLayoutLeadsNowhereIsWalledUpWithTheTileAboveAndLosesItsHead()
+    {
+        using var world = new StandInWorld(
+            "################", "................", "................", "................", "................", "################").StartAt(40, 72);
+        world.Place(new RoomExit { Name = "East", Size = new Vector2I(16, 64), LeadsToRoom = "Room", LeadsToExit = "West" }, 240, 16);
+        world.Place(new RoomExit { Name = "West", Size = Vector2I.Zero }, 0, 16);
+        world.Place(new Barrier { Name = "Cap", DataFile = "objects/cap.json" }, 224, 16);
+        world.LayOut(index => index.Laid(
+            new Dictionary<ExitRef, ExitRef?> { [new ExitRef("Room", "East")] = null, [new ExitRef("Room", "West")] = null },
+            index.Authored.Items, index.Authored.Places));
+        world.Setup();
+
+        Expect.True(world.Room.Terrain.IsSolidIn(new PixelRect(240, 16, 16, 64), SlopeTreatment.Wall), "the doorway is the wall above it");
+        Expect.False(world.Room.Terrain.IsSolidIn(new PixelRect(224, 16, 16, 64), SlopeTreatment.Wall), "where its head stood is open");
+        Expect.Equal(0, world.Room.GetChildren().OfType<Barrier>().Count());
+        Expect.False(world.Room.Exits.Any(exit => exit.Name == "East"), "it is no exit of the room");
     }
 
     [Check]
@@ -51,7 +72,7 @@ public sealed class WorldLayoutChecks
     }
 
     [Check]
-    public void ALayoutMustSayWhereEveryExitLeadsAndWhatLiesAtEveryPlace()
+    public void ALayoutMustSayWhereEveryExitLeadsWhatLiesAtEveryPlaceAndWhereEveryRoomLies()
     {
         using var world = new StandInWorld(OpenRoom);
         world.Place(new RoomExit { Name = "East", Size = new Vector2I(16, 80), LeadsToRoom = "Room", LeadsToExit = "West" }, 240, 0);
@@ -59,11 +80,12 @@ public sealed class WorldLayoutChecks
         world.Place(new Item { Name = "Tank", TypeFile = "items/tank.json", RememberedAs = "tank in open room" }, 100, 72);
         WorldIndex index = world.Index;
 
-        Expect.Throws<InvalidOperationException>(() => index.Laid(new Dictionary<ExitRef, ExitRef?>(), index.Authored.Items));
-        Expect.Throws<InvalidOperationException>(() => index.Laid(index.Authored.Leads, new Dictionary<string, string>()));
+        Expect.Throws<InvalidOperationException>(() => index.Laid(new Dictionary<ExitRef, ExitRef?>(), index.Authored.Items, index.Authored.Places));
+        Expect.Throws<InvalidOperationException>(() => index.Laid(index.Authored.Leads, new Dictionary<string, string>(), index.Authored.Places));
         Expect.Throws<InvalidOperationException>(() => index.Laid(
             new Dictionary<ExitRef, ExitRef?> { [new ExitRef("Room", "East")] = new ExitRef("Room", "North"), [new ExitRef("Room", "West")] = null },
-            index.Authored.Items));
+            index.Authored.Items, index.Authored.Places));
+        Expect.Throws<InvalidOperationException>(() => index.Laid(index.Authored.Leads, index.Authored.Items, new Dictionary<string, RoomPlace>()));
     }
 
     [Check]
@@ -76,12 +98,14 @@ public sealed class WorldLayoutChecks
         WorldIndex index = world.Index;
         WorldLayout laid = index.Laid(
             new Dictionary<ExitRef, ExitRef?> { [new ExitRef("Room", "East")] = null, [new ExitRef("Room", "West")] = null },
-            new Dictionary<string, string> { ["tank in open room"] = "items/boots.json" });
+            new Dictionary<string, string> { ["tank in open room"] = "items/boots.json" },
+            new Dictionary<string, RoomPlace> { ["Room"] = new("lake", new Vector2I(3, 9)) });
 
         world.Session.Saves.Write(1, new SaveData { Layout = SavedLayout.Of(laid) });
         WorldLayout restored = (world.Session.Saves.Read(1).Layout ?? throw new InvalidOperationException("The save kept no layout.")).Restore(index);
         Expect.Equal<ExitRef?>(null, restored.LeadsTo(new ExitRef("Room", "East")));
         Expect.Equal("items/boots.json", restored.ItemAt("tank in open room"));
+        Expect.Equal(new RoomPlace("lake", new Vector2I(3, 9)), restored.PlaceOf("Room"));
         Expect.False(restored.IsAuthored);
 
         world.Session.Saves.Write(2, new SaveData());

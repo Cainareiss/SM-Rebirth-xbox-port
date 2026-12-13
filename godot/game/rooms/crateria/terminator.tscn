@@ -20,6 +20,7 @@ KeepsMusic = true
 script = ExtResource("2")
 Area = "crateria"
 MapCell = Vector2i(12, 5)
+MapCells = Array[Vector2i]([Vector2i(0, 2), Vector2i(1, 1), Vector2i(1, 2), Vector2i(2, 1), Vector2i(2, 2), Vector2i(3, 0), Vector2i(3, 1), Vector2i(4, 0), Vector2i(4, 1), Vector2i(5, 0)])
 Versions = Array[ExtResource("1")]([SubResource("r1")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160

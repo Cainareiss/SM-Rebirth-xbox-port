@@ -666,14 +666,14 @@ public partial class DoorTransitionMode : GameMode
         var entry = new RoomEntry(_toExit, samus.Velocity, samus.Facing) { At = rebased, KeepsView = true, EnemiesEnterLater = true };
 
         // The screen of the room left stays in sight where it was, as the scroll begins.
-        string left = _playing.Room.Area;
+        string left = _playing.Room.Place.Area;
         if (_showsTilesThrough)
             KeepScreenOf(_playing.Room);
         _scrollBeganAt = setup + KeptScreenOffset;
         _playing.ChangeRoom(_toRoom, entry);
 
         // A door into another area that exchanges the explored maps does so with the next room loaded, before it plays.
-        string entered = _playing.Room.Area;
+        string entered = _playing.Room.Place.Area;
         if (_exchangesExploredMaps && entered != left)
             KeptExploredMaps.Of(Session).PassDoor(left, entered);
         ShowLitTilesOf(_playing.Room);

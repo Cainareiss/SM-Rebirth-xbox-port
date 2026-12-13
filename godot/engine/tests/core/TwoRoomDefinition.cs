@@ -8,6 +8,12 @@ namespace Engine.Tests.Core;
 /// <summary>The stand-in game's definition: its rooms are built here rather than loaded from scenes.</summary>
 public partial class TwoRoomDefinition : StandInDefinition
 {
+    /// <summary>A definition of the stand-in game's two rooms, "a" and "b".</summary>
+    public TwoRoomDefinition()
+    {
+        Rooms = ["a", "b"];
+    }
+
     /// <summary>Makes the first mode.</summary>
     public Func<GameMode> First { get; init; } = () => new PlayingMode();
 

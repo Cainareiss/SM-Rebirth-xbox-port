@@ -27,12 +27,15 @@ namespace Engine.World;
 /// (only once its cell has been explored) or "always". A marker with a picture of its own may change it: it lists
 /// "facts", and once every one of them is held it shows its "changed_picture", as an item's mark does once the items
 /// of its cell are taken. Any marker may name a fact that hides it once held ("unless"), as a locked door's icon is
-/// once the door is opened.
+/// once the door is opened. A marker that lies on an edge of its cell, as a half of a door does, may say which
+/// ("edge": "left", "right", "top" or "bottom").
+///
+/// A map made of rooms placed anew (<see cref="Composed"/>) draws each cell and marker from the sheets of the area it
+/// was read from (<see cref="AreaCell.Sheet"/>).
 /// </remarks>
 public sealed class Area
 {
     private readonly Dictionary<Vector2I, AreaCell> _cells = [];
-    private readonly Dictionary<string, Vector2I> _tiles = new(StringComparer.Ordinal);
 
     private Area()
     {
@@ -44,22 +47,7 @@ public sealed class Area
     /// <summary>The fact that, once recorded, reveals every cell that is not secret; empty when nothing reveals the map.</summary>
     public string RevealedBy { get; private init; } = "";
 
-    /// <summary>The picture, in the assets tree, holding the map's small pictures in a grid.</summary>
-    public string Sheet { get; private init; } = "";
-
-    /// <summary>The picture holding the small pictures of cells not yet explored; empty when those are the explored ones, dimmed.</summary>
-    public string UnexploredSheet { get; private init; } = "";
-
-    /// <summary>The picture holding the small pictures of the cell the player is in; empty when that cell is not shown differently.</summary>
-    public string HereSheet { get; private init; } = "";
-
-    /// <summary>
-    /// The picture holding where each small picture shows its fill, white there and clear elsewhere: a cell whose fill
-    /// shows in a colour of its own (<see cref="AreaCell.Fill"/>) has it laid over its picture in that colour.
-    /// </summary>
-    public string FillSheet { get; private init; } = "";
-
-    /// <summary>The width and height of one small picture, in pixels.</summary>
+    /// <summary>The width and height of one small picture, in pixels: one cell's on the map.</summary>
     public int TileSize { get; private init; }
 
     /// <summary>The map's cells, in the order the file gives them.</summary>
@@ -86,33 +74,55 @@ public sealed class Area
     /// <exception cref="InvalidDataException">The map cannot be made of it.</exception>
     public static Area From(AreaData data)
     {
+        var sheet = new AreaSheet(
+            data.Sheet, data.UnexploredSheet ?? "", data.HereSheet ?? "", data.FillSheet, data.TileSize,
+            data.Tiles.ToDictionary(tile => tile.Key, tile => new Vector2I(tile.Value.Column, tile.Value.Row), StringComparer.Ordinal));
+        return Composed(
+            data.Name, data.RevealedBy ?? "", data.TileSize,
+            data.Cells.Select(cell => ReadCell(cell, sheet)),
+            (data.Markers ?? []).Select(marker => ReadMarker(marker, sheet)),
+            (data.Labels ?? []).Select(ReadLabel));
+    }
+
+    /// <summary>
+    /// The map named <paramref name="name"/>, revealed by <paramref name="revealedBy"/> (empty for nothing), with cells
+    /// of <paramref name="tileSize"/> pixels: <paramref name="cells"/>, <paramref name="markers"/> and
+    /// <paramref name="labels"/>, each cell and marker drawn from its own sheets, as a map made of rooms from several
+    /// areas is.
+    /// </summary>
+    /// <exception cref="InvalidDataException">
+    /// Two cells share a place, a sheet's pictures are not the map's size, or a cell or marker shows a picture its sheet has not.
+    /// </exception>
+    public static Area Composed(
+        string name, string revealedBy, int tileSize, IEnumerable<AreaCell> cells, IEnumerable<AreaMarker> markers, IEnumerable<AreaLabel> labels)
+    {
+        ArgumentNullException.ThrowIfNull(cells);
+        ArgumentNullException.ThrowIfNull(markers);
+        ArgumentNullException.ThrowIfNull(labels);
         var area = new Area
         {
-            Name = data.Name,
-            RevealedBy = data.RevealedBy ?? "",
-            Sheet = data.Sheet,
-            UnexploredSheet = data.UnexploredSheet ?? "",
-            HereSheet = data.HereSheet ?? "",
-            FillSheet = data.FillSheet,
-            TileSize = data.TileSize,
-            Cells = data.Cells.Select(ReadCell).ToList(),
-            Markers = (data.Markers ?? []).Select(ReadMarker).ToList(),
-            Labels = (data.Labels ?? []).Select(ReadLabel).ToList(),
+            Name = name,
+            RevealedBy = revealedBy,
+            TileSize = tileSize,
+            Cells = cells.ToList(),
+            Markers = markers.ToList(),
+            Labels = labels.ToList(),
         };
         if (area.TileSize <= 0)
-            throw new InvalidDataException($"The area {data.Name} gives its tile size as {data.TileSize}, where it must be a positive number of pixels.");
-        foreach ((string name, TilePlaceData tile) in data.Tiles)
-            area._tiles[name] = new Vector2I(tile.Column, tile.Row);
+            throw new InvalidDataException($"The area {name} gives its tile size as {tileSize}, where it must be a positive number of pixels.");
         foreach (AreaCell cell in area.Cells)
         {
             if (!area._cells.TryAdd(cell.Place, cell))
-                throw new InvalidDataException($"The area {data.Name} gives the cell at column {cell.Place.X}, row {cell.Place.Y} twice.");
+                throw new InvalidDataException($"The area {name} gives the cell at column {cell.Place.X}, row {cell.Place.Y} twice.");
         }
 
-        foreach (string shows in area.Cells.Select(cell => cell.Shows).Concat(area.Markers.Where(marker => marker.Picture.Length == 0).Select(marker => marker.Shows)))
+        foreach ((AreaSheet sheet, string shows) in area.Cells.Select(cell => (cell.Sheet, cell.Shows))
+                     .Concat(area.Markers.Where(marker => marker.Picture.Length == 0).Select(marker => (marker.Sheet, marker.Shows))))
         {
-            if (!area._tiles.ContainsKey(shows))
-                throw new InvalidDataException($"The tiles of the area {data.Name} have no picture named \"{shows}\".");
+            if (sheet.TileSize != tileSize)
+                throw new InvalidDataException($"The sheet {sheet.Sheet} has pictures of {sheet.TileSize} pixels, where the map {name}'s cells are {tileSize}.");
+            if (!sheet.Has(shows))
+                throw new InvalidDataException($"The tiles of the sheet {sheet.Sheet} of the area {name} have no picture named \"{shows}\".");
         }
 
         return area;
@@ -121,15 +131,8 @@ public sealed class Area
     /// <summary>The cell at a column and row of the map, when the map has one there.</summary>
     public AreaCell? CellAt(int column, int row) => _cells.TryGetValue(new Vector2I(column, row), out AreaCell? cell) ? cell : null;
 
-    /// <summary>Where on the sheet the small picture named <paramref name="shows"/> is, in pixels.</summary>
-    public Rect2I PictureOf(string shows)
-    {
-        Vector2I tile = _tiles[shows];
-        return new Rect2I(tile.X * TileSize, tile.Y * TileSize, TileSize, TileSize);
-    }
-
     /// <summary>Reads one marker: one that shows a small picture of the sheet, or one with a picture of its own and its place.</summary>
-    private static AreaMarker ReadMarker(AreaMarkerData data)
+    private static AreaMarker ReadMarker(AreaMarkerData data, AreaSheet sheet)
     {
         var place = new Vector2I(data.Column, data.Row);
         AreaMarkerShows when = data.When ?? AreaMarkerShows.WithCell;
@@ -143,7 +146,10 @@ public sealed class Area
         string unless = data.Unless ?? "";
         return data.Picture is { } picture
             ? new AreaMarker(place, "", picture, new Vector2I(data.X ?? throw NoPlace(data), data.Y ?? throw NoPlace(data)), when, facts, data.ChangedPicture ?? "", unless)
-            : new AreaMarker(place, data.Shows ?? "", "", Vector2I.Zero, when, [], "", unless);
+            {
+                Sheet = sheet, Edge = data.Edge,
+            }
+            : new AreaMarker(place, data.Shows ?? "", "", Vector2I.Zero, when, [], "", unless) { Sheet = sheet, Edge = data.Edge };
 
         static InvalidDataException NoPlace(AreaMarkerData data) =>
             new($"The marker at column {data.Column}, row {data.Row} has a picture of its own and does not say where it lies.");
@@ -153,8 +159,8 @@ public sealed class Area
     private static AreaLabel ReadLabel(AreaLabelData data) => new(
         new Vector2I(data.X, data.Y), data.Picture, data.When ?? "", data.Unless ?? "", data.Words);
 
-    /// <summary>Reads one cell.</summary>
-    private static AreaCell ReadCell(AreaCellData data) =>
+    /// <summary>Reads one cell, drawn from <paramref name="sheet"/>.</summary>
+    private static AreaCell ReadCell(AreaCellData data, AreaSheet sheet) =>
         new(new Vector2I(data.Column, data.Row), data.Shows, data.Secret ?? false,
-            data.ExploresAbove ?? false, data.Fill is { } fill ? Ui.ColourChange.ReadColour(fill) : null);
+            data.ExploresAbove ?? false, data.Fill is { } fill ? Ui.ColourChange.ReadColour(fill) : null) { Sheet = sheet };
 }

@@ -74,7 +74,7 @@ public partial class Arrival : GameMode
         {
             Compatibility.KeptExploredMaps maps = Compatibility.KeptExploredMaps.Of(Session);
             maps.MarkWhereSamusIs(Session);
-            maps.Store(_playing.Room.Area);
+            maps.Store(_playing.Room.Place.Area);
             Session.Saves.Write(Session.Slot, SaveData.Capture(Session, Session.Definition.FirstRoom, Session.Definition.FirstEntryPoint));
         }
 

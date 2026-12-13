@@ -61,10 +61,7 @@ public sealed class SpacetimeTravel : ISessionService
         while (true)
         {
             string room = rooms[_random.Next(rooms.Length)];
-            Room made = session.Definition.CreateRoom(room, session.Content);
-            string area = made.Area;
-            made.Free();
-            if (area != Data.Areas.Ceres)
+            if (session.Layout.PlaceOf(room).Area != Data.Areas.Ceres)
                 return room;
         }
     }

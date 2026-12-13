@@ -308,8 +308,9 @@ switching on what another thing is, an interface is missing.
   them, in engine code. A room, enemy or item someone adds or changes works without touching the engine.
 - A room that differs by what has happened is still one scene: placed things have a "present when" condition and
   the room's settings have versions (type system, section 5).
-- How the rooms join and what lies where is the game's `WorldLayout`, of which the scenes are the template (type
-  system, "The world's layout"). Play asks the layout where an exit leads and what an item is, never the scene, so
+- How the rooms join, what lies where and where each room lies on the maps is the game's `WorldLayout`, of which the
+  scenes are the template (type system, "The world's layout"). Play asks the layout where an exit leads, what an item
+  is and which map a room is drawn on, never the scene, so
   that one game's world can be put together otherwise than another's while every room stays one scene. Whatever a
   passage needs of the exit it arrives at before that room is made is the exit's own, read from the world's index;
   an exit says nothing of the room on its far side.
