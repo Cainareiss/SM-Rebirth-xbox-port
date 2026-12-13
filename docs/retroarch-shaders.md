@@ -3,7 +3,8 @@
 **English** · [Español](retroarch-shaders.es.md)
 
 Rebirth can draw its picture through RetroArch's shader presets: CRT screens, scanlines, handheld LCDs, xBR smoothing
-and the rest. The game ships with none. You get them from RetroArch and install them as a [mod](mods.md).
+and the rest. The game ships with none. You get them from RetroArch and install them as a [mod](mods.md). This guide
+is for Rebirth 1.5.0 and later.
 
 ## 1. Get the shaders
 
@@ -18,14 +19,14 @@ The same shaders are on GitHub, in [libretro/slang-shaders](https://github.com/l
 [libretro/glsl-shaders](https://github.com/libretro/glsl-shaders). If RetroArch is installed, its `shaders` folder
 already holds `shaders_slang` and `shaders_glsl`, and you can copy those instead.
 
-## 2. Make the pack a mod and install it
+## 2. Make the pack a mod
 
-A shader pack is a [mod](mods.md): a zip with a `mod.json` at its top and the pack in its `filters` folder, each pack in
-a folder of its own, keeping all its subfolders. Presets find their shaders and pictures by paths relative to
-themselves, so a preset moved out of its pack will not load:
+A shader pack is a [mod](mods.md) whose files lie in its `filters` folder. Unzip each pack into a folder of its own
+there, keeping all its subfolders. Presets find their shaders and pictures by paths relative to themselves, so a preset
+moved out of its pack will not load:
 
 ```
-my-shaders.zip
+my-shaders/
 ├── mod.json
 └── filters/
     ├── shaders_slang/
@@ -40,19 +41,73 @@ my-shaders.zip
         └── ...
 ```
 
-`mod.json` gives the pack's id, name, version and game versions (see [Making mods](modding.md#sharing-it-as-a-file)). Install it
-on the title screen's **MODS** page with **IMPORT**, or publish it in a repository's `Mods` folder for **BROWSE**
-([Making mods](modding.md#publishing-it-in-a-repository)). It works on every platform, Android included, and
-updates of the game leave it as it is.
+Beside `filters`, write the mod's manifest, `mod.json`:
+
+```json
+{
+  "id": "retroarch-shaders",
+  "name": "RetroArch Shaders",
+  "version": "1.0.0",
+  "description": "RetroArch's slang and GLSL shader packs, as filters.",
+  "game_versions": "1.5.0",
+  "tags": ["filters", "shaders"]
+}
+```
+
+`id`, `name`, `version` and `game_versions` are required; the rest is not. `"1.5.0"` installs on 1.5.0 and every later
+version. The keys are described in [Making mods](modding.md#the-manifest).
 
 You can install one pack or both, in one mod or in two. With both, folders with the same name (`crt`, for example)
-appear twice in the menu, the GLSL one first.
+appear twice in the menu, the GLSL one first. Two mods must not hold a pack at the same path: where they do, each file
+is read from the higher mod, and the packs mix.
 
-## 3. Choose a preset
+### Each pack as an option
+
+To switch the packs on and off apart in one mod, make each an [option](modding.md#options). Its files go in the mod's
+`options/<id>/` folder, laid out as the mod's own:
+
+```
+my-shaders/
+├── mod.json
+└── options/
+    ├── slang/
+    │   └── filters/
+    │       └── shaders_slang/
+    │           └── ...
+    └── glsl/
+        └── filters/
+            └── shaders_glsl/
+                └── ...
+```
+
+```json
+"options": [
+  { "id": "slang", "name": "Slang", "description": "RetroArch's slang shaders.", "on": true },
+  { "id": "glsl", "name": "GLSL", "description": "RetroArch's GLSL shaders.", "on": true }
+]
+```
+
+Each option the manifest lists needs its folder, and `options/` holds nothing else.
+
+## 3. Install it
+
+Zip the mod's folder, with `mod.json` at the top of the zip or at the top of its one folder. On the title screen,
+choose **MODS**, then **IMPORT**, and choose the zip. It works on every platform, Android included, and updates of the
+game leave it as it is. To share it, publish it in a repository's `Mods` folder for **BROWSE**
+([Making mods](modding.md#publishing-it-in-a-repository)).
+
+On the mod's page under **INSTALLED**, **ENABLED** switches the whole mod on and off, and each option its own pack.
+While the mod or the option is off, its presets are not in the menu.
+
+A filter is only look, so a shader mod stays on with **TAS SYNC** on, and its details do not say CHANGES PLAY.
+
+## 4. Choose a preset
 
 Open **Options → GRAPHICS → FILTER**:
 
-- **FOLDER** steps through every folder that holds presets, shown by its own name (`CRT`, `HANDHELD`, ...).
+- **FOLDER** steps through every folder that holds presets, shown by its own name (`CRT`, `HANDHELD`, ...). `FILTERS`,
+  the filters folder itself, comes first, for presets placed directly in it. It shows `NONE` while no mod gives a
+  preset.
 - **PRESET** steps through that folder's presets. `OFF` comes before the first and turns the filter off.
 - **STATUS** shows `ON` when the picture is drawn through the preset, `OFF` with none, and `CAN'T USE` when the preset
   cannot be drawn, or when the mod that gave it is switched off or uninstalled. The reason is written to the game's log
