@@ -540,11 +540,14 @@ count on, a flag of the world, an obstacle of the room, a capacity, energy, a ru
 `tools/randomizer/convert_logic.py`. While the flag is there, a page after the difficulty (`RandomizerMode`) holds a
 toggle for each feature, ITEMS, AREAS and MAP; START with all off begins the authored world, and with any on has
 `WorldRandomizer` make one on a worker while the page waits: the rooms laid out on a map drawn from the pool
-(`MapPool`, `randomizer/maps.json`: maps made ahead of time by `tools/randomizer/make_maps.py`, as Map Rando makes its
-own, each putting every room of Zebes on any area's map with no two overlapping, joining the doors that meet, linking
-the maps by doors between them and leaving the rest leading nowhere, and each proven by the game's own logic as it is
-made, `game/tests/randomizer/map_judge.tscn`; the pool only grows, each run adding new maps after those it holds;
-#4886), the doors between areas shuffled (`AreaShuffle`, each door
+(`MapPool`, `randomizer/maps.json`: maps made ahead of time by `tools/randomizer/make_maps.py` by Map Rando's rules,
+each laying every room of Zebes on one map, a door joined only to one of its kind it meets there and the rest leading
+nowhere, the Toilet crossing one room, the map parted into the six areas each grown from its landmark, and each kept as
+Map Rando's randomizer keeps one, an item reached from the ship holding nothing and back, the escape's way there, and
+proven by the game's own logic as it is made, `game/tests/randomizer/map_judge.tscn`; the pool only grows, each run
+adding new maps after those it holds; #4886), its escape timed as Map Rando times it (`EscapeTimes`,
+`randomizer/escape.json`, Map Rando's timings made into this game's rooms by `tools/randomizer/convert_escape.py`: the
+shortest way from Mother Brain to the ship, kept in the game's layer as `Escape.WorldsZebesTime`), the doors between areas shuffled (`AreaShuffle`, each door
 between the areas of the world drawn joined anew to another of its kind facing the other way, the areas the settings
 keep left as they are, two pairs trading partners while a player holding everything misses a room, a door they can
 leave by taking one of a room not reached, since on a map MAP drew a pairing at random almost never reaches it all), the items

@@ -18,14 +18,17 @@ public static class WorldRandomizer
     /// <paramref name="settings"/>, its random numbers from <paramref name="seed"/>; a failure when none could be made.
     /// </summary>
     /// <param name="maps">The maps MAP draws from; none where MAP is not chosen.</param>
+    /// <param name="escape">The escape's timings a world of MAP is timed by.</param>
     public static Generation Generate(
-        Features chosen, RandomizerSettings settings, Logic logic, WorldIndex index, IReadOnlyList<PoolMap> maps, Func<string, ItemType> typeOf, int seed)
+        Features chosen, RandomizerSettings settings, Logic logic, WorldIndex index, IReadOnlyList<PoolMap> maps, EscapeTimes escape,
+        Func<string, ItemType> typeOf, int seed)
     {
         ArgumentNullException.ThrowIfNull(chosen);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(logic);
         ArgumentNullException.ThrowIfNull(index);
         ArgumentNullException.ThrowIfNull(maps);
+        ArgumentNullException.ThrowIfNull(escape);
         ArgumentNullException.ThrowIfNull(typeOf);
         if (chosen.Map && maps.Count == 0)
             throw new ArgumentException("MAP is chosen with no maps to draw from.", nameof(maps));
@@ -47,13 +50,21 @@ public static class WorldRandomizer
                 : world;
             Func<ExitRef, ExitRef?> leadsTo = Lookup(leads);
 
-            // Every place a player holding everything reaches in the authored world must be reached in this one.
+            // The world laid anew must be finishable holding everything; with the doors between areas shuffled on the
+            // authored map, every place a player holding everything reaches in the authored world must be reached in it too.
+            // A world of MAP is held to what Map Rando holds its own to, and may have rooms no player comes to.
             if (laidAnew)
             {
                 Reached reached = Traversal.Of(logic, leadsTo, everything, settings);
-                if (!reached.Finishes || !reachedAuthored.IsSubsetOf(reached.Places))
+                if (!reached.Finishes || (!chosen.Map && !reachedAuthored.IsSubsetOf(reached.Places)))
                     continue;
             }
+
+            // A world of MAP is given the time of its own escape, as Map Rando gives it; one whose ship Mother Brain's room
+            // does not lead to will not do.
+            int? escapeTime = null;
+            if (chosen.Map && (escapeTime = escape.Hundredths(leadsTo, settings)) is null)
+                continue;
 
             IReadOnlyDictionary<string, string>? items = index.ItemTypes;
             if (chosen.Items)
@@ -71,7 +82,7 @@ public static class WorldRandomizer
                 laid[place] = type;
             if (Solver.Rounds(logic, leadsTo, laid, typeOf, settings) is not { } rounds)
                 continue;
-            return new Generation(index.Laid(leads, laid, places), rounds);
+            return new Generation(index.Laid(leads, laid, places), rounds, escapeTime);
         }
 
         return Generation.Failed;
@@ -94,8 +105,9 @@ public sealed record Features(bool Items, bool Areas, bool Map)
 /// <summary>A world the randomizer made, with the items a player takes round by round to finish it; or none.</summary>
 /// <param name="Layout">The world; null when none could be made.</param>
 /// <param name="Rounds">The places of the items taken, round by round, in proving it finishable.</param>
-public sealed record Generation(WorldLayout? Layout, IReadOnlyList<IReadOnlyList<string>> Rounds)
+/// <param name="EscapeTime">How long the escape of a world of MAP lasts, in hundredths of a second (<see cref="EscapeTimes"/>); null for any other.</param>
+public sealed record Generation(WorldLayout? Layout, IReadOnlyList<IReadOnlyList<string>> Rounds, int? EscapeTime)
 {
     /// <summary>No world could be made.</summary>
-    public static Generation Failed { get; } = new(null, []);
+    public static Generation Failed { get; } = new(null, [], null);
 }

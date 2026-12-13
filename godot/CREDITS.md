@@ -52,3 +52,9 @@ The converter joins sm-json-data's rooms to this game's by "Map Rando"'s room ge
 (https://github.com/blkerby/MapRandomizer, MIT licence, by maddo and kyleb), which are not carried. The mod's sets of
 techniques (its own and its MEDIUM and HARD options) are Map Rando's Basic, Medium and Hard skill presets, and the shuffle
 of doors between areas is VARIA's area randomizer's (https://github.com/theonlydude/RandomMetroidSolver, MIT licence).
+
+The mod's maps (`randomizer/maps.json`) are made by `tools/randomizer/make_maps.py` by Map Rando's rules: its map
+generator's ("map-gen", https://github.com/blkerby/map-gen, by maddo and kyleb), whose rooms' columns the Toilet may cross
+it takes (`toilet_crossing_x`, in `tools/randomizer/toilet_crossings.json`), and its randomizer's. The escape's timings of
+a world of MAP (`randomizer/escape.json`) are Map Rando's (its `escape_timings.json`), written in this game's rooms and
+exits by `tools/randomizer/convert_escape.py`, with its escape timer's multipliers of its Basic, Medium and Hard presets.

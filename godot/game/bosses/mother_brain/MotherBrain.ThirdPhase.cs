@@ -476,7 +476,7 @@ public partial class MotherBrain : ITriggerTarget
                     samus.Release();
                 Room.Session.Progress.Record(StoryEvents.EscapeStarted);
                 Room.MarkGone(Name);
-                Room.Session.Service<Escape>().Begin(Escape.ZebesTime);
+                Room.Session.Service<Escape>().Begin(Escape.ZebesTimeIn(Room.Session.Settings));
                 _death = Death.BlowUpEscapeDoor;
                 return false;
 

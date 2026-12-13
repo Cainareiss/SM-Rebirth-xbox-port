@@ -17,6 +17,16 @@ public sealed class Escape : ISessionService
     /// <summary>How long Samus has to leave the planet, in hundredths of a second.</summary>
     public const int ZebesTime = 3 * 60 * 100;
 
+    /// <summary>
+    /// How long Samus has to leave the planet in a game whose world was laid out anew on a map (the randomizer's MAP),
+    /// set in the game's own layer as it begins: the time of the shortest way from Mother Brain to the ship on its map,
+    /// as Map Rando times it (<see cref="Randomizer.EscapeTimes"/>).
+    /// </summary>
+    public static readonly Settings.TimeSetting WorldsZebesTime = new("zebes_escape_time");
+
+    /// <summary>How long Samus has to leave the planet in the game <paramref name="settings"/> are of, in hundredths of a second.</summary>
+    public static int ZebesTimeIn(LayeredSettings settings) => WorldsZebesTime.In(settings) ?? ZebesTime;
+
     /// <summary>Where its readout is while it waits in the middle of the screen, and where it settles, in screen pixels.</summary>
     public const int CentreX = 128, CentreY = 128, SettledX = 220, SettledY = 48;
 

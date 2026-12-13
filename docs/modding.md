@@ -247,12 +247,17 @@ find newer versions in your repository.
   difficulty, and gives what new files are randomized by: which features the page begins with (`items`, `areas`,
   `map`), the areas whose doors stay as they are (`kept_areas`), the techniques and named strats the logic counts on
   (`techniques`, `notables`), the shortest runway it counts on charging the speed booster on (`runway`), how many times
-  over a strat's damage it asks the player to carry in energy (`energy_share`), the capacities a player begins with
+  over a strat's damage it asks the player to carry in energy (`energy_share`), how many times over Map Rando's
+  timings a world of MAP gives the player to escape in (`escape_timer_multiplier`), the capacities a player begins with
   (`starting`), and how many layouts and seconds of processor time it may take (`attempts`, `seconds`). Its logic is
-  `randomizer/logic.json` beside it, and the maps MAP draws from `randomizer/maps.json` (each map: every room's place,
-  `places`, as its scene and `area|column|row`, and where every exit that leads anywhere leads, `leads`, each as
-  `scene|exit`; an exit it names not leads nowhere and is walled up). The project's own Randomizer mod is one, its
-  options harder sets of techniques.
+  `randomizer/logic.json` beside it, the maps MAP draws from `randomizer/maps.json` (each map: every room's place,
+  `places`, as its room and `area|column|row`, and where every exit that leads anywhere leads, `leads`, each as
+  `room|exit`, a room named by its scene's path within `res://game/rooms/` without `.tscn`, as `crateria/landing_site`;
+  an exit it names not leads nowhere and is walled up), and the escape's timings a world of MAP is timed
+  by, `randomizer/escape.json` (where it begins, `start`, and ends, `ship`, each a `room`, named as the maps name rooms, and an `exit`, and each room's
+  `ways` from one exit to another, `from` and `to`, in `seconds`, the share the multiplier does not scale, `unscaled`,
+  and Map Rando's conditions it holds under, `requires`). The project's own Randomizer mod is one, its options harder
+  sets of techniques.
 
 ## Examples
 

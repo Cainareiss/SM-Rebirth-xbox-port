@@ -47,9 +47,10 @@
     },
     "randomizer": {
       "name": "Randomizer",
-      "description": "Randomizes a new file, as a page after the difficulty chooses: where its items lie, and how the doors between its areas join. Every world is proven finishable by logic made from sm-json-data (CC BY 4.0).",
+      "description": "Randomizes a new file, as a page after the difficulty chooses: where its items lie, how the doors between its areas join, and where its rooms lie on a map made as Map Rando makes its own. Every world is proven finishable by logic made from sm-json-data (CC BY 4.0).",
       "versions": {
-        "1.0.0": "1.6.0-test"
+        "1.0.0": "[1.6.0-test, 1.6.0-test.3)",
+        "1.1.0": "1.6.0-test.3"
       },
       "options": [
         {

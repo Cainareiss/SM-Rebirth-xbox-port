@@ -7,10 +7,10 @@ using Godot;
 namespace Game.Tests.Randomizer;
 
 /// <summary>
-/// Judges maps for <c>tools/randomizer/make_maps.py</c> (#4886) by the randomizer's own logic, as the game will: a map
-/// passes when a player holding every item, as the Randomizer mod's settings judge them, reaches every room of the
-/// logic, every place an item lies that they reach in the authored world, and what finishes the game, as
-/// <see cref="WorldRandomizer"/> asks of a world laid out anew; and when the randomizer's own fill places the items on
+/// Judges maps for <c>tools/randomizer/make_maps.py</c> (#4886) by the randomizer's own logic, as the game will, and as
+/// Map Rando's randomizer judges its maps: a map passes when a player holding every item, as the Randomizer mod's
+/// settings judge them, reaches what finishes the game; when its ship is reached from Mother Brain's room, so that its
+/// escape is timed (<see cref="EscapeTimes"/>); and when the randomizer's own fill places the items on
 /// it in a world proven finishable, within <see cref="Fills"/> tries. Run headless with the file of candidate maps (as
 /// <see cref="MapPool"/> reads them) and the file to write the numbers of those that pass to, after <c>--</c>.
 /// </summary>
@@ -19,7 +19,7 @@ public partial class MapJudge : Node
     /// <summary>The most fills tried on a map for one that gives a finishable world.</summary>
     private const int Fills = 3;
 
-    private static readonly string ModFolder = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "Mods", "randomizer", "1.0.0"));
+    private static readonly string ModFolder = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "Mods", "randomizer", "1.1.0"));
 
     /// <summary>Whether a fill of the items on the world <paramref name="laid"/>, of <see cref="Fills"/> tries, gives one proven finishable.</summary>
     private static bool Fillable(Logic logic, WorldLayout laid, WorldIndex index, Func<string, ItemType> typeOf, RandomizerSettings settings, int seed)
@@ -56,7 +56,7 @@ public partial class MapJudge : Node
             Dictionary<string, ItemType> types = index.ItemTypes.Values.Distinct(StringComparer.Ordinal)
                 .ToDictionary(file => file, file => ItemType.Read(content, file), StringComparer.Ordinal);
             Holdings everything = Holdings.Starting(settings.Starting).With(index.ItemTypes.Values.Select(file => types[file]));
-            IReadOnlySet<string> reachedAuthored = Traversal.Of(logic, index.Authored.LeadsTo, everything, settings).Places;
+            EscapeTimes escape = EscapeTimes.In(content);
             var candidates = new MapPool();
             candidates.Deserialize(File.ReadAllText(arguments[0]));
             var passed = new List<int>();
@@ -64,7 +64,8 @@ public partial class MapJudge : Node
             {
                 WorldLayout laid = index.Laid(candidates.Maps[at].LeadsIn(index), index.Authored.Items, candidates.Maps[at].PlacesOf());
                 Reached reached = Traversal.Of(logic, laid.LeadsTo, everything, settings);
-                if (reached.Finishes && reached.Rooms.Count == logic.Rooms.Count && reachedAuthored.IsSubsetOf(reached.Places))
+                int? escapeTime = escape.Hundredths(laid.LeadsTo, settings);
+                if (reached.Finishes && escapeTime is not null)
                 {
                     if (Fillable(logic, laid, index, file => types[file], settings, at))
                     {
@@ -81,9 +82,7 @@ public partial class MapJudge : Node
                 }
 
                 // What a map fails by is said, so that the generator's own judgement can be brought nearer the game's.
-                IEnumerable<string> rooms = Enumerable.Range(0, logic.Rooms.Count).Where(room => !reached.Rooms.Contains(room)).Select(room => logic.Rooms[room].Scene);
-                GD.Print($"[map judge] map {at} fails: finishes {reached.Finishes}; rooms not reached: {string.Join(", ", rooms)}; "
-                    + $"places not reached: {string.Join(", ", reachedAuthored.Except(reached.Places))}");
+                GD.Print($"[map judge] map {at} fails: finishes {reached.Finishes}; escape {(escapeTime is null ? "none" : "timed")}");
             }
 
             File.WriteAllText(arguments[1], "[" + string.Join(",", passed) + "]\n");

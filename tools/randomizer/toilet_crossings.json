@@ -1,0 +1,248 @@
+{
+ "source": "Map Rando map-gen room_definitions/zebes.json toilet_crossing_x, by room id",
+ "columns": {
+  "res://game/rooms/brinstar/below_spazer.tscn": [
+   1
+  ],
+  "res://game/rooms/brinstar/beta_power_bomb.tscn": [
+   0
+  ],
+  "res://game/rooms/brinstar/construction_zone.tscn": [
+   0
+  ],
+  "res://game/rooms/brinstar/early_supers.tscn": [
+   0,
+   1,
+   2
+  ],
+  "res://game/rooms/brinstar/etecoon_energy_tank.tscn": [
+   0
+  ],
+  "res://game/rooms/brinstar/kraid_eye_door.tscn": [
+   0
+  ],
+  "res://game/rooms/brinstar/pink_brinstar_hoppers.tscn": [
+   0,
+   1
+  ],
+  "res://game/rooms/brinstar/pink_brinstar_power_bombs.tscn": [
+   0
+  ],
+  "res://game/rooms/brinstar/warehouse_entrance.tscn": [
+   1
+  ],
+  "res://game/rooms/crateria/east_ocean.tscn": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "res://game/rooms/crateria/landing_site.tscn": [
+   3,
+   5
+  ],
+  "res://game/rooms/crateria/moat.tscn": [
+   0,
+   1
+  ],
+  "res://game/rooms/crateria/parlor.tscn": [
+   3
+  ],
+  "res://game/rooms/crateria/west_ocean.tscn": [
+   0,
+   1,
+   2,
+   5
+  ],
+  "res://game/rooms/maridia/aqueduct.tscn": [
+   2,
+   4,
+   5
+  ],
+  "res://game/rooms/maridia/colosseum.tscn": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "res://game/rooms/maridia/crab_hole.tscn": [
+   0
+  ],
+  "res://game/rooms/maridia/east_cactus_alley.tscn": [
+   0,
+   4
+  ],
+  "res://game/rooms/maridia/fish_tank.tscn": [
+   1
+  ],
+  "res://game/rooms/maridia/halfie_climb.tscn": [
+   0
+  ],
+  "res://game/rooms/maridia/kassiuz.tscn": [
+   0
+  ],
+  "res://game/rooms/maridia/mama_turtle.tscn": [
+   1,
+   2
+  ],
+  "res://game/rooms/maridia/mt_everest.tscn": [
+   3,
+   5
+  ],
+  "res://game/rooms/maridia/northwest_maridia_bug.tscn": [
+   0
+  ],
+  "res://game/rooms/maridia/pants.tscn": [
+   0,
+   1
+  ],
+  "res://game/rooms/maridia/plasma.tscn": [
+   0,
+   1
+  ],
+  "res://game/rooms/maridia/plasma_spark.tscn": [
+   1,
+   2
+  ],
+  "res://game/rooms/maridia/pseudo_plasma_spark.tscn": [
+   1,
+   2
+  ],
+  "res://game/rooms/maridia/the_precious.tscn": [
+   0
+  ],
+  "res://game/rooms/maridia/watering_hole.tscn": [
+   0
+  ],
+  "res://game/rooms/maridia/west_cactus_alley.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/amphitheatre.tscn": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "res://game/rooms/norfair/bat_cave.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/bubble_mountain.tscn": [
+   1
+  ],
+  "res://game/rooms/norfair/cathedral.tscn": [
+   0,
+   1,
+   2
+  ],
+  "res://game/rooms/norfair/cathedral_entrance.tscn": [
+   1,
+   2
+  ],
+  "res://game/rooms/norfair/crocomire_escape.tscn": [
+   1
+  ],
+  "res://game/rooms/norfair/crumble_shaft.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/double_chamber.tscn": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "res://game/rooms/norfair/fast_pillars_setup.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/grapple_beam.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/grapple_tutorial2.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/ice_beam_snake.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/kronic_boost.tscn": [
+   1
+  ],
+  "res://game/rooms/norfair/lava_dive.tscn": [
+   1
+  ],
+  "res://game/rooms/norfair/lower_norfair_spring_ball_maze.tscn": [
+   1
+  ],
+  "res://game/rooms/norfair/mickey_mouse.tscn": [
+   3
+  ],
+  "res://game/rooms/norfair/post_crocomire_farming.tscn": [
+   1
+  ],
+  "res://game/rooms/norfair/post_crocomire_jump.tscn": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "res://game/rooms/norfair/red_kihunter_shaft.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/screw_attack.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/single_chamber.tscn": [
+   0
+  ],
+  "res://game/rooms/norfair/three_musketeers.tscn": [
+   1
+  ],
+  "res://game/rooms/norfair/volcano.tscn": [
+   2
+  ],
+  "res://game/rooms/norfair/wasteland.tscn": [
+   1
+  ],
+  "res://game/rooms/norfair/worst_room_in_the_game.tscn": [
+   0
+  ],
+  "res://game/rooms/tourian/metroids2.tscn": [
+   0
+  ],
+  "res://game/rooms/tourian/rinka_shaft.tscn": [
+   0
+  ],
+  "res://game/rooms/tourian/seaweed.tscn": [
+   0
+  ],
+  "res://game/rooms/tourian/tourian_escape3.tscn": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "res://game/rooms/tourian/tourian_escape4.tscn": [
+   0,
+   1,
+   2
+  ],
+  "res://game/rooms/wrecked_ship/bowling_alley.tscn": [
+   2,
+   3,
+   4
+  ],
+  "res://game/rooms/wrecked_ship/electric_death.tscn": [
+   0
+  ],
+  "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn": [
+   1,
+   2
+  ]
+ }
+}

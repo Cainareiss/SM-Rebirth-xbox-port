@@ -21,6 +21,9 @@ public sealed partial class RandomizerSettings
     /// <summary>The maps MAP draws from, beside the settings (<see cref="MapPool"/>).</summary>
     public const string MapsFile = "randomizer/maps.json";
 
+    /// <summary>The escape's timings of a world of MAP, beside the settings (<see cref="EscapeTimes"/>).</summary>
+    public const string EscapeFile = "randomizer/escape.json";
+
     /// <summary>Whether the page of features begins with items randomized.</summary>
     public bool Items { get; set; } = true;
 
@@ -44,6 +47,12 @@ public sealed partial class RandomizerSettings
 
     /// <summary>How many times over a strat's damage the logic asks the player to carry in energy.</summary>
     public double EnergyShare { get; set; } = 1;
+
+    /// <summary>
+    /// How many times over Map Rando's timings a world of MAP gives the player to escape in, but for the share of each
+    /// timing it does not scale: Map Rando's skill preset's, as the techniques are (<see cref="EscapeTimes"/>).
+    /// </summary>
+    public double EscapeTimerMultiplier { get; set; }
 
     /// <summary>The capacity of each amount the player begins with, by the amount's name.</summary>
     public Dictionary<string, int> Starting { get; set; } = [];
@@ -77,8 +86,8 @@ public sealed partial class RandomizerSettings
         ArgumentNullException.ThrowIfNull(content);
         var settings = new RandomizerSettings();
         content.ReadData(File, settings.Deserialize);
-        if (settings.Attempts < 1 || settings.Seconds <= 0 || settings.EnergyShare <= 0)
-            throw new ContentException(File, "gives no attempts, no seconds or no share of energy for the randomizer to work with.", null);
+        if (settings.Attempts < 1 || settings.Seconds <= 0 || settings.EnergyShare <= 0 || settings.EscapeTimerMultiplier <= 0)
+            throw new ContentException(File, "gives no attempts, no seconds, no share of energy or no escape's multiplier for the randomizer to work with.", null);
         return settings;
     }
 }

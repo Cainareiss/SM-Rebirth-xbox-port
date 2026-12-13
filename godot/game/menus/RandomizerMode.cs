@@ -98,6 +98,9 @@ public partial class RandomizerMode : GameMode
             Generation made = making.GetAwaiter().GetResult();
             if (made.Layout is { } layout)
             {
+                // A world of MAP keeps the time of its own escape in the game's layer, which goes with the game.
+                if (made.EscapeTime is { } escapeTime)
+                    Escape.WorldsZebesTime.Set(_newGameLayer, escapeTime);
                 FadeOutTo(() => new Intro(_newGameLayer, layout));
                 return this;
             }
@@ -165,10 +168,11 @@ public partial class RandomizerMode : GameMode
         Logic logic = Logic.In(Session.Content);
         Engine.World.WorldIndex index = Session.WorldIndex;
         IReadOnlyList<PoolMap> maps = chosen.Map ? MapPool.In(Session.Content).Maps : [];
+        EscapeTimes escape = EscapeTimes.In(Session.Content);
         Dictionary<string, ItemType> types = index.ItemTypes.Values.Distinct(StringComparer.Ordinal)
             .ToDictionary(file => file, file => ItemType.Read(Session.Content, file), StringComparer.Ordinal);
         int seed = System.Random.Shared.Next();
-        _making = Task.Run(() => WorldRandomizer.Generate(chosen, settings, logic, index, maps, file => types[file], seed));
+        _making = Task.Run(() => WorldRandomizer.Generate(chosen, settings, logic, index, maps, escape, file => types[file], seed));
         Say("randomizer_making");
     }
 
