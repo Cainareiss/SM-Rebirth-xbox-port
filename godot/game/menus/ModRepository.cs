@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Engine.Content;
 using Godot;
@@ -207,7 +206,11 @@ public static class ModRepository
         if (bytes.AsSpan().StartsWith(LfsPointer))
             throw new InvalidDataException($"{path} is kept by Git LFS, which a mod's files cannot be.");
         byte[] blob = [.. System.Text.Encoding.ASCII.GetBytes($"blob {bytes.Length}\0"), .. bytes];
-        string got = Convert.ToHexStringLower(SHA1.HashData(blob));
+        // Godot's SHA-1, not .NET's: on Android .NET's crypto loads OpenSSL, which the phone lacks, and aborts the game.
+        using var sha1 = new HashingContext();
+        sha1.Start(HashingContext.HashType.Sha1);
+        sha1.Update(blob);
+        string got = Convert.ToHexStringLower(sha1.Finish());
         if (!string.Equals(got, sha, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"{path} downloaded is not the file GitHub hashed: {got}, not {sha}.");
     }
