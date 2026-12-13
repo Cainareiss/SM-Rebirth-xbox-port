@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.IO.Enumeration;
 using Engine.Content;
 using Engine.Shared;
 
@@ -58,6 +60,59 @@ public sealed class InstalledAssets
         if (source.Length == 0)
             throw new ArgumentException("A file to make the assets from has something in it.", nameof(source));
         File.WriteAllBytes(SourceFile, source);
+    }
+
+    /// <summary>The file chooser's name for a zip, which may be chosen as well as the maker's own files.</summary>
+    public const string ZipFilter = "*.zip";
+
+    /// <summary>The most a file taken out of a zip may hold, so that a zip that unpacks to far more is refused, not unpacked.</summary>
+    private const long MostUnzipped = 64L << 20;
+
+    /// <summary>
+    /// The file to make the assets from in <paramref name="chosen"/>, the file the player chose: <paramref name="chosen"/>
+    /// itself, for the maker to make from or refuse, unless it is a zip. Of a zip it is the one file in it the maker's
+    /// <see cref="AssetsMaker.Filters"/> name, or the zip's only file when the filters name none.
+    /// </summary>
+    /// <exception cref="WrongSourceException">
+    /// <paramref name="chosen"/> is a zip that cannot be read, holds no file to make the assets from (an empty one is none)
+    /// or more than one, or holds one too large to be one; said in <paramref name="words"/>.
+    /// </exception>
+    public byte[] SourceIn(byte[] chosen, GameText words)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        ArgumentNullException.ThrowIfNull(words);
+        // A zip begins with its first file's header, or, holding none, with the end of its directory.
+        if (!chosen.AsSpan().StartsWith("PK\u0003\u0004"u8) && !chosen.AsSpan().StartsWith("PK\u0005\u0006"u8))
+            return chosen;
+        try
+        {
+            using var zip = new ZipArchive(new MemoryStream(chosen), ZipArchiveMode.Read);
+            ZipArchiveEntry[] files = [.. zip.Entries.Where(entry => !entry.FullName.EndsWith('/'))];
+            ZipArchiveEntry[] named = [.. files.Where(entry => Maker.Filters.Any(filter => FileSystemName.MatchesSimpleExpression(filter, entry.Name)))];
+            if (named.Length > 1)
+                throw new WrongSourceException(words.Get(SetupWords.ZipHoldsMany, ("files", string.Join(", ", named.Select(entry => entry.FullName)))));
+            ZipArchiveEntry file = named.Length == 1 ? named[0]
+                : files.Length == 1 ? files[0]
+                : throw new WrongSourceException(words.Get(SetupWords.ZipHoldsNone));
+            if (file.Length == 0)
+                throw new WrongSourceException(words.Get(SetupWords.ZipHoldsNone));
+            if (file.Length > MostUnzipped)
+                throw new WrongSourceException(words.Get(SetupWords.ZipTooLarge, ("file", file.FullName)));
+            byte[] unzipped = new byte[file.Length];
+            using Stream stream = file.Open();
+            stream.ReadExactly(unzipped);
+            if (stream.ReadByte() != -1)
+                throw new InvalidDataException($"{file.FullName} holds more than the {file.Length:N0} bytes the zip's directory gives it.");
+            return unzipped;
+        }
+        catch (InvalidDataException broken)
+        {
+            throw new WrongSourceException(words.Get(SetupWords.ZipUnreadable, ("error", broken.Message)));
+        }
+        catch (EndOfStreamException shorter)
+        {
+            throw new WrongSourceException(words.Get(SetupWords.ZipUnreadable, ("error", shorter.Message)));
+        }
     }
 
     /// <summary>

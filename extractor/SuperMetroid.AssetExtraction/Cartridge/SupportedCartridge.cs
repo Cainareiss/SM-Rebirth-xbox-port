@@ -32,7 +32,7 @@ public static partial class SupportedCartridge
         {
             RomByteCount => 0,
             RomByteCount + CopierHeaderByteCount => CopierHeaderByteCount,
-            _ => throw new UnsupportedCartridgeException(UnsupportedCartridgeException.Reason.Size, "Choose a 3 MiB Super Metroid ROM (.smc or .sfc), optionally with a 512-byte copier header. ZIP files are not supported."),
+            _ => throw new UnsupportedCartridgeException(UnsupportedCartridgeException.Reason.Size, "Choose a 3 MiB Super Metroid ROM (.smc or .sfc), optionally with a 512-byte copier header, or a ZIP holding one."),
         };
         ReadOnlySpan<byte> rom = buffer.AsSpan(offset, RomByteCount);
         if (!Convert.ToHexString(Sha256Hash.HashData(rom)).Equals(Sha256, StringComparison.OrdinalIgnoreCase))
