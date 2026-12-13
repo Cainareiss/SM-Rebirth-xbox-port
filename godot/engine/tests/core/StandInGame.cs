@@ -19,6 +19,8 @@ public sealed class StandInGame : IDisposable
     ];
 
     private readonly GameLoop _loop = new();
+    private readonly TwoRoomDefinition _definition;
+    private bool _started;
 
     /// <summary>A game whose first mode is made by <paramref name="firstMode"/>; play itself when none is given.</summary>
     public StandInGame(Func<GameMode>? firstMode = null)
@@ -26,13 +28,12 @@ public sealed class StandInGame : IDisposable
         StandInRoom.WriteAssets(Assets, OpenRoom);
         Assets.With("languages/english.json", """{ "hello": "HELLO", "ask": "REALLY?" }""");
         Saves = new SaveFile(Path.Combine(Assets.Folder, "saves"), 3);
-        var definition = new TwoRoomDefinition
+        _definition = new TwoRoomDefinition
         {
             First = firstMode ?? (() => new PlayingMode()),
             FirstRoom = "a",
             FirstEntryPoint = "Start",
         };
-        _loop.Start(definition, Input, Assets.Library, Engine.Content.InstalledMods.None, Saves, new Options());
     }
 
     /// <summary>The game's assets.</summary>
@@ -44,11 +45,26 @@ public sealed class StandInGame : IDisposable
     /// <summary>What is down on the controls.</summary>
     public SteeredInputSource Input { get; } = new();
 
-    /// <summary>The loop.</summary>
-    public GameLoop Loop => _loop;
+    /// <summary>
+    /// The loop, started the first time it is asked for, with the assets as the check has written them by then: a library
+    /// reads its folder as it is when made (<see cref="Engine.Content.AssetTree"/>).
+    /// </summary>
+    public GameLoop Loop
+    {
+        get
+        {
+            if (!_started)
+            {
+                _started = true;
+                _loop.Start(_definition, Input, Assets.Library, Engine.Content.InstalledMods.None, Saves, new Options());
+            }
+
+            return _loop;
+        }
+    }
 
     /// <summary>The session.</summary>
-    public GameSession Session => _loop.Session;
+    public GameSession Session => Loop.Session;
 
     /// <summary>The mode in control.</summary>
     public GameMode Mode => Session.Mode;
@@ -59,7 +75,7 @@ public sealed class StandInGame : IDisposable
         Input.Down.Clear();
         Input.Down.UnionWith(down);
         for (int update = 0; update < updates; update++)
-            _loop.Step();
+            Loop.Step();
         Input.Down.Clear();
     }
 

@@ -97,8 +97,8 @@ public sealed class ObjectsChecks
         Expect.True(first.Session.Progress.Has("red door opened"));
 
         using var second = new StandInWorld(OpenRoom).StartAt(40, 80);
-        second.Session.Progress.Record("red door opened");
         Arrange(second, out Barrier again);
+        second.Session.Progress.Record("red door opened");
         second.Setup();
         Collider againPart = EntityNode.ColliderOf(again, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
         Expect.False(again.IsOpen);
@@ -109,11 +109,11 @@ public sealed class ObjectsChecks
     public void ABarrierRememberedAsPlainIsHeldShutByNoCondition()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
-        world.Session.Progress.Record("grey door opened");
         Barrier door = PlaceBarrier(world, "Door", 96, 40, new BarrierValues());
         door.HeldShutBy = new Condition { Kind = ConditionKind.FactRecorded, About = "boss beaten" };
         door.RememberedAs = "grey door opened";
         door.Remembered = Barrier.RememberedAsWhat.Plain;
+        world.Session.Progress.Record("grey door opened");
         world.Setup();
         Collider part = EntityNode.ColliderOf(door, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
         Expect.False(door.IsOpen);
