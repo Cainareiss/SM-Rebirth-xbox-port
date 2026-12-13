@@ -86,12 +86,4 @@ public abstract class UnattendedPlay : IRecordedPlay
         Directory.Delete(_saves, recursive: true);
         GC.SuppressFinalize(this);
     }
-
-    /// <summary>Input from no one: nothing is ever pressed.</summary>
-    protected sealed class NothingPressed : IInputSource
-    {
-        public IReadOnlySet<GameAction> TakeActionsDown() => new HashSet<GameAction>();
-
-        public IReadOnlyList<string> TakeButtonsPressed() => [];
-    }
 }

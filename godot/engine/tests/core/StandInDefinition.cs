@@ -43,6 +43,12 @@ public partial class StandInDefinition : GameDefinition
     /// <inheritdoc/>
     public override Renderer? ChosenRenderer(LayeredSettings settings) => null;
 
+    /// <summary>The stand-in game's diagnostic run plays the stand-in game itself.</summary>
+    public override GameDefinition CreateDiagnosticGame() => this;
+
+    /// <summary>The stand-in game's diagnostic run is over at once.</summary>
+    public override bool HasDiagnosed(GameSession session) => true;
+
     /// <summary>The stand-in game announces every item as its type has it.</summary>
     public override ItemAnnouncement AnnouncesItem(GameSession session, ItemType type) => ItemAnnouncement.Of(type);
 

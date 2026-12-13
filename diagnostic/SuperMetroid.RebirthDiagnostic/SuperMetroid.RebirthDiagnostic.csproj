@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>SuperMetroidRebirthDiagnostic</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- LibraryImport's generated code, for the no-dialog error mode. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>../../godot/game/icon/icon.ico</ApplicationIcon>
+    <!-- Published compiled ahead of time (NativeAOT), as every program the Windows build carries is (#4865): one native
+         executable, no .NET runtime. -->
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+</Project>

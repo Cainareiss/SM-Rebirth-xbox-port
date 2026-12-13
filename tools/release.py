@@ -81,7 +81,8 @@ ANDROID_SYMBOLS = "SuperMetroid-Rebirth-android-arm64-symbols.dbg.gz"
 ANDROID_PUBLISHED = "assets/.godot/mono/publish/"
 # recomplauncher.json tells RecompLauncher how to start Rebirth and where its saves are (#4669); the launcher reads it
 # only from the top of the release's zip, never from the repository.
-REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "REBIRTH-SETUP.md", "CREDITS.md",
+REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "SuperMetroidRebirthDiagnostic.exe",
+                         "REBIRTH-SETUP.md", "CREDITS.md",
                          "recomplauncher.json")
 REBIRTH_LINUX_FILES = (*REBIRTH_LINUX_PROGRAMS, "REBIRTH-SETUP.md", "CREDITS.md")
 # What each of Rebirth's computer builds must carry.

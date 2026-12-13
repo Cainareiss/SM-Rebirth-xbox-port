@@ -145,6 +145,10 @@ jobs:
           dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r win-x64 -p:Version=$env:RELEASE_VERSION -o out/rebirth-assets-tool
           if ($LASTEXITCODE) { throw "the asset maker's publish failed with $LASTEXITCODE" }
           Copy-Item out/rebirth-assets-tool/SuperMetroidRebirthAssets.exe out/rebirth-windows/
+          # The frame-time diagnostic goes beside the game too: it starts the player's own copy with --diagnose (#4907).
+          dotnet publish diagnostic/SuperMetroid.RebirthDiagnostic -c Release -r win-x64 -p:Version=$env:RELEASE_VERSION -o out/rebirth-diagnostic
+          if ($LASTEXITCODE) { throw "the diagnostic's publish failed with $LASTEXITCODE" }
+          Copy-Item out/rebirth-diagnostic/SuperMetroidRebirthDiagnostic.exe out/rebirth-windows/
           Copy-Item godot/REBIRTH-SETUP.md out/rebirth-windows/
           # The fonts' credits go beside the game, as their license asks.
           Copy-Item godot/CREDITS.md out/rebirth-windows/

@@ -23,6 +23,9 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthAssets.exe"):
                 release.package("rebirth-windows", source, Path(root) / "out")
             (source / "SuperMetroidRebirthAssets.exe").write_bytes(b"synthetic tool")
+            with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthDiagnostic.exe"):
+                release.package("rebirth-windows", source, Path(root) / "out")
+            (source / "SuperMetroidRebirthDiagnostic.exe").write_bytes(b"synthetic diagnostic")
             (source / "REBIRTH-SETUP.md").write_text("setup")
             (source / "CREDITS.md").write_text("credits")
             with self.assertRaisesRegex(ValueError, "missing recomplauncher.json"):

@@ -134,6 +134,16 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>The game is drawn with the player's RENDERER, or the computer's own for AUTO.</summary>
     public override Renderer? ChosenRenderer(LayeredSettings settings) => Settings.PlayerSettings.ChosenRenderer(settings);
 
+    /// <summary>A diagnostic run plays the title's opening and every set of its demos, straight through (<see cref="DiagnosticGame"/>).</summary>
+    public override GameDefinition CreateDiagnosticGame() => Hosting<DiagnosticGame>(this);
+
+    /// <summary>A diagnostic run is over once the last of the title's demos has played out.</summary>
+    public override bool HasDiagnosed(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Service<Menus.DemoSchedule>().HasShownAll;
+    }
+
     /// <summary>The picture is shown through the RetroArch preset the player's settings name, if any (#4288).</summary>
     public override PictureFilter? FiltersPicture(GameSession session) => session.Service<Settings.ShownSettings>().Filter(session);
 
