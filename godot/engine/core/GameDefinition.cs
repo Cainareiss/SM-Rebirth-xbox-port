@@ -217,6 +217,16 @@ public abstract partial class GameDefinition : Resource
     /// </summary>
     public abstract Renderer? ChosenRenderer(LayeredSettings settings);
 
+    /// <summary>
+    /// The game a diagnostic run plays (<see cref="FrameTimes"/>, the game started with <c>--diagnose</c>): this one,
+    /// from the player's files as ever, made to play unattended, nothing pressed, what the run times. Asked by the
+    /// game's own start alone, before it begins.
+    /// </summary>
+    public abstract GameDefinition CreateDiagnosticGame();
+
+    /// <summary>Whether a diagnostic run's <paramref name="session"/> has played all it plays: the run is written and the program ends.</summary>
+    public abstract bool HasDiagnosed(GameSession session);
+
     /// <summary>The filter the game's picture is shown through, or none to show it as it is: asked each update.</summary>
     public abstract PictureFilter? FiltersPicture(GameSession session);
 

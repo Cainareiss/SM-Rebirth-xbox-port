@@ -77,7 +77,7 @@ public sealed class GlitchPlay : IDisposable
         Engine.Content.InstalledMods mods = projectMods is { Count: > 0 } ids
             ? ProjectMods.InstallInto(Path.Combine(_saves, Engine.Content.InstalledMods.Folder), ids)
             : Engine.Content.InstalledMods.None;
-        _loop.Start(definition, new NoInput(), content, mods, new SaveFile(_saves, definition.SaveSlots), options);
+        _loop.Start(definition, new NothingPressed(), content, mods, new SaveFile(_saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(_loop);
         _loop.SetPhysicsProcess(false);
     }
@@ -195,13 +195,5 @@ public sealed class GlitchPlay : IDisposable
         Directory.Delete(_saves, recursive: true);
         _ownAssets?.Dispose();
         _definition.Dispose();
-    }
-
-    /// <summary>A check gives each update's input itself: the loop's own source gives nothing.</summary>
-    private sealed class NoInput : IInputSource
-    {
-        public IReadOnlySet<GameAction> TakeActionsDown() => new HashSet<GameAction>();
-
-        public IReadOnlyList<string> TakeButtonsPressed() => [];
     }
 }

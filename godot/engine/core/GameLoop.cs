@@ -31,6 +31,9 @@ public partial class GameLoop : Node
     /// <summary>The recording played in place of the player's devices, asked for by starting the game with --play; none otherwise.</summary>
     private InputPlayback? _playback;
 
+    /// <summary>The timing of the diagnostic run the player asked for by starting the game with --diagnose; none otherwise, or once it is written.</summary>
+    private FrameTimes? _frameTimes;
+
     /// <summary>
     /// Whether the loop sets its window as the game asks (<see cref="GameDefinition.DisplayWindow"/>): the game's own
     /// start on a computer alone; and the window it last set, none until it first does.
@@ -159,6 +162,12 @@ public partial class GameLoop : Node
             string[] arguments = [.. OS.GetCmdlineArgs(), .. OS.GetCmdlineUserArgs()];
             string recordings = PlayerFiles.PathOf("recordings");
 
+            // Started with --diagnose, the game plays its diagnostic run, from the player's files as ever, unattended,
+            // every frame timed (#4907).
+            bool diagnosing = FrameTimes.IsAsked(arguments);
+            if (diagnosing)
+                definition = definition.CreateDiagnosticGame();
+
             // Started with --play, a recording is played: from the player's files it started from, put in a folder of
             // their own, which the game then keeps its files in.
             if (InputPlayback.AskedFile(arguments) is { } played)
@@ -199,7 +208,7 @@ public partial class GameLoop : Node
 
             options.AddMissingControls(definition.StandardControls);
             options.ApplyBindings(actions);
-            IInputSource source = _playback is not null ? _playback : Devices(actions, options);
+            IInputSource source = _playback is not null ? _playback : diagnosing ? new NothingPressed() : Devices(actions, options);
             var saves = new SaveFile(PlayerFiles.PathOf(InputRecording.SavesFolder), definition.SaveSlots);
             // The player's mods are installed in the game's data, beside the saves (#4860); a recording played keeps to
             // its own folder, which holds none.
@@ -214,6 +223,11 @@ public partial class GameLoop : Node
             FitToWindow();
             _setsWindow = WindowIsSettable;
             SetWindow();
+            if (diagnosing)
+            {
+                _frameTimes = new FrameTimes(Session);
+                AddChild(_frameTimes);
+            }
         }
         catch (Exception exception)
         {
@@ -282,10 +296,21 @@ public partial class GameLoop : Node
             return;
         try
         {
+            ulong began = Time.GetTicksUsec();
             Step();
+            _frameTimes?.Updated(Time.GetTicksUsec() - began);
             SetWindow();
             if (_choosesRenderer)
                 SetRenderer(Session.Definition, Session.Settings);
+
+            // A diagnostic run that has played all it plays is written, and the program ends.
+            if (_frameTimes is { } times && Session.Definition.HasDiagnosed(Session))
+            {
+                _frameTimes = null;
+                times.Finish();
+                SetPhysicsProcess(false);
+                GetTree().Quit(0);
+            }
         }
         catch (Exception exception)
         {

@@ -30,6 +30,8 @@ core/**/obj/
 extractor/**/altbin/
 tools/**/bin/
 tools/**/obj/
+diagnostic/**/bin/
+diagnostic/**/obj/
 *.csproj.user
 # Godot's Android build template, installed by each Android export (--install-android-build-template).
 /godot/android/
@@ -77,4 +79,6 @@ test-temp/
 godot/assets/
 # The pictures' tags the extractor writes beside the assets folder (#4755)
 godot/pictures.tags.json
+# What a diagnostic run started from the editor writes beside the assets folder (#4907)
+godot/diagnostics/
 godot/.godot/
