@@ -16,8 +16,10 @@ namespace Engine.Ui;
 /// </summary>
 /// <remarks>
 /// Where two sources change the same colour, the one that asked last is shown, as the last to write a colour of a
-/// palette is. A thing shows at most
-/// <see cref="MostSwaps"/> changed colours at once.
+/// palette is. A thing shows at most <see cref="MostSwaps"/> changed colours at once. A change that shows on no pixel is
+/// not one of them (<see cref="Live"/>): one of a colour changed already by a change asked later, or of a colour to
+/// itself with nothing else asked to change it, so that sources laid one over another count the colours they change
+/// between them and not every change each asks for.
 /// </remarks>
 public sealed class Recolouring
 {
@@ -289,23 +291,21 @@ public sealed class Recolouring
         if (!_ownTaken)
             (_own, _ownTaken) = (_item.Material, true);
 
+        List<(string Source, ColourSwap Swap)> live = Live(_asked);
+        if (live.Count > MostSwaps)
+            throw new InvalidOperationException($"\"{_item.Name}\" is asked to show more than {MostSwaps} colours changed at once; the last asked for is one of \"{live[MostSwaps].Source}\".");
         var from = new Vector3[MostSwaps];
         var to = new Vector3[MostSwaps];
         var opacity = new float[MostSwaps];
         var region = new int[MostSwaps];
-        int count = 0;
-        foreach ((string source, IReadOnlyList<ColourSwap> swaps) in _asked)
+        int count = live.Count;
+        for (int index = 0; index < count; index++)
         {
-            foreach (ColourSwap swap in swaps)
-            {
-                if (count == MostSwaps)
-                    throw new InvalidOperationException($"\"{_item.Name}\" is asked to show more than {MostSwaps} colours changed at once; the last asked for is one of \"{source}\".");
-                from[count] = new Vector3(swap.From.R, swap.From.G, swap.From.B);
-                to[count] = new Vector3(swap.To.R, swap.To.G, swap.To.B);
-                opacity[count] = swap.To.A;
-                region[count] = swap.Region;
-                count++;
-            }
+            ColourSwap swap = live[index].Swap;
+            from[index] = new Vector3(swap.From.R, swap.From.G, swap.From.B);
+            to[index] = new Vector3(swap.To.R, swap.To.G, swap.To.B);
+            opacity[index] = swap.To.A;
+            region[index] = swap.Region;
         }
 
         // A thing whose rows are waved is drawn with the shader that waves them, and any other with the one without.
@@ -326,4 +326,47 @@ public sealed class Recolouring
         if (!ReferenceEquals(_item.Material, _material))
             _item.Material = _material;
     }
+
+    /// <summary>
+    /// The changes of <paramref name="asked"/>, each with the source that asked for it, that show on some pixel: those
+    /// the shader is handed, in the order it looks through them. The shader shows the first change it finds of a pixel's
+    /// colour, so a change is left out where one before it changes the same colour wherever this one holds; and a
+    /// change of a colour to itself, wholly opaque, is left out where no change after it holds for any pixel it holds
+    /// for, as it then keeps nothing from being changed. What is drawn is the same as with every change handed over.
+    /// </summary>
+    public static List<(string Source, ColourSwap Swap)> Live(IEnumerable<(string Source, IReadOnlyList<ColourSwap> Swaps)> asked)
+    {
+        ArgumentNullException.ThrowIfNull(asked);
+        var live = new List<(string Source, ColourSwap Swap)>();
+        foreach ((string source, IReadOnlyList<ColourSwap> swaps) in asked)
+        {
+            foreach (ColourSwap swap in swaps)
+            {
+                if (!live.Exists(before => SameColour(before.Swap, swap) && (before.Swap.Region == ColourSwap.Everywhere || before.Swap.Region == swap.Region)))
+                    live.Add((source, swap));
+            }
+        }
+
+        // From the last back, so that a change to itself left out is not counted as holding over one before it.
+        for (int index = live.Count - 1; index >= 0; index--)
+        {
+            ColourSwap swap = live[index].Swap;
+            bool keepsSomething = false;
+            for (int after = index + 1; after < live.Count && !keepsSomething; after++)
+            {
+                ColourSwap later = live[after].Swap;
+                keepsSomething = SameColour(later, swap)
+                    && (swap.Region == ColourSwap.Everywhere || later.Region == ColourSwap.Everywhere || later.Region == swap.Region);
+            }
+
+            if (!keepsSomething && swap.To.A >= 1f && swap.To.R8 == swap.From.R8 && swap.To.G8 == swap.From.G8 && swap.To.B8 == swap.From.B8)
+                live.RemoveAt(index);
+        }
+
+        return live;
+    }
+
+    /// <summary>Whether two changes are of the same colour of a picture.</summary>
+    private static bool SameColour(ColourSwap one, ColourSwap other) =>
+        one.From.R8 == other.From.R8 && one.From.G8 == other.From.G8 && one.From.B8 == other.From.B8;
 }
