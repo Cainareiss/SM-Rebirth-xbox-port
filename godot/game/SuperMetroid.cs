@@ -94,6 +94,9 @@ public partial class SuperMetroid : GameDefinition
         return (Data.Music.HeardAsSounds.Contains(session.Sounds.Music) ? sounds : Settings.PlayerSettings.MusicVolume.Share(session.Settings), sounds);
     }
 
+    /// <summary>The rumbles asked for are felt as the player's HAPTICS has it (<see cref="Settings.PlayerSettings.Haptics"/>).</summary>
+    public override bool FeelsRumbles(GameSession session) => Settings.PlayerSettings.Haptics.In(session.Settings);
+
     /// <summary>Sounds are heard from where their makers stand as the player's STEREO has it (<see cref="Settings.PlayerSettings.Stereo"/>).</summary>
     public override bool PlacesSounds(GameSession session) => Settings.PlayerSettings.Stereo.In(session.Settings);
 

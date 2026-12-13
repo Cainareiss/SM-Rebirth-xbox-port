@@ -82,7 +82,8 @@ public partial class GameLoop : Node
 
     /// <summary>
     /// Plays one update: takes the update's input and steps the session, then has the player feel on the source of
-    /// their actions the rumble the update started, if it started one.
+    /// their actions the rumble the update started, if it started one and the game has rumbles felt
+    /// (<see cref="GameDefinition.FeelsRumbles"/>).
     /// </summary>
     public void Step()
     {
@@ -97,7 +98,7 @@ public partial class GameLoop : Node
         GameInput sampled = input.Sample();
         _recording?.Played(update, sampled);
         Session.Step(sampled);
-        if (Session.Sounds.TakeRumble() is { } rumble)
+        if (Session.Sounds.TakeRumble() is { } rumble && Session.Definition.FeelsRumbles(Session))
             source.Feel(rumble);
         _recording?.Arrived(Session.UpdateNumber, Session.LastArrival);
     }

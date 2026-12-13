@@ -367,7 +367,8 @@ it is remembered.
 - A buffer the game reuses is copied or handed over before it is queued for playback.
 - Gameplay asks `SoundRequests` for a rumble as it asks for a sound, felt in the player's hands as an explosion is heard
   (`Rumble`): felt only, never read by play. `SoundRequests` decides which is felt, and the game loop has the source of the
-  player's actions feel each that starts (`IInputSource.Feel`): the player's controller or handheld, and never a recording.
+  player's actions feel each that starts (`IInputSource.Feel`): the player's controller or handheld, and never a recording;
+  and none while the game has rumbles off (`GameDefinition.FeelsRumbles`; this game's HAPTICS, on by default).
 - Gameplay asks `SoundRequests` by name; the session's `ISoundFlow` decides whether each request is let in and on
   which update it starts; the `AudioDirector`, a child of the game loop that runs after it, takes what started
   each update and plays `<sound folder>/<name>.ogg`, an Ogg Vorbis file, and follows the music playing and the sound

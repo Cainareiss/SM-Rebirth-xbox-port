@@ -176,6 +176,12 @@ public abstract partial class GameDefinition : Resource
     public abstract (float Music, float Sounds) Volumes(GameSession session);
 
     /// <summary>
+    /// Whether the rumbles gameplay asks for are felt (<see cref="SoundRequests.RequestRumble"/>): asked each update, as one
+    /// starts. One that starts while they are not is not felt at all.
+    /// </summary>
+    public abstract bool FeelsRumbles(GameSession session);
+
+    /// <summary>
     /// Whether a sound made by something in the room is heard from its side of the display (<see cref="Audio.AudioDirector"/>),
     /// or every sound as it is: asked each update.
     /// </summary>
