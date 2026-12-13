@@ -72,9 +72,7 @@ LeadsToRoom = "res://game/rooms/ceres/ceres_elevator.tscn"
 LeadsToExit = "ToFallingTile"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
-ShowsTilesThrough = false
 
 [node name="ToMagnetStairs" type="Node2D" parent="."]
 script = ExtResource("5")
@@ -84,7 +82,6 @@ LeadsToRoom = "res://game/rooms/ceres/magnet_stairs.tscn"
 LeadsToExit = "ToFallingTile"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="CeresDoor" parent="." instance=ExtResource("6")]

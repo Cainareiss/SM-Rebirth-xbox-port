@@ -83,7 +83,7 @@ godot/
       movement/    the shared ways of moving (section 6)
       components/  Health, StateMachine, State, TimelinePlayer, ActorVisual
     world/         Room, Terrain, Liquid, RoomEffect, Backdrop, Camera, ShownView, ViewReach, CameraZone, Trigger, RoomExit,
-                   RoomObject, RoomSequence
+                   RoomObject, RoomSequence, WorldIndex, WorldLayout
       objects/<name>/    the general-purpose room object kinds
     ui/            ScreenLayer, ScreenCover, ScreenFade, PixelFont, PixelText, TypedText, MessageBox, MessageLettering, WrittenMessage, MapView, Cinematic
     tests/         checks of the engine, using only the engine's own stand-in content
@@ -102,6 +102,8 @@ godot/
     icon/          the game's icon, an original drawing (#4777): its SVG, the project's icon, and the pictures each
                    platform's export takes, every one drawn and rendered from the vector by `tools/icon/make_icon.py`
     data/          the names this game's code refers to: its items, story events, hit kinds, music and sounds
+    randomizer/    the randomizer a new file may be made by: its settings, its logic, its fill, its shuffle of doors
+                   between areas and its proof that a world can be finished
     compatibility/ this game's oddities that plug into the engine
     tests/         checks of this game's things
 ```
@@ -482,7 +484,7 @@ Each is a set of values, and so comes from a data file for this game (section 8,
 
 | Type | Owns | Manages | Does not |
 | --- | --- | --- | --- |
-| `GameSession` | `Progress`, `GameRandom`, `GameClock`, `SoundRequests`, the current `Room`, the player, `Camera`, `ShownView`, and any session-long service the `GameDefinition` adds | Building everything a play session needs from the `GameDefinition` and handing each object what it depends on. The view play goes by (`PlayView`: where enemies take their turns and how far shots go) is the camera's, or, where the definition lets play go by the display (`GameDefinition.PlaysByDisplay`, asked each time), the camera's widened to all the display shows. | Hold gameplay rules, or name anything of a particular game. |
+| `GameSession` | `Progress`, `GameRandom`, `GameClock`, `SoundRequests`, the current `Room`, the player, `Camera`, `ShownView`, the world's index and the game's `WorldLayout`, and any session-long service the `GameDefinition` adds | Building everything a play session needs from the `GameDefinition` and handing each object what it depends on. The view play goes by (`PlayView`: where enemies take their turns and how far shots go) is the camera's, or, where the definition lets play go by the display (`GameDefinition.PlaysByDisplay`, asked each time), the camera's widened to all the display shows. | Hold gameplay rules, or name anything of a particular game. |
 | `LayeredSettings` | Layers of named settings, each a dictionary of names to written values, read topmost first | Reading a game's own settings through their layers, as a configuration stacks its sources: the session's (`GameSession.Settings`) is the home layer (`Options.Settings`), set from the home screen and the start of every new game, under the game's own layer (`GameSession.GameLayer`), set in play, kept with its save (`SaveData.Settings`) as the options menu over play is left (`SaveFile.KeepSettings`), so that going back to the save, as a death does, keeps them, and emptied as a game begins again. A setting none of its layers holds takes the default its reader gives; a value that cannot be read throws. The game names its settings and their defaults (`PlayerSettings`). | Know any setting's name or meaning. |
 | `Renderer` | A rendering method and the graphics driver it runs on, as Godot names them | The renderers a computer's game offers (`Offered`: on Windows OpenGL, Direct3D 11 through ANGLE, Vulkan and Direct3D 12, all on Godot's Compatibility or Forward+ renderer; on Linux OpenGL and Vulkan), the one drawn with now, Godot's own fallbacks taken (`Running`), the computer's own when none is chosen (`ForMachine`: Vulkan on Windows with an AMD graphics card, whose OpenGL driver stalls as it compiles; otherwise Godot's choice), the one the game's own start had Godot start with as the run began (`StartedWith`), whether one chosen awaits the next start (`AwaitsStart`), starting the program again with the arguments it was started with, Godot's own options among them, read from the system's command line, which Godot's list of them leaves out (`StartAgain`), and having Godot start with one (`StartWith`): Godot picks its renderer as it starts, before any of the game runs, so the renderer is written in a file of Godot's settings in Godot's user folder, `renderer.cfg`, which the exported game's project settings lay over theirs (`application/config/project_settings_override.template`); none removes it. A renderer chosen is the one Godot starts with: Godot's own swap of OpenGL for ANGLE on the cards it lists is turned off. | Know which renderer a game chooses, or why. |
 | `GameLoop` | The fixed order of phases, and which of them run this update | Advancing the game one update at a time. Groups of things (enemies, projectiles, room objects, the player) can be stopped while the rest run; the game says what stops what. | Know what any participant does inside its call. |
@@ -504,7 +506,36 @@ Each is a set of values, and so comes from a data file for this game (section 8,
 `SaveData` is the saved form itself: what a slot's file holds, captured from a session and put back into one. It
 can give what it remembers as `Progress` of its own, for showing a saved game without loading it. A game saved to
 resume at an entry point records the fact that it has been saved there (`SaveData.SavedAtFact`), which is in the
-save.
+save. A game whose world is not the authored one keeps its whole layout (`SaveData.Layout`, a `SavedLayout`), and
+putting the save back gives the session that layout, or the authored world for a save that keeps none.
+
+**The world's layout.** How the world of one game is put together is one value, `WorldLayout` (`engine/world/`):
+where each exit leads (`LeadsTo`, an `ExitRef` by the room's scene and the exit's name, none for nowhere) and
+what item type lies at each place an item lies, by the name it is remembered by (`ItemAt`). It is a fixed fact of
+a game, a shared definition that never changes while it is played. The rooms' scenes are its template: the world's
+`WorldIndex`, read from every room of the game once (`GameDefinition.Rooms`) for a content library, holds every
+exit as authored (`AuthoredExit`, which a game's own exit extends with what a passage needs of it before its room
+is made: this game's `AuthoredDoor`) and every item's authored type; it gives the authored world (`Authored`) and
+makes any other (`Laid`), refusing one that leaves out or adds an exit or a place. The session holds the game's
+(`GameSession.Layout`, `UseLayout`): the authored world until a game says otherwise, a loaded game its file's, a
+new game the one it is begun with, a demo the authored world; beginning again keeps it, as a death does. Play asks
+the layout and never the scenes: a door's passage where it leads, an item what it is. An exit with no region that
+leads nowhere is a way in alone and is never entered.
+
+**The randomizer** (this game's, `game/randomizer/`) makes a new file's layout, once, as the file is begun: it is no
+part of play, and play never knows a world was made by it. It is switched on by a mod, as a feature flag: the data file
+`randomizer/randomizer.json` (`RandomizerSettings`), which the game's own assets hold none of and the Randomizer mod
+(`Mods/randomizer/`) lays over them, with the logic beside it (`randomizer/logic.json`, `Logic`): every room as nodes
+and the ways between them, each with what it requires (`Requirement`: an item of equipment, a technique the settings
+count on, a flag of the world, an obstacle of the room, a capacity, energy, a runway), made from sm-json-data by
+`tools/randomizer/convert_logic.py`. While the flag is there, a page after the difficulty (`RandomizerMode`) holds a
+toggle for each feature, ITEMS and AREAS; START with all off begins the authored world, and with any on has
+`WorldRandomizer` make one on a worker while the page waits: the doors between areas shuffled (`AreaShuffle`, each
+door joined anew to another of its kind facing the other way, the areas the settings keep left as they are), the items
+placed by a forward fill (`ItemFiller`), and the world proven finishable from where play begins (`Solver`, by
+`Traversal`, which judges what a player holding what they hold reaches). It tries again within the settings' attempts
+and processor time, and says so on the page when it can make no world. The world made is given to the opening
+(`Intro`) and kept in the file as its layout. Its own random numbers are its own; it touches nothing of play.
 `RoomVersion` is one set of a room's settings (its layout file, which of the layout's patches are in place, its music) with the `Condition` it applies under. A version may show none of its blocks to an ability that reveals by sight (`HidesBlocksFromSight`, asked through `Room.ShowsBlocksToSight`), as this game's scope shows none in the statues' room, the glass tunnel, and a room one of five bosses is in. A version may say the room is a boss's (`HasBoss`, asked through `Room.HasBoss`): one of the things it places is a boss, beaten or not, which this game's generator writes from the cartridge's own list and its Samus asks before her footsteps are heard. Its music is a piece by name, silence, or keeping whatever plays; for a game whose music comes in sets it also names the set its music is of (`MusicSet`, empty for none) and says whether it asks for the theme of whatever set is loaded (`MusicIsTheme`), which the engine's own flow of sound does not read. A version may be chosen by the way the room is entered (`ConditionKind.EnteredAt`) to give a part of a room its own layout: Green Brinstar's main shaft, whose door at its foot leads into its own way down to the Etecoons, is played in a layout without the way down, and entered by the way down's ways in, in one without the shaft, each with the other filled with the level's solid black, and what stands in each is there only in its own (the generator's `LAYOUT_PARTS`, #4512). On the cartridge a door sits at the edge of the view and nothing past it is ever shown; a wider display shows only black or rock there, mended one reported door at a time (the owner's, 2026-12-04).
 
 **The engine's modes.** The engine provides the modes any game has. This game adds title, attract demo, file
@@ -821,10 +852,12 @@ Every kind here is the engine's except `Gunship`.
 
 **Barriers and exits.** A door is two separate things, and neither knows about the other.
 
-- This game's exits are `Door`s (`game/rooms/doors/`): a `RoomExit` that also says the way Samus travels through it, the screen of the next room the view comes to rest on, and how far she is moved on each update of its scroll. Every door of this game is passed by the door's own passage. An elevator's door is passed as any other: entered while an elevator's door is armed, the passage first lets a ride down go on for its wait, and as it sets the next room up it turns a ride that was leaving into one arriving.
+- This game's exits are `Door`s (`game/rooms/doors/`): a `RoomExit` that also says, each of its own side alone, the way Samus travels leaving by it, how far she is moved on each update of the scroll as she arrives through it, whether its room's tiles show through the scroll, and whether leaving by it into another area exchanges the explored maps the cartridge keeps. A passage reads the door left as it stands and the door arrived at as the world's index gives it (`AuthoredDoor`), so any door may lead to any other the world's layout joins it to: the screen the view comes to rest on is the one Samus arrives in, and the scroll shows tiles only when both doors do. Every door of this game is passed by the door's own passage. An elevator's door is passed as any other: entered while an elevator's door is armed, the passage first lets a ride down go on for its wait, and as it sets the next room up it turns a ride that was leaving into one arriving.
 - A `RoomExit` is a region at the edge of a room. When the player enters it, play asks the game for the mode that
   takes them through (`GameDefinition.CreateRoomTransition`). Its settings are the room and exit it leads to and
-  where the player arrives. Every way out of a room is one, whether or not anything stands in front of it.
+  where the player arrives, as authored: play asks the session's layout where it leads (`WorldLayout.LeadsTo`), and
+  only the world's index reads what is authored. One with no region and leading nowhere is a way in alone, the
+  place a passage from another room arrives at, as the foot of this game's sand falls is. Every way out of a room is one, whether or not anything stands in front of it.
   The engine has no change of rooms of its own. The split this section is about is between what stands in the way
   (a `Barrier`) and the way out (a `RoomExit`); it does not need the engine to carry a passage, and how a game
   passes between its rooms is that game's own look and timing. The engine once had a plain fade

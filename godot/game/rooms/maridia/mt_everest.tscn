@@ -41,7 +41,6 @@ LeadsToRoom = "res://game/rooms/maridia/crab_shaft.tscn"
 LeadsToExit = "ToMtEverest"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="ToFishTankLeft" type="Node2D" parent="."]
@@ -52,8 +51,7 @@ LeadsToRoom = "res://game/rooms/maridia/fish_tank.tscn"
 LeadsToExit = "ToMtEverestLeft"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="ToFishTankRight" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -63,8 +61,7 @@ LeadsToRoom = "res://game/rooms/maridia/fish_tank.tscn"
 LeadsToExit = "ToMtEverestRight"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(3, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="ToFishTankRightAt86x32" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -74,8 +71,7 @@ LeadsToRoom = "res://game/rooms/maridia/fish_tank.tscn"
 LeadsToExit = "ToMtEverestRight"
 ArrivalOffset = Vector2i(32, 8)
 Travel = 2
-ToScreen = Vector2i(3, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="ToMainStreetLower" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -85,7 +81,6 @@ LeadsToRoom = "res://game/rooms/maridia/main_street.tscn"
 LeadsToExit = "ToMtEverestLower"
 ArrivalOffset = Vector2i(40, -8)
 Travel = 1
-ToScreen = Vector2i(2, 2)
 SamusStep = 0.78125
 
 [node name="ToMainStreetUpper" type="Node2D" parent="."]
@@ -96,7 +91,6 @@ LeadsToRoom = "res://game/rooms/maridia/main_street.tscn"
 LeadsToExit = "ToMtEverestUpper"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToRedFish" type="Node2D" parent="."]
@@ -107,8 +101,7 @@ LeadsToRoom = "res://game/rooms/maridia/red_fish.tscn"
 LeadsToExit = "ToMtEverest"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(2, 1)
-SamusStep = 1.75
+SamusStep = 1.5
 
 [node name="Powamp" parent="." instance=ExtResource("5")]
 position = Vector2(512, 384)

@@ -46,7 +46,6 @@ LeadsToRoom = "res://game/rooms/brinstar/big_pink.tscn"
 LeadsToExit = "ToSporeSpawnFarming"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(4, 5)
 SamusStep = 0.78125
 
 [node name="ToSporeSpawnSuper" type="Node2D" parent="."]
@@ -57,7 +56,6 @@ LeadsToRoom = "res://game/rooms/brinstar/spore_spawn_super.tscn"
 LeadsToExit = "ToSporeSpawnFarming"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 8)
 SamusStep = 0.78125
 
 [node name="Zeb" parent="." instance=ExtResource("6")]

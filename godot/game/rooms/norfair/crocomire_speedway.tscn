@@ -53,7 +53,6 @@ LeadsToRoom = "res://game/rooms/norfair/acid_snakes_tunnel.tscn"
 LeadsToExit = "ToCrocomireSpeedway"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToCrocomire" type="Node2D" parent="."]
@@ -64,9 +63,7 @@ LeadsToRoom = "res://game/rooms/norfair/crocomire.tscn"
 LeadsToExit = "ToCrocomireSpeedway"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(3, 0)
-SamusStep = 1.5
-ShowsTilesThrough = false
+SamusStep = 1.75
 
 [node name="ToCrocomireEscape" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -76,7 +73,6 @@ LeadsToRoom = "res://game/rooms/norfair/crocomire_escape.tscn"
 LeadsToExit = "ToCrocomireSpeedway"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 1)
 SamusStep = 0.78125
 
 [node name="ToCrocomireSave" type="Node2D" parent="."]
@@ -87,7 +83,6 @@ LeadsToRoom = "res://game/rooms/norfair/crocomire_save.tscn"
 LeadsToExit = "ToCrocomireSpeedway"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToCrumbleShaft" type="Node2D" parent="."]
@@ -98,7 +93,6 @@ LeadsToRoom = "res://game/rooms/norfair/crumble_shaft.tscn"
 LeadsToExit = "ToCrocomireSpeedway"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 3)
 SamusStep = 0.78125
 
 [node name="PirateRedWalking" parent="." instance=ExtResource("6")]

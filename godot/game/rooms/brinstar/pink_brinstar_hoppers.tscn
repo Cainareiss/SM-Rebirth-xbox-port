@@ -52,7 +52,6 @@ LeadsToRoom = "res://game/rooms/brinstar/big_pink.tscn"
 LeadsToExit = "ToPinkBrinstarHoppers"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 4)
 SamusStep = 0.78125
 
 [node name="ToHopperEnergyTank" type="Node2D" parent="."]
@@ -63,7 +62,6 @@ LeadsToRoom = "res://game/rooms/brinstar/hopper_energy_tank.tscn"
 LeadsToExit = "ToPinkBrinstarHoppers"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="SidehopperLarge" parent="." instance=ExtResource("6")]

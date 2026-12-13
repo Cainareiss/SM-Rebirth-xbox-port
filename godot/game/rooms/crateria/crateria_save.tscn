@@ -37,7 +37,6 @@ LeadsToRoom = "res://game/rooms/crateria/parlor.tscn"
 LeadsToExit = "ToCrateriaSave"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(1, 2)
 SamusStep = 0.78125
 
 [node name="SaveStation" parent="." instance=ExtResource("5")]

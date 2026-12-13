@@ -52,7 +52,6 @@ LeadsToRoom = "res://game/rooms/norfair/cathedral_entrance.tscn"
 LeadsToExit = "ToCathedral"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="ToRisingTide" type="Node2D" parent="."]
@@ -63,7 +62,6 @@ LeadsToRoom = "res://game/rooms/norfair/rising_tide.tscn"
 LeadsToExit = "ToCathedral"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Geruta" parent="." instance=ExtResource("6")]

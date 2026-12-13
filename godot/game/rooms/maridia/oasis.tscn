@@ -41,7 +41,6 @@ LeadsToRoom = "res://game/rooms/maridia/east_sand_hall.tscn"
 LeadsToExit = "ToOasis"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToToilet" type="Node2D" parent="."]
@@ -52,7 +51,6 @@ LeadsToRoom = "res://game/rooms/maridia/toilet.tscn"
 LeadsToExit = "ToOasis"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(0, 9)
 SamusStep = 1.5
 
 [node name="ToWestSandHall" type="Node2D" parent="."]
@@ -63,7 +61,6 @@ LeadsToRoom = "res://game/rooms/maridia/west_sand_hall.tscn"
 LeadsToExit = "ToOasis"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 0)
 SamusStep = 0.78125
 
 [node name="GreenCap" parent="." instance=ExtResource("5")]

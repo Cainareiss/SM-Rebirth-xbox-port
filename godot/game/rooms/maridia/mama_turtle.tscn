@@ -41,7 +41,6 @@ LeadsToRoom = "res://game/rooms/maridia/fish_tank.tscn"
 LeadsToExit = "ToMamaTurtle"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 2)
 SamusStep = 0.78125
 
 [node name="MamaTurtle" parent="." instance=ExtResource("5")]

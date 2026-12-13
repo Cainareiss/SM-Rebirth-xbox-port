@@ -62,7 +62,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn"
 LeadsToExit = "ToWreckedShipSave"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(4, 3)
 SamusStep = 0.78125
 
 [node name="Coven" parent="." instance=ExtResource("6")]

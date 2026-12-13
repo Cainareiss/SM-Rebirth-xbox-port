@@ -42,7 +42,6 @@ LeadsToRoom = "res://game/rooms/maridia/aqueduct.tscn"
 LeadsToExit = "ToAqueductSave"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 2)
 SamusStep = 0.78125
 
 [node name="SaveStation" parent="." instance=ExtResource("5")]

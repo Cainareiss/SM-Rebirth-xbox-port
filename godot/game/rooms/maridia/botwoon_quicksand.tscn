@@ -36,8 +36,6 @@ LeadsToRoom = "res://game/rooms/maridia/below_botwoon_energy_tank.tscn"
 LeadsToExit = "FromBotwoonQuicksandToBelowBotwoonEnergyTankLeft"
 ArrivalOffset = Vector2i(48, -24)
 Travel = 2
-ToScreen = Vector2i(2, 0)
-SamusStep = 1.5
 
 [node name="ToBelowBotwoonEnergyTankRight" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -47,8 +45,6 @@ LeadsToRoom = "res://game/rooms/maridia/below_botwoon_energy_tank.tscn"
 LeadsToExit = "FromBotwoonQuicksandToBelowBotwoonEnergyTankRight"
 ArrivalOffset = Vector2i(64, -24)
 Travel = 2
-ToScreen = Vector2i(3, 0)
-SamusStep = 1.5
 
 [node name="Bull" parent="." instance=ExtResource("5")]
 position = Vector2(72, 32)
@@ -125,8 +121,16 @@ position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/level_botwoon_quicksand.png"
 ScrollShare = Vector2(1, 1)
 
-[node name="FromBotwoonEnergyTankToBotwoonQuicksandLeft" type="Marker2D" parent="."]
+[node name="FromBotwoonEnergyTankToBotwoonQuicksandLeft" type="Node2D" parent="."]
+script = ExtResource("4")
 position = Vector2(128, 128)
+Size = Vector2i(0, 0)
+Travel = 3
+SamusStep = 1.5
 
-[node name="FromBotwoonEnergyTankToBotwoonQuicksandRight" type="Marker2D" parent="."]
+[node name="FromBotwoonEnergyTankToBotwoonQuicksandRight" type="Node2D" parent="."]
+script = ExtResource("4")
 position = Vector2(384, 128)
+Size = Vector2i(0, 0)
+Travel = 3
+SamusStep = 1.5

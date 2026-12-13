@@ -49,7 +49,6 @@ LeadsToRoom = "res://game/rooms/tourian/metroids1.tscn"
 LeadsToExit = "ToTourianFirst"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(5, 0)
 SamusStep = 0.78125
 
 [node name="ToStatues" type="Node2D" parent="."]
@@ -60,7 +59,6 @@ LeadsToRoom = "res://game/rooms/crateria/statues.tscn"
 LeadsToExit = "ToTourianFirst"
 ArrivalOffset = Vector2i(16, 40)
 Travel = 3
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.0
 
 [node name="ToUpperTourianSave" type="Node2D" parent="."]
@@ -71,7 +69,6 @@ LeadsToRoom = "res://game/rooms/tourian/upper_tourian_save.tscn"
 LeadsToExit = "ToTourianFirst"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Elevator" parent="." instance=ExtResource("6")]

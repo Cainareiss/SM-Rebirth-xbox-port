@@ -46,7 +46,6 @@ LeadsToRoom = "res://game/rooms/norfair/lava_dive.tscn"
 LeadsToExit = "ToLowerNorfairElevator"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToLowerNorfairElevatorSave" type="Node2D" parent="."]
@@ -57,7 +56,6 @@ LeadsToRoom = "res://game/rooms/norfair/lower_norfair_elevator_save.tscn"
 LeadsToExit = "ToLowerNorfairElevator"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToMainHall" type="Node2D" parent="."]
@@ -68,7 +66,6 @@ LeadsToRoom = "res://game/rooms/norfair/main_hall.tscn"
 LeadsToExit = "ToLowerNorfairElevator"
 ArrivalOffset = Vector2i(16, -24)
 Travel = 2
-ToScreen = Vector2i(4, 0)
 SamusStep = 0.0
 
 [node name="Elevator" parent="." instance=ExtResource("5")]

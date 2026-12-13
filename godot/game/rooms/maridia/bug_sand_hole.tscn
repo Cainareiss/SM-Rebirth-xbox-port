@@ -41,8 +41,6 @@ LeadsToRoom = "res://game/rooms/maridia/plasma_beach_quicksand.tscn"
 LeadsToExit = "FromBugSandHoleToPlasmaBeachQuicksand"
 ArrivalOffset = Vector2i(64, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.5
 
 [node name="ToPlasmaSpark" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -52,7 +50,6 @@ LeadsToRoom = "res://game/rooms/maridia/plasma_spark.tscn"
 LeadsToExit = "ToBugSandHole"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 3)
 SamusStep = 0.78125
 
 [node name="ToThreadTheNeedle" type="Node2D" parent="."]
@@ -63,7 +60,6 @@ LeadsToRoom = "res://game/rooms/maridia/thread_the_needle.tscn"
 LeadsToExit = "ToBugSandHole"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="YappingMaw" parent="." instance=ExtResource("5")]

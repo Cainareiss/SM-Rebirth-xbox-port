@@ -51,7 +51,6 @@ LeadsToRoom = "res://game/rooms/maridia/pseudo_plasma_spark.tscn"
 LeadsToExit = "ToNorthwestMaridiaBug"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToWateringHole" type="Node2D" parent="."]
@@ -62,8 +61,7 @@ LeadsToRoom = "res://game/rooms/maridia/watering_hole.tscn"
 LeadsToExit = "ToNorthwestMaridiaBug"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
-SamusStep = 0.78125
+SamusStep = 1.25
 
 [node name="Owtch" parent="." instance=ExtResource("6")]
 position = Vector2(64, 456)

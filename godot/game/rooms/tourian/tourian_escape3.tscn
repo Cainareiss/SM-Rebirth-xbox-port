@@ -50,7 +50,6 @@ LeadsToRoom = "res://game/rooms/tourian/tourian_escape2.tscn"
 LeadsToExit = "ToTourianEscape3"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToTourianEscape4" type="Node2D" parent="."]
@@ -61,7 +60,6 @@ LeadsToRoom = "res://game/rooms/tourian/tourian_escape4.tscn"
 LeadsToExit = "ToTourianEscape3"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 3)
 SamusStep = 0.78125
 
 [node name="PirateSilverWalking" parent="." instance=ExtResource("6")]

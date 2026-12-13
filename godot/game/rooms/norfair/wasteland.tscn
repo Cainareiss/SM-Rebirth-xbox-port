@@ -54,7 +54,6 @@ LeadsToRoom = "res://game/rooms/norfair/metal_pirates.tscn"
 LeadsToExit = "ToWasteland"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="ToRedKihunterShaft" type="Node2D" parent="."]
@@ -65,8 +64,7 @@ LeadsToRoom = "res://game/rooms/norfair/red_kihunter_shaft.tscn"
 LeadsToExit = "ToWasteland"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(2, 4)
-SamusStep = 2.0
+SamusStep = 1.5
 
 [node name="Hibashi" parent="." instance=ExtResource("6")]
 position = Vector2(1472, 224)

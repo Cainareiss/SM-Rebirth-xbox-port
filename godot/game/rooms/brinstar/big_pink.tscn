@@ -75,7 +75,6 @@ LeadsToRoom = "res://game/rooms/brinstar/big_pink_save_room.tscn"
 LeadsToExit = "ToBigPink"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToDachora" type="Node2D" parent="."]
@@ -86,7 +85,6 @@ LeadsToRoom = "res://game/rooms/brinstar/dachora.tscn"
 LeadsToExit = "ToBigPink"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(6, 0)
 SamusStep = 0.78125
 
 [node name="ToGreenHillZone" type="Node2D" parent="."]
@@ -97,7 +95,6 @@ LeadsToRoom = "res://game/rooms/brinstar/green_hill_zone.tscn"
 LeadsToExit = "ToBigPink"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToPinkBrinstarHoppers" type="Node2D" parent="."]
@@ -108,7 +105,6 @@ LeadsToRoom = "res://game/rooms/brinstar/pink_brinstar_hoppers.tscn"
 LeadsToExit = "ToBigPink"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToPinkBrinstarPowerBombsLower" type="Node2D" parent="."]
@@ -119,7 +115,6 @@ LeadsToRoom = "res://game/rooms/brinstar/pink_brinstar_power_bombs.tscn"
 LeadsToExit = "ToBigPinkLower"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 1)
 SamusStep = 0.78125
 
 [node name="ToPinkBrinstarPowerBombsUpper" type="Node2D" parent="."]
@@ -130,7 +125,6 @@ LeadsToRoom = "res://game/rooms/brinstar/pink_brinstar_power_bombs.tscn"
 LeadsToExit = "ToBigPinkUpper"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToSporeSpawnFarming" type="Node2D" parent="."]
@@ -141,7 +135,6 @@ LeadsToRoom = "res://game/rooms/brinstar/spore_spawn_farming.tscn"
 LeadsToExit = "ToBigPink"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToSporeSpawnKihunters" type="Node2D" parent="."]
@@ -152,7 +145,6 @@ LeadsToRoom = "res://game/rooms/brinstar/spore_spawn_kihunters.tscn"
 LeadsToExit = "ToBigPink"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWaterwayEnergyTank" type="Node2D" parent="."]
@@ -163,7 +155,6 @@ LeadsToRoom = "res://game/rooms/brinstar/waterway_energy_tank.tscn"
 LeadsToExit = "ToBigPink"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(6, 0)
 SamusStep = 0.78125
 
 [node name="Rio" parent="." instance=ExtResource("7")]

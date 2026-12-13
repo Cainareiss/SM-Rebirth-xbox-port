@@ -56,7 +56,6 @@ LeadsToRoom = "res://game/rooms/norfair/plowerhouse.tscn"
 LeadsToExit = "ToLowerNorfairFarming"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToRidley" type="Node2D" parent="."]
@@ -67,7 +66,6 @@ LeadsToRoom = "res://game/rooms/norfair/ridley.tscn"
 LeadsToExit = "ToLowerNorfairFarming"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Viola" parent="." instance=ExtResource("6")]

@@ -89,7 +89,6 @@ LeadsToRoom = "res://game/rooms/tourian/metroids1.tscn"
 LeadsToExit = "ToMetroids2"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToMetroids3" type="Node2D" parent="."]
@@ -100,7 +99,6 @@ LeadsToRoom = "res://game/rooms/tourian/metroids3.tscn"
 LeadsToExit = "ToMetroids2"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Metroid" parent="." instance=ExtResource("6")]

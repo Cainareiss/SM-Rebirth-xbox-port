@@ -82,7 +82,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/phantoon.tscn"
 LeadsToExit = "ToBasement"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWreckedShipMainShaft" type="Node2D" parent="."]
@@ -93,8 +92,7 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn"
 LeadsToExit = "ToBasement"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(4, 7)
-SamusStep = 1.75
+SamusStep = 1.5
 
 [node name="ToWreckedShipMap" type="Node2D" parent="."]
 script = ExtResource("5")
@@ -104,7 +102,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_map.tscn"
 LeadsToExit = "ToBasement"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Sbug" parent="." instance=ExtResource("6")]

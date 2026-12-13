@@ -44,8 +44,7 @@ LeadsToRoom = "res://game/rooms/maridia/crab_shaft.tscn"
 LeadsToExit = "ToPseudoPlasmaSpark"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="ToNorthwestMaridiaBug" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -55,7 +54,6 @@ LeadsToRoom = "res://game/rooms/maridia/northwest_maridia_bug.tscn"
 LeadsToExit = "ToPseudoPlasmaSpark"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(3, 1)
 SamusStep = 0.78125
 
 [node name="ToPlasmaSpark" type="Node2D" parent="."]
@@ -66,8 +64,6 @@ LeadsToRoom = "res://game/rooms/maridia/plasma_spark.tscn"
 LeadsToExit = "FromPseudoPlasmaSparkToPlasmaSpark"
 ArrivalOffset = Vector2i(-24, -8)
 Travel = 0
-ToScreen = Vector2i(0, 2)
-SamusStep = 0.78125
 
 [node name="Owtch" parent="." instance=ExtResource("5")]
 position = Vector2(384, 696)

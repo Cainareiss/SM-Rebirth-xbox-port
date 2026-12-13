@@ -40,7 +40,6 @@ LeadsToRoom = "res://game/rooms/crateria/climb.tscn"
 LeadsToExit = "ToCrateriaSuperLower"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 7)
 SamusStep = 0.78125
 
 [node name="ToClimbUpper" type="Node2D" parent="."]
@@ -51,7 +50,6 @@ LeadsToRoom = "res://game/rooms/crateria/climb.tscn"
 LeadsToExit = "ToCrateriaSuperUpper"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="Boyon" parent="." instance=ExtResource("5")]

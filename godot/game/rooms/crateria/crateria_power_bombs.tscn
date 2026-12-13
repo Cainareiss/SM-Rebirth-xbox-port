@@ -40,7 +40,6 @@ LeadsToRoom = "res://game/rooms/crateria/landing_site.tscn"
 LeadsToExit = "ToCrateriaPowerBombs"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(8, 1)
 SamusStep = 0.78125
 
 [node name="Alcoon" parent="." instance=ExtResource("5")]

@@ -47,7 +47,6 @@ LeadsToRoom = "res://game/rooms/maridia/aqueduct_save.tscn"
 LeadsToExit = "ToAqueduct"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToBelowBotwoonEnergyTank" type="Node2D" parent="."]
@@ -58,7 +57,6 @@ LeadsToRoom = "res://game/rooms/maridia/below_botwoon_energy_tank.tscn"
 LeadsToExit = "ToAqueduct"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToBotwoonHallway" type="Node2D" parent="."]
@@ -69,8 +67,7 @@ LeadsToRoom = "res://game/rooms/maridia/botwoon_hallway.tscn"
 LeadsToExit = "ToAqueduct"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.75
+SamusStep = 1.5
 
 [node name="ToCrabShaft" type="Node2D" parent="."]
 script = ExtResource("5")
@@ -80,7 +77,6 @@ LeadsToRoom = "res://game/rooms/maridia/crab_shaft.tscn"
 LeadsToExit = "ToAqueduct"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 3)
 SamusStep = 0.78125
 
 [node name="ToEastAqueductQuicksand" type="Node2D" parent="."]
@@ -91,8 +87,6 @@ LeadsToRoom = "res://game/rooms/maridia/east_aqueduct_quicksand.tscn"
 LeadsToExit = "FromAqueductToEastAqueductQuicksand"
 ArrivalOffset = Vector2i(96, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.5
 
 [node name="ToWestAqueductQuicksand" type="Node2D" parent="."]
 script = ExtResource("5")
@@ -102,8 +96,6 @@ LeadsToRoom = "res://game/rooms/maridia/west_aqueduct_quicksand.tscn"
 LeadsToExit = "FromAqueductToWestAqueductQuicksand"
 ArrivalOffset = Vector2i(96, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
-SamusStep = 1.5
 
 [node name="Yard" parent="." instance=ExtResource("6")]
 position = Vector2(1348, 472)

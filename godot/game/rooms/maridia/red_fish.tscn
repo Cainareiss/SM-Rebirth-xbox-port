@@ -49,7 +49,6 @@ LeadsToRoom = "res://game/rooms/brinstar/caterpillar.tscn"
 LeadsToExit = "ToRedFish"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 3)
 SamusStep = 0.78125
 
 [node name="ToMtEverest" type="Node2D" parent="."]
@@ -60,8 +59,7 @@ LeadsToRoom = "res://game/rooms/maridia/mt_everest.tscn"
 LeadsToExit = "ToRedFish"
 ArrivalOffset = Vector2i(32, -24)
 Travel = 2
-ToScreen = Vector2i(2, 0)
-SamusStep = 1.5
+SamusStep = 1.75
 
 [node name="Skultera" parent="." instance=ExtResource("6")]
 position = Vector2(704, 432)

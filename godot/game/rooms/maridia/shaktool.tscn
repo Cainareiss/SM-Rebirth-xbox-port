@@ -70,7 +70,6 @@ LeadsToRoom = "res://game/rooms/maridia/east_pants.tscn"
 LeadsToExit = "ToShaktool"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToSpringball" type="Node2D" parent="."]
@@ -81,7 +80,6 @@ LeadsToRoom = "res://game/rooms/maridia/springball.tscn"
 LeadsToExit = "ToShaktool"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Shaktool" parent="." instance=ExtResource("7")]

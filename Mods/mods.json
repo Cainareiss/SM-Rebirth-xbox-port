@@ -44,6 +44,30 @@
         "weapons",
         "redux"
       ]
+    },
+    "randomizer": {
+      "name": "Randomizer",
+      "description": "Randomizes a new file, as a page after the difficulty chooses: where its items lie, and how the doors between its areas join. Every world is proven finishable by logic made from sm-json-data (CC BY 4.0).",
+      "versions": {
+        "1.0.0": "1.6.0-test"
+      },
+      "options": [
+        {
+          "id": "hard",
+          "name": "Hard",
+          "description": "Counts on Map Rando's Hard techniques.",
+          "on": false
+        },
+        {
+          "id": "medium",
+          "name": "Medium",
+          "description": "Counts on Map Rando's Medium techniques.",
+          "on": false
+        }
+      ],
+      "tags": [
+        "randomizer"
+      ]
     }
   }
 }

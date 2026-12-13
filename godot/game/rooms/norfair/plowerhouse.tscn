@@ -44,7 +44,6 @@ LeadsToRoom = "res://game/rooms/norfair/lower_norfair_farming.tscn"
 LeadsToExit = "ToPlowerhouse"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="ToMetalPirates" type="Node2D" parent="."]
@@ -55,7 +54,6 @@ LeadsToRoom = "res://game/rooms/norfair/metal_pirates.tscn"
 LeadsToExit = "ToPlowerhouse"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Holtz" parent="." instance=ExtResource("5")]

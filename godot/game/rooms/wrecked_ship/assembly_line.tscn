@@ -59,7 +59,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/attic.tscn"
 LeadsToExit = "ToAssemblyLine"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(6, 0)
 SamusStep = 0.78125
 
 [node name="BlueCap" parent="." instance=ExtResource("6")]

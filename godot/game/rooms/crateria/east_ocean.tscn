@@ -42,7 +42,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/electric_death.tscn"
 LeadsToExit = "ToEastOcean"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToForgottenHighwayKagos" type="Node2D" parent="."]
@@ -53,7 +52,6 @@ LeadsToRoom = "res://game/rooms/crateria/forgotten_highway_kagos.tscn"
 LeadsToExit = "ToEastOcean"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Choot" parent="." instance=ExtResource("5")]

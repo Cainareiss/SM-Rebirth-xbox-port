@@ -45,7 +45,6 @@ LeadsToRoom = "res://game/rooms/brinstar/billy_mays.tscn"
 LeadsToExit = "ToBlueBrinstarBoulders"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToBlueBrinstarEnergyTank" type="Node2D" parent="."]
@@ -56,7 +55,6 @@ LeadsToRoom = "res://game/rooms/brinstar/blue_brinstar_energy_tank.tscn"
 LeadsToExit = "ToBlueBrinstarBoulders"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="Boulder" parent="." instance=ExtResource("6")]

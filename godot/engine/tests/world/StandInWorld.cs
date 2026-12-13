@@ -96,12 +96,28 @@ public sealed class StandInWorld : IDisposable
         return node;
     }
 
-    /// <summary>Sets the room up, if it has not been, with the player arriving at "Start".</summary>
+    /// <summary>The world of the room as it stands, what is placed in it now included, read afresh each time.</summary>
+    public WorldIndex Index => WorldIndex.Of([(Room.Name.ToString(), Room)]);
+
+    /// <summary>Has the room set up in the world <paramref name="laying"/> lays out of its index, in place of the authored one.</summary>
+    public StandInWorld LayOut(Func<WorldIndex, WorldLayout> laying)
+    {
+        _laying = laying;
+        return this;
+    }
+
+    private Func<WorldIndex, WorldLayout> _laying = index => index.Authored;
+
+    /// <summary>
+    /// Sets the room up, if it has not been, with the player arriving at "Start": its world is the room as it stands,
+    /// what is placed in it now included, laid out as <see cref="LayOut"/> was told or as authored.
+    /// </summary>
     public StandInWorld Setup()
     {
         if (!_setUp)
         {
             _setUp = true;
+            Session.UseLayout(_laying(Index));
             Room.Setup(Session, Player, new RoomEntry("Start", PixelVelocity.Zero, Facing.Right));
         }
 

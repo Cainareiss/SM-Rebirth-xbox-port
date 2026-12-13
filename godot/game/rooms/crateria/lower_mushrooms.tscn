@@ -37,7 +37,6 @@ LeadsToRoom = "res://game/rooms/crateria/green_brinstar_elevator.tscn"
 LeadsToExit = "ToLowerMushrooms"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToGreenPiratesShaft" type="Node2D" parent="."]
@@ -48,7 +47,6 @@ LeadsToRoom = "res://game/rooms/crateria/green_pirates_shaft.tscn"
 LeadsToExit = "ToLowerMushrooms"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 6)
 SamusStep = 0.78125
 
 [node name="Kago" parent="." instance=ExtResource("5")]

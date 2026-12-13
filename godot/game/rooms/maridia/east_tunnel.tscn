@@ -42,7 +42,6 @@ LeadsToRoom = "res://game/rooms/maridia/crab_hole.tscn"
 LeadsToExit = "ToEastTunnel"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToGlassTunnel" type="Node2D" parent="."]
@@ -53,7 +52,6 @@ LeadsToRoom = "res://game/rooms/maridia/glass_tunnel.tscn"
 LeadsToExit = "ToEastTunnel"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToWarehouseEntrance" type="Node2D" parent="."]
@@ -64,7 +62,6 @@ LeadsToRoom = "res://game/rooms/brinstar/warehouse_entrance.tscn"
 LeadsToExit = "ToEastTunnel"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Boyon" parent="." instance=ExtResource("5")]

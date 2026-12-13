@@ -36,7 +36,6 @@ LeadsToRoom = "res://game/rooms/maridia/draygon_save.tscn"
 LeadsToExit = "ToMaridiaEnergyRefill"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="EnergyStation" parent="." instance=ExtResource("5")]

@@ -161,6 +161,28 @@ public sealed class GameSession
     /// </summary>
     public Dictionary<string, string> GameLayer { get; } = [];
 
+    /// <summary>The world as the game's rooms' scenes give it, read from them once when it is first asked for.</summary>
+    public WorldIndex WorldIndex => _worldIndex ??= WorldIndex.Of(Definition, Content);
+
+    private WorldIndex? _worldIndex;
+
+    /// <summary>
+    /// How the world of the game being played is put together: where its exits lead and what lies where. It is the
+    /// authored world until a game says otherwise: one loaded takes its file's (<see cref="SaveData.ApplyTo"/>), a new
+    /// one is given its own as it begins, a demo plays the authored world. Beginning again keeps it, as a death does
+    /// to the game whose world it is.
+    /// </summary>
+    public WorldLayout Layout => _layout ??= WorldIndex.Authored;
+
+    private WorldLayout? _layout;
+
+    /// <summary>Has the game being played, and those it begins again, played in the world <paramref name="layout"/> lays out.</summary>
+    public void UseLayout(WorldLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        _layout = layout;
+    }
+
     /// <summary>
     /// Starts the session's game afresh, as after a death or on loading a save: what has happened is forgotten, the
     /// game's layer of its settings with it, and the player is a new one.

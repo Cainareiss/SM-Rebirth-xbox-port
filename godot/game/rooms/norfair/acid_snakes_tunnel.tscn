@@ -50,7 +50,6 @@ LeadsToRoom = "res://game/rooms/norfair/crocomire_speedway.tscn"
 LeadsToExit = "ToAcidSnakesTunnel"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(12, 2)
 SamusStep = 0.78125
 
 [node name="ToRedPirateShaft" type="Node2D" parent="."]
@@ -61,8 +60,7 @@ LeadsToRoom = "res://game/rooms/norfair/red_pirate_shaft.tscn"
 LeadsToExit = "ToAcidSnakesTunnel"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(0, 2)
-SamusStep = 2.0
+SamusStep = 1.25
 
 [node name="ToUpperNorfairRefill" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -72,7 +70,6 @@ LeadsToRoom = "res://game/rooms/norfair/upper_norfair_refill.tscn"
 LeadsToExit = "ToAcidSnakesTunnel"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Gamet" parent="." instance=ExtResource("6")]

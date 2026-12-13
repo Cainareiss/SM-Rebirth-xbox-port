@@ -47,6 +47,11 @@ SCREEN = 256
 DOOR_WAYS = ['Right', 'Left', 'Down', 'Up']
 
 
+def shows_only_what_stands_in_it(room: legacy.Room) -> bool:
+    """Whether a room shows only what stands in it through its doors, and so no tiles through a passage's scroll."""
+    return 'ObjectsOnly' in room.properties.get('DoorTransition', '')
+
+
 def samus_step(door: legacy.Door) -> float:
     """How far a door moves Samus on each update of its scroll: its own speed, or the default of its axis."""
     speed = door.speed.strip()
@@ -1352,6 +1357,9 @@ class Generator:
             else:
                 offset_x = width // 2
                 offset_y = ARRIVAL_INSET if door.direction == 'Up' else height - ARRIVAL_INSET
+            # Each fact is the door's own side's: how Samus arrives through it is the door that arrives here's to say,
+            # and a passage finds the screen she arrives in from where she is put.
+            arriving = self.arriving.get((key, self.exit_name(room, name)))
             exit_settings = {
                 'position': f'Vector2({x}, {y})',
                 'Size': f'Vector2i({width}, {height})',
@@ -1359,11 +1367,8 @@ class Generator:
                 'LeadsToExit': quoted(arrives_at),
                 'ArrivalOffset': f'Vector2i({offset_x}, {offset_y})',
                 'Travel': str(DOOR_WAYS.index(door.direction)),
-                'ToScreen': f'Vector2i({door.to_screen[0]}, {door.to_screen[1]})',
-                'SamusStep': repr(samus_step(door)),
-                # A room that shows only what stands in it through its doors shows no tiles through the scroll, and
-                # neither does the room on the door's other side.
-                **({'ShowsTilesThrough': 'false'} if 'ObjectsOnly' in room.properties.get('DoorTransition', '') + target.properties.get('DoorTransition', '') else {}),
+                **({'SamusStep': repr(samus_step(arriving))} if arriving is not None else {}),
+                **({'ShowsTilesThrough': 'false'} if shows_only_what_stands_in_it(room) else {}),
                 **({'ExchangesExploredMaps': 'false'} if between_areas and not door.exchanges_maps else {}),
             }
             scene.node(self.exit_name(room, name), '.', exit_settings, script='res://game/rooms/doors/Door.cs')
@@ -1381,15 +1386,39 @@ class Generator:
         self.scenes[key] = scene
         return room_scene(room)
 
+    def arrivals(self) -> dict[tuple[str, str], legacy.Door]:
+        """A door arriving at each place a passage arrives at, by the room and the place's name there."""
+        found: dict[tuple[str, str], legacy.Door] = {}
+        for key in self.rooms:
+            for name in self.room_doors[key]:
+                door = self.doors.get(name)
+                if door is None:
+                    continue
+                place = (door.to_room, self.arrival_in(door.to_room, door) or 'From' + name)
+                earlier = found.get(place)
+                if earlier is not None and samus_step(earlier) != samus_step(door):
+                    raise ValueError(f'The doors {name} and the one before it arrive at {place} at different paces, which the door there cannot say.')
+                found[place] = door
+        return found
+
     def run(self) -> None:
         self.scenes: dict[str, Scene] = {}
         self.markers: dict[str, list[tuple[str, legacy.Door]]] = {}
+        self.arriving = self.arrivals()
         paths = [self.write_room(key) for key in self.rooms]
         for key, markers in self.markers.items():
             for name, door in markers:
                 x = door.to_screen[0] * SCREEN + SCREEN // 2
                 y = door.to_screen[1] * SCREEN + SCREEN // 2
-                self.scenes[key].node(name, '.', {'position': f'Vector2({x}, {y})'}, kind='Marker2D')
+                # The foot of a one-way passage, as of a sand fall: a door with no region that leads nowhere, a way in
+                # alone, which says how Samus arrives through it.
+                self.scenes[key].node(name, '.', {
+                    'position': f'Vector2({x}, {y})',
+                    'Size': 'Vector2i(0, 0)',
+                    'Travel': str(DOOR_WAYS.index(OPPOSITE[door.direction])),
+                    'SamusStep': repr(samus_step(door)),
+                    **({'ShowsTilesThrough': 'false'} if shows_only_what_stands_in_it(self.rooms[key]) else {}),
+                }, script='res://game/rooms/doors/Door.cs')
         for station, (door, (x, y), (view_x, view_y)) in legacy.load_stations().items():
             # The Ceres elevator sets her down from the top of its shaft.
             if station == 'CeresElevator':
@@ -1405,8 +1434,8 @@ class Generator:
             with open(path, 'w', encoding='utf-8', newline='\n') as output:
                 output.write(scene.text())
         exits = sum(len(doors) for doors in self.room_doors.values())
-        markers = sum(len(markers) for markers in self.markers.values())
-        print(f'{len(paths)} rooms written, with {exits} exits and {markers} arrival markers')
+        ways_in = sum(len(markers) for markers in self.markers.values())
+        print(f'{len(paths)} rooms written, with {exits} exits and {ways_in} ways in alone')
         if self.unplaced:
             print('not placed yet: ' + ', '.join(f'{kind} x{count}' for kind, count in sorted(self.unplaced.items())))
         self.write_definition(sorted(paths))

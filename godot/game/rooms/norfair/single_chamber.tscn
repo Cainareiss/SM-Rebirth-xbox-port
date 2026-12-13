@@ -53,7 +53,6 @@ LeadsToRoom = "res://game/rooms/norfair/bubble_mountain.tscn"
 LeadsToExit = "ToSingleChamber"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 1)
 SamusStep = 0.78125
 
 [node name="ToDoubleChamberLower" type="Node2D" parent="."]
@@ -64,7 +63,6 @@ LeadsToRoom = "res://game/rooms/norfair/double_chamber.tscn"
 LeadsToExit = "ToSingleChamberLower"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 1)
 SamusStep = 0.78125
 
 [node name="ToDoubleChamberUpper" type="Node2D" parent="."]
@@ -75,7 +73,6 @@ LeadsToRoom = "res://game/rooms/norfair/double_chamber.tscn"
 LeadsToExit = "ToSingleChamberUpper"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToSpikyPlatformsTunnel" type="Node2D" parent="."]
@@ -86,7 +83,6 @@ LeadsToRoom = "res://game/rooms/norfair/spiky_platforms_tunnel.tscn"
 LeadsToExit = "ToSingleChamber"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToThreeMusketeers" type="Node2D" parent="."]
@@ -97,7 +93,6 @@ LeadsToRoom = "res://game/rooms/norfair/three_musketeers.tscn"
 LeadsToExit = "ToSingleChamber"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="Multiviola" parent="." instance=ExtResource("6")]

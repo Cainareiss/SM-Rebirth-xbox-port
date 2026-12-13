@@ -53,7 +53,6 @@ LeadsToRoom = "res://game/rooms/tourian/dust_torizo.tscn"
 LeadsToExit = "ToBlueHopper"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToMetroids4" type="Node2D" parent="."]
@@ -64,8 +63,7 @@ LeadsToRoom = "res://game/rooms/tourian/metroids4.tscn"
 LeadsToExit = "ToBlueHopper"
 ArrivalOffset = Vector2i(32, 40)
 Travel = 3
-ToScreen = Vector2i(0, 1)
-SamusStep = 1.75
+SamusStep = 1.5
 
 [node name="SidehopperTourian" parent="." instance=ExtResource("6")]
 position = Vector2(248, 97)

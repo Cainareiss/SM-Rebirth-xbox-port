@@ -43,7 +43,6 @@ LeadsToRoom = "res://game/rooms/brinstar/kraid_eye_door.tscn"
 LeadsToExit = "ToKraidRefill"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="MissileStation" parent="." instance=ExtResource("6")]

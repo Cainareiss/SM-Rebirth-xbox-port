@@ -40,7 +40,6 @@ LeadsToRoom = "res://game/rooms/brinstar/green_brinstar_main_shaft.tscn"
 LeadsToExit = "ToGreenBrinstarElevator"
 ArrivalOffset = Vector2i(16, -24)
 Travel = 2
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.0
 
 [node name="ToLowerMushrooms" type="Node2D" parent="."]
@@ -51,7 +50,6 @@ LeadsToRoom = "res://game/rooms/crateria/lower_mushrooms.tscn"
 LeadsToExit = "ToGreenBrinstarElevator"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Elevator" parent="." instance=ExtResource("5")]

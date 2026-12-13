@@ -241,7 +241,14 @@ find newer versions in your repository.
   `rules`, any of the rules the game has that the original does not: `landing_holds_still`, `respin`, `quick_morph`,
   `backflip` and the rest of the game's list.
 - Weapons: a mod's `samus/weapons/<weapon>.json` gives the values of a weapon it changes, its waits between shots among
-  them. A weapon's forms with each set of equipment, its `variants`, are named by their beams (`wave_ice`,
+  them.
+- The randomizer: a mod's `randomizer/randomizer.json` switches on the page of the randomizer's features after the
+  difficulty, and gives what new files are randomized by: which features the page begins with (`items`, `areas`), the
+  areas whose doors stay as they are (`kept_areas`), the techniques and named strats the logic counts on
+  (`techniques`, `notables`), the shortest runway it counts on charging the speed booster on (`runway`), how many times
+  over a strat's damage it asks the player to carry in energy (`energy_share`), the capacities a player begins with
+  (`starting`), and how many layouts and seconds of processor time it may take (`attempts`, `seconds`). Its logic is
+  `randomizer/logic.json` beside it. The project's own Randomizer mod is one, its options harder sets of techniques. A weapon's forms with each set of equipment, its `variants`, are named by their beams (`wave_ice`,
   `spazer_plasma`, `hyper`), so a mod changes one by its name.
 
 ## Examples

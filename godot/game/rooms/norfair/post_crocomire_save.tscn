@@ -39,7 +39,6 @@ LeadsToRoom = "res://game/rooms/norfair/post_crocomire_farming.tscn"
 LeadsToExit = "ToPostCrocomireSave"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 1)
 SamusStep = 0.78125
 
 [node name="SaveStation" parent="." instance=ExtResource("5")]

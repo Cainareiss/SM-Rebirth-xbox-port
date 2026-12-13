@@ -61,7 +61,6 @@ LeadsToRoom = "res://game/rooms/norfair/ice_beam.tscn"
 LeadsToExit = "ToIceBeamSnake"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToIceBeamAcid" type="Node2D" parent="."]
@@ -72,7 +71,6 @@ LeadsToRoom = "res://game/rooms/norfair/ice_beam_acid.tscn"
 LeadsToExit = "ToIceBeamSnake"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToIceBeamTutorial" type="Node2D" parent="."]
@@ -83,7 +81,6 @@ LeadsToRoom = "res://game/rooms/norfair/ice_beam_tutorial.tscn"
 LeadsToExit = "ToIceBeamSnake"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Sova" parent="." instance=ExtResource("7")]

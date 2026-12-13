@@ -50,7 +50,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/attic.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToBowlingAlley" type="Node2D" parent="."]
@@ -61,7 +60,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/bowling_alley.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(2, 0)
 SamusStep = 0.78125
 
 [node name="ToBowlingAlleyPath" type="Node2D" parent="."]
@@ -72,7 +70,6 @@ LeadsToRoom = "res://game/rooms/crateria/bowling_alley_path.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToGravitySuit" type="Node2D" parent="."]
@@ -83,7 +80,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/gravity_suit.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToMoat" type="Node2D" parent="."]
@@ -94,7 +90,6 @@ LeadsToRoom = "res://game/rooms/crateria/moat.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(40, 40)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToMoatAt48x38" type="Node2D" parent="."]
@@ -105,7 +100,6 @@ LeadsToRoom = "res://game/rooms/crateria/moat.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(8, 32)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToMoatAt80x38" type="Node2D" parent="."]
@@ -116,7 +110,6 @@ LeadsToRoom = "res://game/rooms/crateria/moat.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(8, 32)
 Travel = 1
-ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
 [node name="ToWreckedShipEntrance" type="Node2D" parent="."]
@@ -127,7 +120,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_entrance.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(-24, 40)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWreckedShipEntranceAt95x38" type="Node2D" parent="."]
@@ -138,7 +130,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_entrance.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(8, 32)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToWreckedShipEntranceAt79x38" type="Node2D" parent="."]
@@ -149,7 +140,6 @@ LeadsToRoom = "res://game/rooms/wrecked_ship/wrecked_ship_entrance.tscn"
 LeadsToExit = "ToWestOcean"
 ArrivalOffset = Vector2i(8, 32)
 Travel = 0
-ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="Skultera" parent="." instance=ExtResource("6")]
