@@ -23,6 +23,9 @@ public sealed class SamusSpriteImport
     /// <summary>Her colours file, within the assets.</summary>
     public const string ColoursFile = "samus/colours.json";
 
+    /// <summary>What a mod made of a sprite sheet is, the start of its id (<see cref="InstalledMods.MadeManifest"/>).</summary>
+    private const string Kind = "sprite";
+
     /// <summary>
     /// The frames of the grapple's swing SpriteSomething turns about her middle as it patches them in, by the pose: those
     /// that hang upside down, which the cartridge drew so and the sheet draws upright.
@@ -79,20 +82,23 @@ public sealed class SamusSpriteImport
     private Dictionary<string, List<List<int>>> Frames => _cartridge.Frames;
 
     /// <summary>
-    /// Makes the sprite drawn by the sprite sheet <paramref name="sheetPng"/>, a PNG file's bytes, into
-    /// <paramref name="folder"/>, an absolute path, as files laid over <paramref name="assets"/>, the assets made from
-    /// the player's ROM, by their names there: the folder of a sprite set's mod, laid over the assets while it is switched
-    /// on (<see cref="ContentLibrary.LayOver"/>, #4860). What was in the folder goes.
+    /// Makes the sprite drawn by the sprite sheet <paramref name="sheetPng"/>, a PNG file's bytes, into a mod of its own
+    /// named <paramref name="name"/>, in <paramref name="folder"/>, an absolute path, as files laid over
+    /// <paramref name="assets"/>, the assets made from the player's ROM, by their names there: the folder of a sprite
+    /// set's mod, laid over the assets while it is switched on (<see cref="ContentLibrary.LayOver"/>, #4860), with its
+    /// manifest (<see cref="InstalledMods.MadeManifest"/>). What was in the folder goes.
     /// </summary>
-    public static void Make(byte[] sheetPng, ContentLibrary assets, string folder)
+    public static void MakeMod(byte[] sheetPng, string name, ContentLibrary assets, string folder)
     {
         ArgumentNullException.ThrowIfNull(assets);
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        string manifest = InstalledMods.MadeManifest(Kind, name).Serialize();
         var import = new SamusSpriteImport(SheetPixels.FromPng(sheetPng), assets);
         if (Directory.Exists(folder))
             Directory.Delete(folder, recursive: true);
         import.WritePictures(folder);
         import.WriteColours(folder);
+        File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), manifest);
     }
 
     /// <summary>Writes each body picture the sheet draws an image of, as the cartridge's poses draw it.</summary>

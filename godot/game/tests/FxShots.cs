@@ -301,6 +301,14 @@ public partial class FxShots : Node
         ("map_t4886_walled_mapworld0_randomizer_at30", "res://game/rooms/brinstar/skree_boost.tscn", "-", 440, 140, Facing.Right, false, 31),
         ("pausemap_t4886_revealall_randomizer_at150", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 151),
         ("pausemap_t4886_mapworld0_revealall_randomizer_at150", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 151),
+        // #4757: a SpriteSomething sheet imported as the MODS page's IMPORT makes it, Samus standing, running, spinning and
+        // rolled, beside the same without it.
+        ("stand_t4757_none_at60", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 61),
+        ("stand_t4757_spriteimport_at60", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 61),
+        ("spin_t4757_none_at40.70.80", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 81),
+        ("spin_t4757_spriteimport_at40.70.80", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 81),
+        ("rollright110_t4757_none_at70", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 48, 150, Facing.Right, false, 71),
+        ("rollright110_t4757_spriteimport_at70", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 48, 150, Facing.Right, false, 71),
     ];
 
     private int _index = -1;
@@ -1809,21 +1817,30 @@ public partial class FxShots : Node
             return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("randomizer")]);
         // A row "_shaderimport" has what is in the checkout's test-temp/shaders imported as the MODS page's IMPORT makes it
         // (#4884, #4885): each zip there as a RetroArch shader pack, named for the zip, and each .slang and .glsl as a
-        // single shader.
-        if (row.Contains("_shaderimport", StringComparison.Ordinal))
+        // single shader. A row "_spriteimport" has each PNG in test-temp/sprites imported as IMPORT makes a sprite sheet
+        // into a mod (#4757), named for the file. A row may have both.
+        bool shaderImport = row.Contains("_shaderimport", StringComparison.Ordinal), spriteImport = row.Contains("_spriteimport", StringComparison.Ordinal);
+        if (shaderImport || spriteImport)
         {
-            var shaders = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);
-            string downloaded = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "test-temp", "shaders"));
-            foreach (string file in Directory.EnumerateFiles(downloaded).Order(StringComparer.Ordinal))
+            var imported = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);
+            static IEnumerable<string> Downloaded(string under) => Directory.EnumerateFiles(
+                Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "test-temp", under))).Order(StringComparer.Ordinal);
+            foreach (string file in shaderImport ? Downloaded("shaders") : [])
             {
                 byte[] bytes = File.ReadAllBytes(file);
                 if (file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                    shaders.Install(folder => Game.Filters.ShaderImport.MakeOfPack(bytes, Path.GetFileNameWithoutExtension(file), folder));
+                    imported.Install(folder => Game.Filters.ShaderImport.MakeOfPack(bytes, Path.GetFileNameWithoutExtension(file), folder));
                 else if (Game.Filters.ShaderImport.IsShader(file))
-                    shaders.Install(folder => Game.Filters.ShaderImport.MakeOfShader(bytes, Path.GetFileName(file), folder));
+                    imported.Install(folder => Game.Filters.ShaderImport.MakeOfShader(bytes, Path.GetFileName(file), folder));
             }
 
-            return shaders;
+            foreach (string file in spriteImport ? Downloaded("sprites").Where(file => file.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) : [])
+            {
+                byte[] bytes = File.ReadAllBytes(file);
+                imported.Install(folder => Game.Sprites.SamusSpriteImport.MakeMod(bytes, Path.GetFileNameWithoutExtension(file), new ContentLibrary(Assets), folder));
+            }
+
+            return imported;
         }
 
         if (row.Contains("_redux", StringComparison.Ordinal))
