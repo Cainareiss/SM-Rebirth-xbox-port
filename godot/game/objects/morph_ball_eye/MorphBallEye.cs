@@ -338,9 +338,8 @@ public partial class MorphBallEye : RoomObject
         // Its angles are 256 to a turn, clockwise from the right, as a turn of the light is; each step to a side is
         // 360/256 of a degree. It reaches 512 pixels out.
         // An even wedge, as bright to its sides as along its middle, as the cartridge's wedge of added light is.
-        beam.Texture = LightPictures.Wedge(Math.Max(1, _halfWidth >> 8) * 2 * 360f / Turns.PerTurn);
         beam.Rotation = _angle * Mathf.Tau / Turns.PerTurn;
-        beam.TextureScale = 2f;
+        LightPictures.Cast(beam, LightPictures.Wedge(Math.Max(1, _halfWidth >> 8) * 2 * 360f / Turns.PerTurn), 2f);
         beam.Color = new Color(1f, 1f, 0f);
         // At the share every light is given (#4673).
         beam.Energy = _light * FullLight * LightStrength * Room.Session.Light.Given;

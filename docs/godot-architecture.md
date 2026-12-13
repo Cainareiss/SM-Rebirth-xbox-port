@@ -414,6 +414,28 @@ it is remembered.
   Godot shaders and layers that implement what the effect needs. Plain sprite stacking is used only where it gives
   the right picture.
 - **Pixels.** Textures are sampled unfiltered, with atlas padding where needed. Nothing is scaled down.
+- **The light's fields.** The light on a room's rock and in its open air is not worked out by Godot's lights
+  (`LightFields`, #4737, #4892): Godot works a light out again for every lit item at every pixel of the display,
+  and the rock's layers and the air, each lit whole by every light, were the dearest things a room drew. The room's
+  things, the rim of what is drawn in front and the air over the tiles in front are still lit by Godot. The fields
+  are the same for every room and name no room, liquid or kind of light:
+  - Once a frame, after everything else of the frame has run, every light is drawn as rectangles added on
+    (`FieldLight`, `FieldBeam`) into pictures a quarter of the display's size each way, sized from the display and
+    never from the game's own pixel, that hold more than 8 bits a colour: the light as it is for the air, and for
+    the rock how much of it stands over each pixel and which way it comes from. The rock (`TerrainLight`) and the
+    air (`AirLight`) read them where they are drawn, between their pixels, and work out no light of their own.
+  - A light is in a field by its own bits (`RangeItemCullMask`), as Godot would have handed it to what reads the
+    field, with no count capped. A light the fields cannot draw throws where it is found.
+  - A field that holds no light is drawn once more, empty, and then not at all; with ENABLE LIGHTS off none holds any.
+  - A light's shadows are Godot's own, read from the light (`ShadowEnabled`, `ShadowItemCullMask`, `ShadowColor`,
+    `ShadowFilter`, `ShadowFilterSmooth`) and made from the same outlines Godot casts from: whatever makes an
+    occluder tells its outline as numbers (`ShadowOutlines`; the terrain's `TerrainShadows`, a thing's
+    `BlocksLight`), and an occluder made any other way throws as it joins the game. A light's row of shadow
+    distances is made on the CPU as Godot makes its own on the GPU (`ShadowRow`), once for all its rectangles, and
+    again only when the light or what casts within its reach stands elsewhere or has changed.
+  - Nothing is read back from the GPU. A light adds smoothly from pixel to pixel, so the picture is close to
+    Godot's and not the same: a shadow's edge is softer by the fields' pixel, and where more than 15 lights reach
+    one view, Godot's picture leaves lights out and the fields do not.
 
 ### The display
 
