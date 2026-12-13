@@ -214,8 +214,7 @@ public sealed partial class InstalledMods
     {
         ArgumentNullException.ThrowIfNull(archive);
         using var zip = new ZipArchive(new MemoryStream(archive), ZipArchiveMode.Read);
-        string[] manifests = [.. zip.Entries.Select(entry => entry.FullName.Replace('\\', '/'))
-            .Where(name => name == ManifestFile || (name.EndsWith("/" + ManifestFile, StringComparison.Ordinal) && name.Count(c => c == '/') == 1))];
+        string[] manifests = ManifestsIn(zip);
         if (manifests.Length != 1)
             throw new InvalidDataException(manifests.Length == 0
                 ? $"The archive has no {ManifestFile} at its top or at the top of its one folder."
@@ -230,6 +229,35 @@ public sealed partial class InstalledMods
                 throw new InvalidDataException($"The archive's {name} lies outside the folder of its manifest.");
             entry.ExtractToFile(PlaceIn(folder, name[top.Length..]));
         }
+    }
+
+    /// <summary>
+    /// Whether the zip <paramref name="archive"/> holds a manifest at its top or at the top of its one folder: whether it
+    /// is a mod's archive, which <see cref="Unpack"/> unpacks, and not something the game makes a mod of (#4884).
+    /// </summary>
+    /// <exception cref="InvalidDataException">The archive is no zip.</exception>
+    public static bool HoldsManifest(byte[] archive)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        using var zip = new ZipArchive(new MemoryStream(archive), ZipArchiveMode.Read);
+        return ManifestsIn(zip).Length > 0;
+    }
+
+    /// <summary>The manifests in <paramref name="zip"/> at its top or at the top of one of its folders, by their paths in it.</summary>
+    private static string[] ManifestsIn(ZipArchive zip) => [.. zip.Entries.Select(entry => entry.FullName.Replace('\\', '/'))
+        .Where(name => name == ManifestFile || (name.EndsWith("/" + ManifestFile, StringComparison.Ordinal) && name.Count(c => c == '/') == 1))];
+
+    /// <summary>
+    /// The manifest of a mod the game makes of something the player imported, a sprite sheet or a shader pack: named
+    /// <paramref name="name"/>, its id <paramref name="kind"/>, '-', and the name in lower case with whatever an id cannot
+    /// hold made '-', at version 1, made for every game version.
+    /// </summary>
+    public static Rebirth.Values.ModManifestData MadeManifest(string kind, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(kind);
+        ArgumentNullException.ThrowIfNull(name);
+        string id = new([.. name.ToLowerInvariant().Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '-')]);
+        return new Rebirth.Values.ModManifestData { Id = $"{kind}-{id}", Name = name, Version = "1", GameVersions = "0" };
     }
 
     /// <summary>

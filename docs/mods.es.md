@@ -34,8 +34,10 @@ En la pantalla de título, elige **MODS**.
 - **REPOSITORIES** lista los repositorios. **ADD REPOSITORY** pide un repositorio de GitHub, como
   `propietario/repositorio` (también sirve una dirección `https://github.com/...`); elige uno que añadiste para quitarlo
   con **REMOVE**. Los mods que instalaste de él se quedan.
-- **IMPORT** abre el selector de archivos de tu sistema. Elige el archivo de un mod (`.zip`), o una hoja de sprites de
-  SpriteSomething (`.png`), que el juego convierte en un conjunto de sprites y instala como un mod propio.
+- **IMPORT** abre el selector de archivos de tu sistema. Elige el archivo de un mod (`.zip`); el zip de un paquete de
+  shaders de RetroArch tal como lo descargaste, que el juego instala como un mod propio
+  ([Filtros de shaders de RetroArch](retroarch-shaders.es.md)); o una hoja de sprites de SpriteSomething (`.png`), que
+  el juego convierte en un conjunto de sprites y instala como un mod propio.
 
 Los **DETAILS** de un mod dan su versión y su autor, las versiones del juego para las que está hecho, el repositorio del
 que viene, si cambia el juego, sus etiquetas, y lo que hace.

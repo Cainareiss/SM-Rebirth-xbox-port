@@ -3,8 +3,9 @@
 [English](retroarch-shaders.md) · **Español**
 
 Rebirth puede dibujar su imagen a través de los presets de shaders de RetroArch: pantallas CRT, scanlines, LCD de
-portátiles, suavizado xBR y el resto. El juego no incluye ninguno. Los obtienes de RetroArch y los instalas como un
-[mod](mods.es.md). Esta guía es para Rebirth 1.5.0 y posteriores.
+portátiles, suavizado xBR y el resto. El juego no incluye ninguno. Los descargas de RetroArch e importas el zip tal
+cual: el juego lo convierte en un [mod](mods.es.md). Importar el zip de un paquete tal cual requiere Rebirth 1.5.3 o
+posterior.
 
 ## 1. Consigue los shaders
 
@@ -17,93 +18,23 @@ Descarga los paquetes de shaders de RetroArch. Son los mismos archivos que desca
 
 Los mismos shaders están en GitHub, en [libretro/slang-shaders](https://github.com/libretro/slang-shaders) y
 [libretro/glsl-shaders](https://github.com/libretro/glsl-shaders). Si tienes RetroArch instalado, su carpeta `shaders`
-ya contiene `shaders_slang` y `shaders_glsl`, y puedes copiar esas.
+ya contiene `shaders_slang` y `shaders_glsl`; un zip de cualquiera de las dos, o de toda la carpeta `shaders`, también
+sirve.
 
-## 2. Convierte el paquete en un mod
+## 2. Impórtalo
 
-Un paquete de shaders es un [mod](mods.es.md) cuyos archivos están en su carpeta `filters`. Descomprime cada paquete en
-una carpeta propia dentro de ella, conservando todas sus subcarpetas. Los presets encuentran sus shaders e imágenes por
-rutas relativas a sí mismos, así que un preset sacado de su paquete no se carga:
+En la pantalla de título, elige **MODS**, luego **IMPORT**, y elige el zip que descargaste. No lo descomprimas. El
+juego instala el paquete como un mod propio, con el nombre del paquete (`shaders_slang`, `shaders_glsl`). Funciona en
+todas las plataformas, Android incluido, y las actualizaciones del juego lo dejan como está.
 
-```
-mis-shaders/
-├── mod.json
-└── filters/
-    ├── shaders_slang/
-    │   ├── crt/
-    │   │   ├── crt-royale.slangp
-    │   │   └── ...
-    │   ├── handheld/
-    │   ├── include/
-    │   └── ...
-    └── shaders_glsl/
-        ├── crt/
-        └── ...
-```
+- Importa un paquete o los dos; cada uno es su propio mod. Con los dos, las carpetas con el mismo nombre (`crt`, por
+  ejemplo) aparecen dos veces en el menú, primero la de GLSL.
+- Importar un paquete otra vez, una descarga más nueva por ejemplo, reemplaza al instalado.
+- En la página del mod, en **INSTALLED**, **ENABLED** lo activa y lo desactiva. Mientras está desactivado, sus presets
+  no aparecen en el menú.
+- Un filtro es solo aspecto, así que un paquete de shaders sigue activo con **TAS SYNC** activado.
 
-Junto a `filters`, escribe el manifiesto del mod, `mod.json`:
-
-```json
-{
-  "id": "retroarch-shaders",
-  "name": "RetroArch Shaders",
-  "version": "1.0.0",
-  "description": "Los paquetes de shaders slang y GLSL de RetroArch, como filtros.",
-  "game_versions": "1.5.0",
-  "tags": ["filters", "shaders"]
-}
-```
-
-`id`, `name`, `version` y `game_versions` son obligatorios; el resto no. `"1.5.0"` se instala en la 1.5.0 y en todas las
-versiones posteriores. Las claves se describen en [Crear mods](modding.es.md#el-manifiesto).
-
-Puedes instalar un paquete o los dos, en un mod o en dos. Con los dos, las carpetas con el mismo nombre (`crt`, por
-ejemplo) aparecen dos veces en el menú, primero la de GLSL. Dos mods no deben tener un paquete en la misma ruta: donde lo
-tienen, cada archivo se lee del mod más alto, y los paquetes se mezclan.
-
-### Cada paquete como una opción
-
-Para activar y desactivar los paquetes por separado en un solo mod, haz de cada uno una
-[opción](modding.es.md#opciones). Sus archivos van en la carpeta `options/<id>/` del mod, organizados como los del propio
-mod:
-
-```
-mis-shaders/
-├── mod.json
-└── options/
-    ├── slang/
-    │   └── filters/
-    │       └── shaders_slang/
-    │           └── ...
-    └── glsl/
-        └── filters/
-            └── shaders_glsl/
-                └── ...
-```
-
-```json
-"options": [
-  { "id": "slang", "name": "Slang", "description": "Los shaders slang de RetroArch.", "on": true },
-  { "id": "glsl", "name": "GLSL", "description": "Los shaders GLSL de RetroArch.", "on": true }
-]
-```
-
-Cada opción que el manifiesto lista necesita su carpeta, y `options/` no contiene nada más.
-
-## 3. Instálalo
-
-Comprime la carpeta del mod en un zip, con `mod.json` en la raíz del zip o en la raíz de su única carpeta. En la pantalla
-de título, elige **MODS**, luego **IMPORT**, y elige el zip. Funciona en todas las plataformas, Android incluido, y las
-actualizaciones del juego lo dejan como está. Para compartirlo, publícalo en la carpeta `Mods` de un repositorio para
-**BROWSE** ([Crear mods](modding.es.md#publicarlo-en-un-repositorio)).
-
-En la página del mod, en **INSTALLED**, **ENABLED** activa y desactiva todo el mod, y cada opción su propio paquete.
-Mientras el mod o la opción están desactivados, sus presets no aparecen en el menú.
-
-Un filtro es solo aspecto, así que un mod de shaders sigue activo con **TAS SYNC** activado, y sus detalles no dicen
-CHANGES PLAY.
-
-## 4. Elige un preset
+## 3. Elige un preset
 
 Abre **Options → GRAPHICS → FILTER**:
 
@@ -116,6 +47,28 @@ Abre **Options → GRAPHICS → FILTER**:
   registro del juego (`logs/godot.log`).
 
 El filtro cubre toda la imagen, incluidos el HUD y los menús. El juego recuerda la elección como cualquier otra opción.
+
+## Un paquete en un mod propio
+
+Para publicar un paquete en un repositorio para **BROWSE**, o para poner varios paquetes en un mod como opciones, haz
+el mod tú mismo ([Crear mods](modding.es.md)): sus archivos están en su carpeta `filters`, cada paquete en una carpeta
+propia con todas sus subcarpetas, porque los presets encuentran sus shaders e imágenes por rutas relativas a sí mismos.
+
+```
+mis-shaders/
+├── mod.json
+└── filters/
+    └── shaders_slang/
+        ├── crt/
+        │   ├── crt-royale.slangp
+        │   └── ...
+        ├── include/
+        └── ...
+```
+
+Solo el preset se busca a través de los mods. Sus shaders e imágenes se leen del mod que da el preset, así que cuando
+dos mods dan un preset en la misma ruta, se dibuja el del mod más alto con sus propios shaders, y un mod no puede
+cambiar un shader del paquete de otro mod.
 
 ## Presets probados
 

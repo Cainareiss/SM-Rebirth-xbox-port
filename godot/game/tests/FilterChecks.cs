@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Core;
 using Engine.Tests;
 using Game.Filters;
@@ -366,6 +367,52 @@ public sealed class FilterChecks
             Directory.Delete(first, recursive: true);
             Directory.Delete(second, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// A RetroArch shader pack's zip as it is downloaded, presets and no manifest, is made into a mod of its own (#4884): a
+    /// zip of one folder laid as it is in the mod's filters folder, any other in a folder named for the zip; its presets are
+    /// listed from it, each with its shaders beside it; the same pack imported again takes its place; and a zip of no preset
+    /// is refused.
+    /// </summary>
+    [Check]
+    public void AShaderPacksZipIsMadeIntoAModOfItsPresets()
+    {
+        using var assets = new Engine.Tests.Content.TempAssets();
+        string store = assets.Folder + ".mods";
+        try
+        {
+            var mods = new InstalledMods(store, _ => true);
+            byte[] slang = Zip("shaders_slang/crt/royale.slangp", "shaders_slang/crt/shaders/royale.slang", "shaders_slang/include/common.inc");
+            mods.Install(folder => ShaderPackImport.Make(slang, "download", folder));
+            mods.Install(folder => ShaderPackImport.Make(Zip("crt/zfast.glslp", "crt/zfast.glsl", "README.md"), "shaders_glsl", folder));
+            mods.Install(folder => ShaderPackImport.Make(slang, "download (1)", folder));
+            Expect.Throws<InvalidDataException>(() => mods.Install(folder => ShaderPackImport.Make(Zip("notes/readme.txt"), "notes", folder)));
+            Expect.Equal("filters-shaders_slang filters-shaders_glsl", string.Join(" ", mods.All.Select(mod => mod.Id)));
+            assets.Library.LayOver(mods.Layers(playHeld: false));
+            Expect.Equal("shaders_glsl/crt/zfast.glslp shaders_slang/crt/royale.slangp", string.Join(" ", FilterPresets.All(assets.Library)));
+            string royale = FilterPresets.PathOf(assets.Library, "shaders_slang/crt/royale.slangp");
+            Expect.True(File.Exists(Path.Combine(Path.GetDirectoryName(royale)!, "shaders", "royale.slang")));
+            Expect.True(File.Exists(Path.Combine(Path.GetDirectoryName(royale)!, "..", "include", "common.inc")));
+        }
+        finally
+        {
+            if (Directory.Exists(store))
+                Directory.Delete(store, recursive: true);
+        }
+    }
+
+    /// <summary>A zip of empty files at <paramref name="paths"/>.</summary>
+    private static byte[] Zip(params string[] paths)
+    {
+        using var bytes = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (string path in paths)
+                zip.CreateEntry(path);
+        }
+
+        return bytes.ToArray();
     }
 
     /// <summary>A shader whose fragment stage is <paramref name="fragment"/>, its vertex stage drawing the source as it is.</summary>

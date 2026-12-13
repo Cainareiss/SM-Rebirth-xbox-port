@@ -3,6 +3,7 @@ using Engine.Content;
 using Engine.Core;
 using Engine.Input;
 using Engine.Ui;
+using Game.Filters;
 using Game.Settings;
 using Game.Sprites;
 using Godot;
@@ -27,8 +28,9 @@ namespace Game.Menus;
 /// at a time (MORE): its version and maker, the game versions it is made for, its repository, that it changes play, its
 /// tags and what it does. PREVIEWS shows its preview pictures one at a time over the whole screen, as they are or enlarged a whole number
 /// of times, the next on a press, a tap or a swipe, a mod offered's downloaded as they are asked for.</item>
-/// <item>IMPORT opens the system's file chooser for a mod's archive (a zip) made for the running game, or a SpriteSomething
-/// sprite sheet (a PNG), which is made into a sprite set and installed as a mod of its own.</item>
+/// <item>IMPORT opens the system's file chooser for a mod's archive (a zip) made for the running game, a RetroArch shader
+/// pack's zip as it is downloaded (#4884), which is made into a mod of its own (<see cref="ShaderPackImport"/>), or a
+/// SpriteSomething sprite sheet (a PNG), which is made into a sprite set and installed as a mod of its own.</item>
 /// </list>
 /// Beneath the rows, a line or two say what the row the cursor is on is, what is under way, and what came of it; a failure
 /// says why and leaves what was installed as it was. Whatever changes the mods lays them again over the assets at once
@@ -450,8 +452,8 @@ public partial class ModsMode : GameMode
     }
 
     /// <summary>
-    /// Installs the file the player chose, apart from play: an archive as it is, where it is made for the running game; a
-    /// sprite sheet as the sprite set it makes.
+    /// Installs the file the player chose, apart from play: an archive with a manifest as it is, where it is made for the
+    /// running game; one without, as the shader pack it holds; a sprite sheet as the sprite set it makes.
     /// </summary>
     private void FileChosen(bool chose, string[] files, int filter)
     {
@@ -467,9 +469,10 @@ public partial class ModsMode : GameMode
         }
 
         NuGetVersion? running = _running;
+        string name = ChosenName(files[0]);
         if (files[0].EndsWith(".png", StringComparison.OrdinalIgnoreCase))
         {
-            string manifest = SpriteManifest(files[0]).Serialize();
+            string manifest = InstalledMods.MadeManifest("sprite", name).Serialize();
             Begin(Then(Task.Run(() => Mods.Install(folder =>
             {
                 SamusSpriteImport.Make(bytes, ContentLibrary.ForProject(), folder);
@@ -480,6 +483,12 @@ public partial class ModsMode : GameMode
         {
             Begin(Then(Task.Run(() => Mods.Install(folder =>
             {
+                if (!InstalledMods.HoldsManifest(bytes))
+                {
+                    ShaderPackImport.Make(bytes, name, folder);
+                    return;
+                }
+
                 InstalledMods.Unpack(bytes, folder);
                 MadeFor(InstalledMods.ManifestOf(File.ReadAllText(Path.Combine(folder, InstalledMods.ManifestFile))), running);
             })), mod => Changed(Installed(mod))));
@@ -509,15 +518,11 @@ public partial class ModsMode : GameMode
     }
 
     /// <summary>
-    /// The manifest of the sprite set made from the sheet at <paramref name="file"/>: named for the sheet, its id the sheet's
-    /// name in lower case with whatever an id cannot hold made '-', after "sprite-", made for every game version.
+    /// The name of the file the chooser named <paramref name="file"/>, without its kind: a path, or an address whose last
+    /// part may hide its folders behind escapes, as Android's does.
     /// </summary>
-    private static Rebirth.Values.ModManifestData SpriteManifest(string file)
-    {
-        string name = Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(file[(file.LastIndexOfAny(['/', '\\']) + 1)..]));
-        string id = new([.. name.ToLowerInvariant().Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '-')]);
-        return new Rebirth.Values.ModManifestData { Id = $"sprite-{id}", Name = name, Version = "1", GameVersions = "0" };
-    }
+    private static string ChosenName(string file) =>
+        Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(file[(file.LastIndexOfAny(['/', '\\']) + 1)..]));
 
     /// <summary>
     /// Asks for words, saying <paramref name="prompt"/>, beneath the rows, <paramref name="typed"/> already there; entered,
