@@ -12,7 +12,9 @@ namespace Game.Menus;
 
 /// <summary>
 /// The page of mods (#4860), MODS on the title's own menu, a mod manager in the look of the Godot game's own menus
-/// (<see cref="OptionsMenuLook"/>): INSTALLED, BROWSE, SEARCH, REPOSITORIES, IMPORT and BACK.
+/// (<see cref="OptionsMenuLook"/>): INSTALLED, BROWSE, SEARCH, REPOSITORIES, IMPORT and BACK. It reads what the
+/// repositories offer as it opens, beside it, and on INSTALLED, BROWSE and SEARCH marks a mod installed of which a newer
+/// version is offered with an up arrow before its name (#4904).
 /// <list type="bullet">
 /// <item>INSTALLED lists the mods installed (<see cref="InstalledMods"/>) in the player's order, each switched ON or OFF.
 /// A mod chosen shows its rows: to switch it, to switch each of its options (#4859), named as the mod names
@@ -131,8 +133,18 @@ public partial class ModsMode : GameMode
     /// <summary>The version of the game running; null for a developer's build, which every mod is made for.</summary>
     private NuGetVersion? _running;
 
-    /// <summary>The mods the repositories offer, once read; null until BROWSE reads them, and again when the repositories change.</summary>
+    /// <summary>The mods the repositories offer, once read; null until they are, and again when the repositories change.</summary>
     private IReadOnlyList<RepositoryMod>? _offered;
+
+    /// <summary>
+    /// The reading of the mods the repositories offer, begun as the page opens and again as the repositories change, run
+    /// beside the page: INSTALLED marks the mods with a newer version as it ends, and BROWSE and SEARCH wait on it. Null
+    /// while none is under way.
+    /// </summary>
+    private Task<IReadOnlyList<RepositoryMod>>? _reading;
+
+    /// <summary>Why the last reading failed, said on BROWSE and SEARCH; null where it did not.</summary>
+    private string? _readFailed;
 
     /// <summary>What BROWSE is narrowed to; empty for every mod.</summary>
     private string _search = "";
@@ -179,6 +191,7 @@ public partial class ModsMode : GameMode
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         (_layer, _cursor) = (layer, cursor);
         Open(Page.Top, null, 0);
+        Read();
         _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.FadeLevels };
         AddChild(_fade);
         _fade.FadeIn(_fade.Levels);
@@ -197,6 +210,10 @@ public partial class ModsMode : GameMode
             _afterFade = null;
             return then();
         }
+
+        // The mods offered, read beside the page, are taken as the reading ends.
+        if (_reading is { IsCompleted: true } reading)
+            ReadingEnded(reading);
 
         // While work is under way, or words are typed, the page waits for it.
         if (_work is { } work)
@@ -246,9 +263,10 @@ public partial class ModsMode : GameMode
                 return;
             case Act.Browse:
             case Act.OpenSearch:
+                // A reading that failed is begun again.
+                if (_offered is null && _reading is null)
+                    Read();
                 Open(row.Act == Act.Browse ? Page.Browse : Page.Search, null, 0);
-                if (_offered is null)
-                    Begin(Browse());
                 return;
             case Act.Import:
                 ChooseFile();
@@ -341,7 +359,7 @@ public partial class ModsMode : GameMode
             case Act.RemoveRepository:
                 string removed = KeyShown();
                 Mods.RemoveSource(removed);
-                _offered = null;
+                Read();
                 _page = Page.Repositories;
                 Changed(Session.Text.Get("mods_removed", ("repository", removed.ToUpperInvariant())));
                 return;
@@ -406,18 +424,42 @@ public partial class ModsMode : GameMode
         ShowRows(_row);
     }
 
+    /// <summary>Begins reading the mods the repositories offer, beside the page, in place of those read before.</summary>
+    private void Read()
+    {
+        (_offered, _readFailed) = (null, null);
+        _reading = Offered();
+    }
+
     /// <summary>Reads the mods every repository offers: the project's, then the player's, in the order they were added.</summary>
-    private async Task<Action> Browse()
+    private async Task<IReadOnlyList<RepositoryMod>> Offered()
     {
         var offered = new List<RepositoryMod>();
         foreach (string repository in Repositories())
             offered.AddRange((await ModRepository.List(repository, _running, GetTree())).Mods);
-        return () =>
+        return offered;
+    }
+
+    /// <summary>
+    /// Takes the mods offered the reading that ended read, and shows them where the page lists mods; a failure is written
+    /// to the log in full, and said on BROWSE and SEARCH.
+    /// </summary>
+    private void ReadingEnded(Task<IReadOnlyList<RepositoryMod>> reading)
+    {
+        _reading = null;
+        if (reading.Exception is { } failed)
         {
-            _offered = offered;
-            _said = null;
+            Exception why = failed.InnerException ?? failed;
+            GD.PushError($"The mods the repositories offer could not be read: {why}");
+            _readFailed = Session.Text.Get("mods_failed", ("why", why.Message.ToUpperInvariant()));
+        }
+        else
+        {
+            _offered = reading.Result;
+        }
+
+        if (_page is Page.Installed or Page.Browse or Page.Search && _work is null && _entry is null)
             ShowRows(_row);
-        };
     }
 
     /// <summary>Reads <paramref name="repository"/>, and adds it, as GitHub writes its name, to the places mods are found in.</summary>
@@ -428,7 +470,7 @@ public partial class ModsMode : GameMode
         {
             if (!Repositories().Contains(found, StringComparer.OrdinalIgnoreCase))
                 Mods.AddSource(found);
-            _offered = null;
+            Read();
             Changed(Session.Text.Get("mods_added", ("repository", found.ToUpperInvariant())));
         };
     }
@@ -656,6 +698,26 @@ public partial class ModsMode : GameMode
     private static bool NewerThan(RepositoryMod offered, InstalledMod installed) =>
         string.Equals(installed.Manifest.Source, offered.Repository, StringComparison.OrdinalIgnoreCase) && offered.IsNewerThan(installed);
 
+    /// <summary>A mod installed as INSTALLED lists it: marked where a newer version of it is offered, of the mods offered read so far.</summary>
+    private string Listed(InstalledMod installed) =>
+        Listed(NameOf(installed.Manifest), SwitchNameLetters, (_offered ?? []).Any(offered => offered.Id == installed.Id && NewerThan(offered, installed)));
+
+    /// <summary>A mod offered as BROWSE and SEARCH list it: marked where it is a newer version of a mod installed.</summary>
+    private string Listed(RepositoryMod offered) =>
+        Listed(NameOf(offered.Manifest), WideLetters, InstalledAs(offered.Id) is { } installed && NewerThan(offered, installed));
+
+    /// <summary>
+    /// A mod's name <paramref name="name"/> as its row lists it, in <paramref name="letters"/> letters: marked with an up
+    /// arrow where a newer version of it is offered (#4904), the name shortened to leave the mark its room.
+    /// </summary>
+    private string Listed(string name, int letters, bool updateOffered)
+    {
+        if (!updateOffered)
+            return Shortened(name, letters);
+        int mark = Session.Text.Get("mods_update_offered", ("name", "")).Length;
+        return Session.Text.Get("mods_update_offered", ("name", Shortened(name, letters - mark)));
+    }
+
     /// <summary>
     /// The mods offered that SEARCH finds: none until something is searched for or a tag chosen; then those with the tag,
     /// whose name, maker, id, description or a tag holds what was searched for.
@@ -770,7 +832,7 @@ public partial class ModsMode : GameMode
         Act.OpenSearch => Session.Text.Get("mods_search"),
         Act.Import => Session.Text.Get("mods_import"),
         Act.Back => Session.Text.Get("menu_back"),
-        Act.OpenInstalled => Shortened(NameOf(Mods.Find(Key(row)).Manifest), SwitchNameLetters),
+        Act.OpenInstalled => Listed(Mods.Find(Key(row))),
         Act.Switch => Session.Text.Get("mods_enabled"),
         Act.SwitchOption => Shortened(OptionOf(row).Name.ToUpperInvariant(), SwitchNameLetters),
         Act.MoveUp => Session.Text.Get("mods_move_up"),
@@ -779,7 +841,7 @@ public partial class ModsMode : GameMode
         Act.Uninstall => Session.Text.Get("mods_uninstall"),
         Act.Search => Session.Text.Get("mods_search"),
         Act.Repositories => Session.Text.Get("mods_repositories"),
-        Act.OpenOffered => Shortened(NameOf(OfferedOf(Key(row)).Manifest), WideLetters),
+        Act.OpenOffered => Listed(OfferedOf(Key(row))),
         Act.Install => Session.Text.Get("mods_install"),
         Act.Tag => Session.Text.Get("mods_tag"),
         Act.Details => Session.Text.Get("mods_details"),
@@ -954,6 +1016,7 @@ public partial class ModsMode : GameMode
                 : About(offered.Manifest),
             Act.OpenRepository => IsProject(row.Key) ? $"{Key(row).ToUpperInvariant()} {Session.Text.Get("mods_default")}" : Key(row).ToUpperInvariant(),
             _ when _page == Page.Installed && Mods.All.Count == 0 => Session.Text.Get("mods_none"),
+            _ when _page is Page.Browse or Page.Search && _offered is null => _readFailed ?? Session.Text.Get("mods_working"),
             _ when _page == Page.Browse && _offered is { Count: 0 } => Session.Text.Get("mods_found_none"),
             _ when _page == Page.Search && _offered is not null && (_search.Length > 0 || _tag is not null) && !Found().Any() => Session.Text.Get("mods_found_none"),
             _ => null,

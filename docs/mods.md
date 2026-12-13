@@ -9,7 +9,9 @@ ROM, leave them as they are.
 
 ## The MODS page
 
-On the title screen, choose **MODS**.
+On the title screen, choose **MODS**. The page reads what the repositories offer as it opens; on **INSTALLED**,
+**BROWSE** and **SEARCH**, a mod you have installed of which a newer version is offered shows an up arrow (↑) before
+its name.
 
 - **INSTALLED** lists the mods you have installed, from the top of the order down, each **ON** or **OFF**. Choose one
   for its page:

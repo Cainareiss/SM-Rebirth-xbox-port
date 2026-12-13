@@ -9,7 +9,9 @@ así que una actualización del juego, y los recursos creados de nuevo a partir 
 
 ## La página MODS
 
-En la pantalla de título, elige **MODS**.
+En la pantalla de título, elige **MODS**. La página lee lo que ofrecen los repositorios al abrirse; en **INSTALLED**,
+**BROWSE** y **SEARCH**, un mod instalado del que se ofrece una versión más nueva muestra una flecha hacia arriba (↑)
+antes de su nombre.
 
 - **INSTALLED** lista los mods que has instalado, de arriba abajo del orden, cada uno **ON** u **OFF**. Elige uno para
   ver su página:
