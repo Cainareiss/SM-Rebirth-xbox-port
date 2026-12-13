@@ -31,6 +31,18 @@ public static class SetupWords
     /// <summary>That the file chosen could not be read, and the system's <c>{error}</c>.</summary>
     public const string Unreadable = "assets_unreadable";
 
+    /// <summary>That the zip chosen could not be read, and the <c>{error}</c>.</summary>
+    public const string ZipUnreadable = "assets_zip_unreadable";
+
+    /// <summary>That the zip chosen holds no file to make the assets from.</summary>
+    public const string ZipHoldsNone = "assets_zip_holds_none";
+
+    /// <summary>That the zip chosen holds more than one file to make the assets from, the <c>{files}</c> it holds.</summary>
+    public const string ZipHoldsMany = "assets_zip_holds_many";
+
+    /// <summary>That the <c>{file}</c> in the zip chosen is too large to make the assets from.</summary>
+    public const string ZipTooLarge = "assets_zip_too_large";
+
     /// <summary>That there is no file at the <c>{path}</c> the launcher gave.</summary>
     public const string NoFileAt = "assets_no_file_at";
 
