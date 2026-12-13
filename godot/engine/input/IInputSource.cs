@@ -30,4 +30,12 @@ public interface IInputSource
     /// two updates is still seen once (#4814, #4846); none for a source that gives no fingers.
     /// </summary>
     IReadOnlyList<Touch> TakeTouches() => [];
+
+    /// <summary>
+    /// Has the player feel <paramref name="rumble"/> on the device their actions come from, in place of whatever rumble
+    /// is felt there; nothing for a source with no device in the player's hands, as a recording played has none.
+    /// </summary>
+    void Feel(Rumble rumble)
+    {
+    }
 }

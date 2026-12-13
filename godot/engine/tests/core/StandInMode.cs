@@ -36,6 +36,9 @@ public partial class StandInMode : GameMode
     /// <summary>How many of this mode's updates saw the jump action newly pressed.</summary>
     public int JumpPresses { get; private set; }
 
+    /// <summary>The rumbles it asks for, by the number of its update that asks, from one.</summary>
+    public IReadOnlyDictionary<int, Rumble> RumblesAsked { get; init; } = new Dictionary<int, Rumble>();
+
     /// <inheritdoc/>
     protected override void Enter()
     {
@@ -50,6 +53,8 @@ public partial class StandInMode : GameMode
         ClockAtEachUpdate.Add(Session.Clock.Updates);
         if (input.WasPressed(GameAction.Jump))
             JumpPresses++;
+        if (RumblesAsked.TryGetValue(UpdatesRun, out Rumble? rumble))
+            Session.Sounds.RequestRumble(rumble);
         return UpdatesBeforeHandOver > 0 && UpdatesRun == UpdatesBeforeHandOver
             ? new StandInMode { Name = "Second" }
             : this;

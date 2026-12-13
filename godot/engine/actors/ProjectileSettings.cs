@@ -1,4 +1,5 @@
 using Engine.Content;
+using Engine.Input;
 using Engine.Shared;
 using Engine.World;
 
@@ -180,6 +181,9 @@ public sealed record ProjectileSettings
     /// <summary>The sound asked for as it ends, by name; empty for none.</summary>
     public string EndingSound { get; init; } = "";
 
+    /// <summary>The rumble the player feels as it ends, as its explosion is felt ("ending_rumble"); null for none.</summary>
+    public Rumble? EndingRumble { get; init; }
+
     /// <summary>
     /// The data file of the timeline it plays itself when a shot destroys it, where it is; empty for one that is
     /// gone on its next update, leaving what it drops then. Shot down, the projectile holds still, stops shots no
@@ -233,6 +237,7 @@ public sealed record ProjectileSettings
             ShotTimeline = data.ShotTimeline ?? "",
             EndingBurst = data.EndingBurst ?? "",
             EndingSound = data.EndingSound ?? "",
+            EndingRumble = data.EndingRumble is { } endingRumble ? Rumble.From(endingRumble) : null,
             Drops = data.Drops is { } drops ? DropTable.From(drops) : null,
         };
         if (settings.Width <= 0 || settings.Height <= 0 || settings.LastsUpdates < 0)

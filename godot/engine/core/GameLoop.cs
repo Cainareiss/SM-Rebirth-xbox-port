@@ -22,6 +22,9 @@ public partial class GameLoop : Node
     /// <summary>Makes each update's input, once started.</summary>
     private InputSampler? _input;
 
+    /// <summary>Where the player's actions come from, once started: what each rumble the game starts is felt on.</summary>
+    private IInputSource? _source;
+
     /// <summary>The recording of the session the player asked for by starting the game with --record; none otherwise.</summary>
     private InputRecording? _recording;
 
@@ -69,6 +72,7 @@ public partial class GameLoop : Node
         definition.CheckRememberedNames(content);
         GodotValuesLetGo.KeepUntilShutdown();
         _input = new InputSampler(source);
+        _source = source;
         _session = new GameSession(definition, Picture, content, mods, saves, options);
     }
 
@@ -76,10 +80,14 @@ public partial class GameLoop : Node
     /// <exception cref="InvalidOperationException">The loop has not been started.</exception>
     public GameSession Session => _session ?? throw new InvalidOperationException("The game loop has not been started.");
 
-    /// <summary>Plays one update: takes the update's input and steps the session.</summary>
+    /// <summary>
+    /// Plays one update: takes the update's input and steps the session, then has the player feel on the source of
+    /// their actions the rumble the update started, if it started one.
+    /// </summary>
     public void Step()
     {
         InputSampler input = _input ?? throw new InvalidOperationException("The game loop has not been started.");
+        IInputSource source = _source ?? throw new InvalidOperationException("The game loop has not been started.");
         long update = Session.UpdateNumber + 1;
         // A recording played has the picture the size it was as each update was played.
         if (_playback is not null && _playback.ScreenChangesOn(update))
@@ -89,6 +97,8 @@ public partial class GameLoop : Node
         GameInput sampled = input.Sample();
         _recording?.Played(update, sampled);
         Session.Step(sampled);
+        if (Session.Sounds.TakeRumble() is { } rumble)
+            source.Feel(rumble);
         _recording?.Arrived(Session.UpdateNumber, Session.LastArrival);
     }
 

@@ -35,6 +35,9 @@ public sealed class FrameTimeline
     /// <summary>The steps, in order.</summary>
     public IReadOnlyList<TimelineStep> Steps { get; }
 
+    /// <summary>How many updates its steps last, played once through.</summary>
+    public int Updates => Steps.Sum(step => step.Updates);
+
     /// <summary>The step played after the last one; null when the timeline ends there.</summary>
     public int? LoopsTo { get; }
 

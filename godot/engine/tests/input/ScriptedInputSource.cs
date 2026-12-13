@@ -17,4 +17,13 @@ public sealed class ScriptedInputSource : IInputSource
 
     /// <inheritdoc/>
     public IReadOnlyList<string> TakeButtonsPressed() => [];
+
+    /// <summary>The rumbles the player was given to feel, in order, each with the number of the update that gave it.</summary>
+    public List<(long Update, Rumble Rumble)> Felt { get; } = [];
+
+    /// <summary>The session whose updates the rumbles felt are counted by; none until set.</summary>
+    public Engine.Core.GameSession? Session { get; set; }
+
+    /// <inheritdoc/>
+    public void Feel(Rumble rumble) => Felt.Add((Session?.UpdateNumber ?? throw new InvalidOperationException("The source was given no session."), rumble));
 }

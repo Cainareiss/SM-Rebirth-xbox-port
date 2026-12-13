@@ -1,12 +1,15 @@
+using Engine.Input;
 using Engine.World;
 
 namespace Engine.Core;
 
 /// <summary>
-/// Where gameplay asks to hear something. A sound is asked for by name, on a named channel, with a priority; music
-/// by name. It plays nothing itself and decides nothing itself: the session's <see cref="ISoundFlow"/> says whether
-/// each request is let in and when it starts, and the audio director plays what has started. Because the flow is
-/// moved on once an update by the game, the few behaviours that wait on sound never depend on a sound device's timing.
+/// Where gameplay asks to hear something, and to feel it. A sound is asked for by name, on a named channel, with a
+/// priority; music by name. It plays nothing itself and decides nothing itself: the session's <see cref="ISoundFlow"/>
+/// says whether each request is let in and when it starts, and the audio director plays what has started. Because the
+/// flow is moved on once an update by the game, the few behaviours that wait on sound never depend on a sound device's
+/// timing. A rumble, felt in the player's hands as an explosion is heard, is asked for here too; which one is felt is
+/// decided here (<see cref="Rumbles"/>), and the game loop has the player feel each that starts.
 /// </summary>
 public sealed class SoundRequests
 {
@@ -19,6 +22,9 @@ public sealed class SoundRequests
 
     /// <summary>How what is asked for comes to be heard.</summary>
     public ISoundFlow Flow { get; }
+
+    /// <summary>What is asked to be felt, and the rumble felt now.</summary>
+    private readonly Rumbles _rumbles = new();
 
     /// <summary>The music playing, by name, as gameplay sees it; empty for silence.</summary>
     public string Music => Flow.Music;
@@ -106,8 +112,18 @@ public sealed class SoundRequests
     /// <summary>The sounds that started since they were last taken. The audio director takes them once per update.</summary>
     public IReadOnlyList<AcceptedSound> TakeAccepted() => Flow.TakeStarted();
 
+    /// <summary>Asks for <paramref name="rumble"/> to be felt from this update, unless the one felt now holds (<see cref="Rumbles"/>).</summary>
+    public void RequestRumble(Rumble rumble) => _rumbles.Request(rumble);
+
+    /// <summary>The rumble that started since it was last taken; none if none did. The game loop takes it once per update.</summary>
+    public Rumble? TakeRumble() => _rumbles.TakeStarted();
+
     /// <summary>Opens an update, before the mode in control plays it.</summary>
-    internal void OpenUpdate(bool musicTurn) => Flow.OpenUpdate(musicTurn);
+    internal void OpenUpdate(bool musicTurn)
+    {
+        Flow.OpenUpdate(musicTurn);
+        _rumbles.OpenUpdate();
+    }
 
     /// <summary>Closes an update, after the mode in control has played it.</summary>
     internal void CloseUpdate(ClosingSoundWork work) => Flow.CloseUpdate(work);

@@ -1442,7 +1442,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         Leave(room);
     }
 
-    /// <summary>Leaves at <paramref name="at"/> what the projectile's settings say its ending leaves: its effect, its burst and its sound.</summary>
+    /// <summary>Leaves at <paramref name="at"/> what the projectile's settings say its ending leaves: its effect, its burst, its sound and its rumble.</summary>
     private void LeaveEnding(Room room, PixelPosition at)
     {
         if (_settings.EndingEffect.Length > 0)
@@ -1462,6 +1462,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
         if (_settings.EndingSound.Length > 0)
             room.Session.Sounds.Request(_settings.EndingSound, from: this);
+        if (_settings.EndingRumble is { } rumble)
+            room.Session.Sounds.RequestRumble(rumble);
     }
 
     /// <summary>
