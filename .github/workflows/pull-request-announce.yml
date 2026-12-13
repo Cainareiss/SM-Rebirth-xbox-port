@@ -1,16 +1,18 @@
 name: Announce pull request
 
 # A pull request opened, merged or closed on the repository is posted to Discord through the webhook in
-# DISCORD_PRS_WEBHOOK_URL. pull_request_target runs this file as main holds it, with the secret, for pull requests from
+# DISCORD_PRS_WEBHOOK_URL. Drafts are not posted: a draft is posted when it is marked ready for review, and a draft
+# closed is not posted. pull_request_target runs this file as main holds it, with the secret, for pull requests from
 # forks too; it checks out nothing, and reads the pull request only from the event.
 on:
   pull_request_target:
-    types: [opened, closed]
+    types: [opened, ready_for_review, closed]
 
 permissions: {}
 
 jobs:
   announce:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - name: Post to Discord
@@ -28,6 +30,7 @@ jobs:
         run: |
           case "$PR_ACTION:$PR_MERGED" in
             opened:*) line="opened by $PR_AUTHOR" ;;
+            ready_for_review:*) line="opened by $PR_AUTHOR, ready for review" ;;
             closed:true) line="merged by $PR_SENDER" ;;
             closed:false) line="closed without merging by $PR_SENDER" ;;
             *) echo "Unexpected pull request event: $PR_ACTION, merged $PR_MERGED" >&2; exit 1 ;;
