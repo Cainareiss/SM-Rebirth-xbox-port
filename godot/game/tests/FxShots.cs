@@ -309,6 +309,9 @@ public partial class FxShots : Node
         ("spin_t4757_spriteimport_at40.70.80", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 81),
         ("rollright110_t4757_none_at70", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 48, 150, Facing.Right, false, 71),
         ("rollright110_t4757_spriteimport_at70", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 48, 150, Facing.Right, false, 71),
+        // #4890: a spin jump with the Screw Attack through Parlor's Skrees, 3D effects on and off.
+        ("spin_t4890_3d_zebesawake_equip_at78.80.82.84.86.88.92.96", "res://game/rooms/crateria/parlor.tscn", "-", 560, 150, Facing.Right, false, 101),
+        ("spin_t4890_no3d_zebesawake_equip_at78.80.82.84.86.88.92.96", "res://game/rooms/crateria/parlor.tscn", "-", 560, 150, Facing.Right, false, 101),
     ];
 
     private int _index = -1;
