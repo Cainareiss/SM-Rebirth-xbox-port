@@ -6,14 +6,15 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your Super Metroid ROM (.smc or .sfc), Japan/USA v1.0",
+      "label": "Your Super Metroid ROM (.smc, .sfc, or a .zip holding one), Japan/USA v1.0",
       "help": "Unpatched, with or without a 512-byte copier header. PAL images and other revisions don't work.",
       "formats": [
         {
           "type": "file",
           "extensions": [
             "smc",
-            "sfc"
+            "sfc",
+            "zip"
           ]
         }
       ],

@@ -51,9 +51,10 @@ public static class AssetsPreparation
             {
                 if (!File.Exists(source))
                     throw new WrongSourceException(words.Get(SetupWords.NoFileAt, ("path", source)));
-                byte[] bytes = File.ReadAllBytes(source);
-                if (bytes.Length == 0)
+                byte[] chosen = File.ReadAllBytes(source);
+                if (chosen.Length == 0)
                     throw new WrongSourceException(words.Get(SetupWords.EmptyFile, ("path", source)));
+                byte[] bytes = assets.SourceIn(chosen, words);
                 if (!assets.IsNeeded && assets.Keeps(bytes))
                     return AlreadyBuilt(output);
                 assets.Keep(bytes);
