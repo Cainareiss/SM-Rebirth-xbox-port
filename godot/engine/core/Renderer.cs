@@ -38,6 +38,12 @@ public sealed record Renderer(string Method, string Driver)
     /// <summary>Whether the renderer is chosen in the game: on a computer, drawn in a window. A handheld draws as the project says.</summary>
     public static bool AreChosen => OS.HasFeature("pc") && DisplayServer.GetName() != "headless";
 
+    /// <summary>
+    /// Whether anything is drawn: not where Godot runs headless, as the checks and the movies' replays do, on its dummy
+    /// renderer, where a viewport is never drawn and has no picture to read back.
+    /// </summary>
+    public static bool Draws => DisplayServer.GetName() != "headless";
+
     /// <summary>Whether Godot reads the renderer chosen as it starts: in an exported game, whose project settings name the file.</summary>
     public static bool StartsAsChosen => OS.HasFeature("template");
 
