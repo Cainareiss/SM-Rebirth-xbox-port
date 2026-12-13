@@ -204,11 +204,20 @@ public sealed class ContentLibrary
     /// again: whoever shows it loads it again. Returns whether it changed what is laid over the tree.
     /// </summary>
     /// <exception cref="DirectoryNotFoundException">A folder is not there.</exception>
-    public bool LayOver(IReadOnlyList<string> folders)
+    public bool LayOver(IReadOnlyList<string> folders) => Lay(folders, filesChanged: false);
+
+    /// <summary>
+    /// Lays the folders at <paramref name="folders"/> over the tree as <see cref="LayOver"/> does, their files read again
+    /// though the folders are those laid already: a mod's files replaced in its folder, as an update replaces them.
+    /// </summary>
+    /// <exception cref="DirectoryNotFoundException">A folder is not there.</exception>
+    public void LayOverChanged(IReadOnlyList<string> folders) => Lay(folders, filesChanged: true);
+
+    private bool Lay(IReadOnlyList<string> folders, bool filesChanged)
     {
         ArgumentNullException.ThrowIfNull(folders);
         string[] full = [.. folders.Select(Path.GetFullPath)];
-        if (full.SequenceEqual(_textures.Layers, StringComparer.OrdinalIgnoreCase))
+        if (!filesChanged && full.SequenceEqual(_textures.Layers, StringComparer.OrdinalIgnoreCase))
             return false;
         if (full.FirstOrDefault(folder => !Directory.Exists(folder)) is { } missing)
             throw new DirectoryNotFoundException($"There is no folder to lay over the assets at {missing}.");

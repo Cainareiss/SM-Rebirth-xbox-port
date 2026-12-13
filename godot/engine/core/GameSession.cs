@@ -83,16 +83,29 @@ public sealed class GameSession
     /// <summary>The mods installed, whose switched-on ones are laid over the assets (<see cref="LayMods"/>).</summary>
     public InstalledMods Mods { get; }
 
+    /// <summary>The mods' files as last laid over the assets (<see cref="InstalledMods.Revision"/>).</summary>
+    private int _modsRevision;
+
     /// <summary>
     /// Lays the mods switched on over the assets, but for those that change play while play is held to the game's own
     /// (<see cref="GameDefinition.HoldsPlayToItsOwn"/>): as the session begins, and again whenever the mods or the hold may
-    /// have changed. Where that changes what is laid, the words and their font are read again as next asked. Returns
-    /// whether it changed what is laid.
+    /// have changed, their files read again where they have changed in their folders (an update). Where that changes what
+    /// is laid, the words and their font are read again as next asked. Returns whether it changed what is laid.
     /// </summary>
     public bool LayMods()
     {
-        if (!Content.LayOver(Mods.Layers(Definition.HoldsPlayToItsOwn(this))))
+        IReadOnlyList<string> layers = Mods.Layers(Definition.HoldsPlayToItsOwn(this));
+        // A mod updated keeps its folder: where the mods' files have changed since they were laid, they are read again.
+        if (Mods.Revision != _modsRevision)
+        {
+            _modsRevision = Mods.Revision;
+            Content.LayOverChanged(layers);
+        }
+        else if (!Content.LayOver(layers))
+        {
             return false;
+        }
+
         _text = null;
         _font = null;
         return true;

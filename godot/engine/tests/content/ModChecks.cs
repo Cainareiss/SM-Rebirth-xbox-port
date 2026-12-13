@@ -146,6 +146,27 @@ public sealed class ModChecks
         Expect.True(assets.Library.LoadMusic("music/hum.ogg", loops: true) is AudioStreamOggVorbis, "uninstalled, the game's own plays again");
     }
 
+    /// <summary>
+    /// A mod updated in place, its folder where it was, is read again where the mods' files have changed: its data is the
+    /// new version's, not what was read of the old one when it was first laid.
+    /// </summary>
+    [Check]
+    public void AModUpdatedInItsFolderIsReadAgain()
+    {
+        using var assets = new TempAssets().With("data/thing.json", "{\"value\": 0}");
+        using var store = new ModStore();
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("pack"), ("data/thing.json", "{\"value\": 1}"u8.ToArray())), folder));
+        int laid = store.Mods.Revision;
+        assets.Library.LayOver(store.Mods.Layers(playHeld: false));
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("pack", "2"), ("data/thing.json", "{\"value\": 2}"u8.ToArray())), folder));
+        Expect.True(store.Mods.Revision != laid, "the update changes the mods' files");
+        Expect.False(assets.Library.LayOver(store.Mods.Layers(playHeld: false)), "the same folders are laid again");
+        assets.Library.LayOverChanged(store.Mods.Layers(playHeld: false));
+        string read = "";
+        assets.Library.ReadData("data/thing.json", text => read = text);
+        Expect.True(read.Contains('2', StringComparison.Ordinal), $"the new version's data is read, not {read}");
+    }
+
     [Check]
     public void AModIsInstalledSwitchedOrderedAndTakenAway()
     {
