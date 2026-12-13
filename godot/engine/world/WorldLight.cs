@@ -11,10 +11,10 @@ namespace Engine.World;
 /// menus) is not darkened. It holds too which of the experiment's looks are shown (<see cref="Shows"/>): each can be
 /// switched off on its own, and every effect of a kind reads its switch where it decides whether to show. The lights
 /// cast onto the room and what casts their shadows are every light and every occluder in the game, so it switches
-/// those itself, as each comes into the game and whenever their look is switched; and keeps them, for the room's air,
-/// which draws its lights itself (<see cref="AirLight"/>, #4737): every light in the game (<see cref="Lights"/>), and
-/// the outlines of everything that casts shadows (<see cref="Casting"/>), told by what makes each occluder. Presentation
-/// alone: nothing of play reads it.
+/// those itself, as each comes into the game and whenever their look is switched; and keeps them, for its fields
+/// (<see cref="Fields"/>, #4892), where the lights are added up once a frame for the room's rock and its air to read:
+/// every light in the game (<see cref="Lights"/>), and the outlines of everything that casts shadows
+/// (<see cref="Casting"/>), told by what makes each occluder. Presentation alone: nothing of play reads it.
 /// </summary>
 public sealed class WorldLight
 {
@@ -44,6 +44,8 @@ public sealed class WorldLight
         ArgumentNullException.ThrowIfNull(host);
         _host = host;
         host.AddChild(_cover);
+        Fields = new LightFields(this);
+        host.AddChild(Fields);
         if (host.IsInsideTree())
             Watch();
         else
@@ -74,12 +76,15 @@ public sealed class WorldLight
         };
     }
 
+    /// <summary>Its lights added up once a frame, for what of a room is lit over the whole display to read.</summary>
+    internal LightFields Fields { get; }
+
     /// <summary>Every light in the game, in the order each came into it.</summary>
     internal IReadOnlyList<Light2D> Lights => _lights;
 
     /// <summary>
     /// The outlines of everything that casts shadows in the game, each told by what makes its occluders
-    /// (<see cref="Cast"/>): the air's light makes its shadows from them.
+    /// (<see cref="Cast"/>): its fields make their lights' shadows from them.
     /// </summary>
     internal IReadOnlyList<ShadowOutlines> Casting => _casting;
 
@@ -122,14 +127,14 @@ public sealed class WorldLight
     /// <summary>
     /// A node that has come into the game: a light is kept and takes its look's switch, as an occluder does. An
     /// occluder must be one whose maker tells its outlines (the terrain's, or a thing's <see cref="Actors.Components.BlocksLight"/>):
-    /// nothing would tell the air's light when another changed, so another throws.
+    /// nothing would tell its fields when another changed, so another throws.
     /// </summary>
     private void Joined(Node node)
     {
         if (node is Light2D light)
             _lights.Add(light);
         else if (node is LightOccluder2D and not Actors.Components.BlocksLight && node.GetParent() is not TerrainShadows)
-            throw new InvalidOperationException($"{node.GetPath()} casts shadows and is neither the terrain's occluder nor a BlocksLight: nothing tells the air's light its outline.");
+            throw new InvalidOperationException($"{node.GetPath()} casts shadows and is neither the terrain's occluder nor a BlocksLight: nothing tells the light's fields its outline.");
         Switched(node);
     }
 

@@ -36,8 +36,8 @@ public partial class TerrainShadows : Node2D
     internal Terrain? Of { get; set; }
 
     /// <summary>
-    /// Its occluders' outlines, as numbers: told each patch's as the patch is cast, for the air's light, which makes
-    /// its shadows from them itself (<see cref="AirLight"/>, #4737).
+    /// Its occluders' outlines, as numbers: told each patch's as the patch is cast, for the light's fields, which make
+    /// their lights' shadows from them themselves (<see cref="LightFields"/>, #4737).
     /// </summary>
     internal ShadowOutlines Outlines { get; }
 

@@ -3,16 +3,16 @@ using Godot;
 namespace Engine.World;
 
 /// <summary>
-/// One light's row of shadow distances for the air's light (<see cref="AirBeam"/>, #4737), laid out as a row of Godot's
+/// One light's row of shadow distances for the light's fields (<see cref="FieldLight"/>, #4737), laid out as a row of Godot's
 /// own shadow atlas is: four quarters of <c>rendering/2d/shadow_atlas/size</c> / 4 texels, each texel holding the
 /// distance along its quarter's axis, as a share of the light's far distance, to the nearest outline its middle looks
 /// along (Godot 4.7.2: rasterizer_canvas_gles3.cpp, light_update_shadow; canvas_occlusion.glsl), or the far distance
 /// itself where it looks at none, as Godot's row is cleared to. It is made on the CPU from the outlines within the
 /// light's far distance (<see cref="ShadowOutlines"/>) and sent to a texture; nothing is read back. Made as Godot makes
-/// its own, to the texel: the picture of the air's light with it is Godot's within 1 of 255 (#4737, step 4a).
+/// its own, to the texel: the air's light drawn with it the display's size was Godot's within 1 of 255 (#4737, step 4a).
 /// Presentation alone: nothing of play reads it.
 /// </summary>
-internal sealed class AirShadowRow
+internal sealed class ShadowRow
 {
     /// <summary>How many texels a row holds: Godot's own, four whole quarters.</summary>
     internal static readonly int Width = WidthSet();

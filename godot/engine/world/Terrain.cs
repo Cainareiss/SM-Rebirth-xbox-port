@@ -1305,10 +1305,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         // Lit, the layers take no light themselves: each has its own light, drawn at its own depth, as it is.
         foreach (TerrainLayer layer in (TerrainLayer[])[_midGround!, _wall!, _foreground!])
             layer.LightMask = 0;
-        _light = new TerrainLight { Name = "Light", LightMask = BehindFront.Lit };
+        _light = new TerrainLight { Name = "Light" };
         AddChild(_light, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _light, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.Wall, tiles));
-        _midLight = new TerrainLight { Name = "MidGroundLight", RoomPlace = this, ZAsRelative = false, ZIndex = RoomDepth.MidGround, LightMask = BehindFront.Lit };
+        _midLight = new TerrainLight { Name = "MidGroundLight", RoomPlace = this, ZAsRelative = false, ZIndex = RoomDepth.MidGround };
         AddChild(_midLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _midLight, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.MidGround, tiles));
         _air = new AirLight { Name = "Air" };
@@ -1350,7 +1350,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         // The rock in front is the room's walls, most of its rock, its slopes and partial blocks by their rock too
         // (#4520), and every light falls on its face, her visor's too (#4465): kept off it with what she stands inside
         // (#4099), no wall showed an edge where her light met it.
-        _frontLight = new TerrainLight { Name = "FrontLight", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, LightMask = BehindFront.Lit };
+        _frontLight = new TerrainLight { Name = "FrontLight", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront };
         AddChild(_frontLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _frontLight, (on, tiles) => DrawFront(on, FrontTiles.Rock, tiles));
         // A tile's picture goes on into the next tile's: its edge is no outline. Its pictures lie in the atlas's cells.
@@ -1370,7 +1370,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _frontWallLight = new TerrainLight
         {
             Name = "FrontWallLight", Lights = TerrainLight.Part.Open, RoomPlace = this, ZAsRelative = false,
-            ZIndex = RoomDepth.TilesInFront, LightMask = BehindFront.Lit,
+            ZIndex = RoomDepth.TilesInFront,
         };
         AddChild(_frontWallLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _frontWallLight, (on, tiles) => DrawFront(on, FrontTiles.Shaped, tiles));

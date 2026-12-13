@@ -3,14 +3,14 @@ using Godot;
 namespace Engine.World;
 
 /// <summary>
-/// The outlines one thing casts shadows from, kept as numbers for the air's light (<see cref="AirLight"/>, #4737), which
-/// makes its lights' shadows itself from the outlines Godot is given: each occluder's corners in the thing's own pixels,
+/// The outlines one thing casts shadows from, kept as numbers for the light's fields (<see cref="LightFields"/>, #4737), which
+/// make their lights' shadows themselves from the outlines Godot is given: each occluder's corners in the thing's own pixels,
 /// which side of it casts and the occluder mask it casts for, every length of them kept by where it lies (cells of
 /// <see cref="Cell"/> pixels) so that a light weighs those within its reach alone, however large the room; with where
 /// the thing stands on the canvas and whether it is shown. The thing that makes the occluders tells it what they are as
 /// it makes them (<see cref="TerrainShadows"/>, <see cref="Actors.Components.BlocksLight"/>): no occluder is asked
 /// anything while the game plays. Where the thing stands is read (<see cref="At"/>), and told to no one: a light's
-/// row is kept by where each thing within its reach stood (<see cref="AirBeam"/>). Presentation alone: nothing of play
+/// row is kept by where each thing within its reach stood (<see cref="FieldLight"/>). Presentation alone: nothing of play
 /// reads it.
 /// </summary>
 /// <param name="of">The thing whose occluders these are: where it stands and whether it is shown are theirs.</param>
@@ -127,8 +127,8 @@ internal sealed class ShadowOutlines(Node2D of)
     }
 
     /// <summary>
-    /// Follows the thing as it is now: where it stands and whether it is shown. The air's light asks once a frame, as
-    /// it looks at its lights: Godot tells a node it has moved only after every node's frame, a frame late for it.
+    /// Follows the thing as it is now: where it stands and whether it is shown. The light's fields ask once a frame, as
+    /// they look at their lights: Godot tells a node it has moved only after every node's frame, a frame late for it.
     /// </summary>
     internal void Follow()
     {

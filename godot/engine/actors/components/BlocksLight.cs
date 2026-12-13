@@ -9,8 +9,8 @@ namespace Engine.Actors.Components;
 /// casting the room's shadows as the terrain's solid tiles do, while that collider is enabled; none while it is not, as
 /// when the door has opened. It stands where its thing stands. One a glow makes for itself (<see cref="OwnGlowMask"/>,
 /// <see cref="SurfaceEmission.BlockedBy"/>) stops that glow's light alone. It tells its outline, as numbers, to its
-/// room's light as it shapes itself (<see cref="World.ShadowOutlines"/>), for the air's light, which makes its shadows
-/// itself (<see cref="World.AirLight"/>, #4737). Presentation alone: nothing of play reads it.
+/// room's light as it shapes itself (<see cref="World.ShadowOutlines"/>), for the light's fields, which make their
+/// lights' shadows themselves (<see cref="World.LightFields"/>, #4737). Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class BlocksLight : LightOccluder2D
 {
