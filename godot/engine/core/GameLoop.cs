@@ -206,6 +206,11 @@ public partial class GameLoop : Node
             var mods = new InstalledMods(PlayerFiles.PathOf(InstalledMods.Folder), definition.IsLookOrSound);
             Start(definition, source, ContentLibrary.ForProject(), mods, saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
+
+            // The picture changes once an update, so it is drawn at most once an update: a screen refreshed faster would
+            // only have the same picture drawn again, five times over at 300 Hz, where a player found the game lagging
+            // (#4883).
+            Godot.Engine.MaxFps = Godot.Engine.PhysicsTicksPerSecond;
             FitToWindow();
             _setsWindow = WindowIsSettable;
             SetWindow();
