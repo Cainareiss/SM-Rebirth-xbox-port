@@ -257,9 +257,12 @@ Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#pr
 
 ## Ejemplos
 
-La carpeta [`Mods`](../Mods) del repositorio propio del juego lleva dos:
+La carpeta [`Mods`](../Mods) del repositorio propio del juego lleva tres:
 
 - **Example** cambia un texto: el PLAY del título pasa a ser START.
 - **Super Metroid Redux** está hecho de opciones, su **Physics**, su **Heavy Physics** (colocada sobre la física cuando
   las dos están activadas) y su **Weapon Cooldown**, cada una una carpeta de archivos de datos que dan solo los valores
   que Redux cambia.
+- **Randomizer** aleatoriza una partida nueva, desde la versión 1.6.0 del juego: su carpeta `randomizer` da la lógica,
+  los mapas y los ajustes de la página, y sus opciones **Hard** y **Medium**, conjuntos de técnicas más difíciles con
+  que cuenta la lógica.
