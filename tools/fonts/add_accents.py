@@ -11,7 +11,9 @@ higher. One without a slash gets a diagonal of its stroke across its capital E's
 and one without an underscore its E's bottom bar: a GitHub repository is typed and named with them on the page of mods
 (#4860). One without square brackets gets, for an opening one, its E's upright stroke and its top and bottom bars cut
 to three strokes wide, and the same turned about for a closing one: the page of mods shows a mod's game versions as
-NuGet writes a range of them (#4860). A character the font already has is left as it is, so the tool may be run again.
+NuGet writes a range of them (#4860). One without an upward arrow gets a shaft of its stroke up the middle of its E's
+box and a head widening a pixel each side a row from the top to its E's width: the page of mods marks a mod with a
+newer version so (#4904). A character the font already has is left as it is, so the tool may be run again.
 
     python tools/fonts/add_accents.py        (from the root of the working tree)
 """
@@ -204,6 +206,17 @@ def main():
                 stops.append(('[', 'E', opening))
             if ord(']') not in cmap:
                 stops.append((']', 'E', {(e_left + wide - 1 - (x - e_left), row) for x, row in opening}))
+        if ord('↑') not in cmap:
+            # An upward arrow in E's box: a shaft of its stroke up the middle, and a head from its top whose rows widen a
+            # pixel each side a row, to E's width.
+            middle = e_left + (e_right - e_left) // 2 - (stroke - 1) // 2
+            arrow = {(middle + wide, row) for row in range(e_top, e_bottom + 1) for wide in range(stroke)}
+            for row in range(e_top, e_bottom + 1):
+                spread = row - e_top
+                if middle - spread < e_left or middle + stroke - 1 + spread > e_right:
+                    break
+                arrow |= {(x, row) for x in range(middle - spread, middle + stroke + spread)}
+            stops.append(('↑', 'E', arrow))
         for character, base, drawn in stops:
             pen = TTGlyphPen(glyphs)
             for x, row in sorted(drawn):

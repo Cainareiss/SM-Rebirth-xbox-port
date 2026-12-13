@@ -416,6 +416,7 @@
   "mods_uninstalled": "DESINSTALADO {name}",
   "mods_up_to_date": "ACTUALIZADO",
   "mods_update": "ACTUALIZAR",
+  "mods_update_offered": "↑ {name}",
   "mods_version": "VERSIÓN {version}",
   "mods_working": "TRABAJANDO...",
   "morph_ball_controls": "PULSA ABAJO DOS VECES PARA HACERTE BOLA.",

@@ -229,6 +229,7 @@ public sealed partial class EngineAssetWriter
         ["mods_move_up"] = "MOVE UP",
         ["mods_move_down"] = "MOVE DOWN",
         ["mods_update"] = "UPDATE",
+        ["mods_update_offered"] = "\u2191 {name}",
         ["mods_uninstall"] = "UNINSTALL",
         ["mods_tags"] = "TAGS {tags}",
         ["mods_tag"] = "TAG",

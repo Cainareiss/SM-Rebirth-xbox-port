@@ -289,39 +289,11 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // #4884: libretro's slang pack imported as downloaded, two of its presets drawn; #4885: a single shader imported.
-        ("filter_t4884_none_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
-        ("filter_t4884_shaderimport_set-filter=shaders_slang~crt~zfast-crt.slangp_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
-        ("filter_t4884_shaderimport_set-filter=shaders_slang~crt~crt-royale.slangp_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
-        ("filter_t4885_shaderimport_set-filter=crt-pi.glslp_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
-        // #4882: the RANDOMIZER page as it opens.
-        ("randomizer_t4882_randomizer_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
-        // #4886: a door MAP's first map walls up, and the pause's map of that world, each with the authored world's.
-        ("map_t4886_walled_randomizer_at30", "res://game/rooms/brinstar/skree_boost.tscn", "-", 440, 140, Facing.Right, false, 31),
-        ("map_t4886_walled_mapworld0_randomizer_at30", "res://game/rooms/brinstar/skree_boost.tscn", "-", 440, 140, Facing.Right, false, 31),
-        ("pausemap_t4886_revealall_randomizer_at150", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 151),
-        ("pausemap_t4886_mapworld0_revealall_randomizer_at150", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 151),
-        // #4757: a SpriteSomething sheet imported as the MODS page's IMPORT makes it, Samus standing, running, spinning and
-        // rolled, beside the same without it.
-        ("stand_t4757_none_at60", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 61),
-        ("stand_t4757_spriteimport_at60", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 61),
-        ("spin_t4757_none_at40.70.80", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 81),
-        ("spin_t4757_spriteimport_at40.70.80", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 81),
-        ("rollright110_t4757_none_at70", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 48, 150, Facing.Right, false, 71),
-        ("rollright110_t4757_spriteimport_at70", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 48, 150, Facing.Right, false, 71),
-        // #4890: a spin jump with the Screw Attack through Parlor's Skrees, 3D effects on and off.
-        ("spin_t4890_3d_zebesawake_equip_at78.80.82.84.86.88.92.96", "res://game/rooms/crateria/parlor.tscn", "-", 560, 150, Facing.Right, false, 101),
-        ("spin_t4890_no3d_zebesawake_equip_at78.80.82.84.86.88.92.96", "res://game/rooms/crateria/parlor.tscn", "-", 560, 150, Facing.Right, false, 101),
-        // #4892: rooms of many lights, their rock and air lit from the light's fields.
-        ("fields_t4892_tunnel_door", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToKronicBoost", -1, -1, Facing.Left, false, 120),
-        ("fields_t4892_tunnel_middle", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToKronicBoost", 384, 96, Facing.Left, false, 120),
-        ("fields_t4892_tunnel_pillar", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToKronicBoost", 320, 80, Facing.Left, false, 120),
-        ("fields_t4892_tunnel_leftend", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToPurpleShaft", -1, -1, Facing.Right, false, 120),
-        ("fields_t4892_mainhall", "res://game/rooms/norfair/main_hall.tscn", "-", 344, 664, Facing.Left, false, 120),
-        ("fields_t4892_risingtide", "res://game/rooms/norfair/rising_tide.tscn", "-", 984, 152, Facing.Left, false, 120),
-        ("fields_t4892_motherbrain", "res://game/rooms/tourian/mother_brain.tscn", "-", 216, 152, Facing.Left, false, 120),
-        ("fields_t4892_greenshaft", "res://game/rooms/brinstar/green_brinstar_main_shaft.tscn", "-", 200, 872, Facing.Left, false, 120),
-        ("fields_t4892_crateriapb", "res://game/rooms/crateria/crateria_power_bombs.tscn", "-", 200, 152, Facing.Left, false, 120),
+        // #4904: the Example mod installed at 0.9.0, a version behind its repository's, marked with an up arrow on INSTALLED,
+        // BROWSE and SEARCH, the repositories read as the page of mods opens.
+        ("titlemods_t4904_installed_oldexample_then_c_at400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 401),
+        ("titlemods_t4904_browse_oldexample_then_dc_at400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 401),
+        ("titlemods_t4904_search_oldexample_then_ddcc_type-example_at450", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 451),
     ];
 
     private int _index = -1;

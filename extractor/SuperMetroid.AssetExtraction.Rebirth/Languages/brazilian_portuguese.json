@@ -416,6 +416,7 @@
   "mods_uninstalled": "{name} DESINSTALADO",
   "mods_up_to_date": "JÁ ESTÁ ATUALIZADO",
   "mods_update": "ATUALIZAR",
+  "mods_update_offered": "↑ {name}",
   "mods_version": "VERSÃO {version}",
   "mods_working": "AGUARDE...",
   "morph_ball_controls": "APERTE PARA BAIXO DUAS VEZES PARA SE ENROLAR.",
