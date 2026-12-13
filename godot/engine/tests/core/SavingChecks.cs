@@ -165,7 +165,7 @@ public sealed class SavingChecks
         // A game's standard buttons come before the engine's for a control with no binding yet.
         var gameStandard = new Dictionary<string, List<string>> { [GameAction.Cancel.Name] = ["key:Q"] };
         Options fresh = Options.Load(file, gameStandard);
-        Expect.True(fresh.Bindings[GameAction.Jump.Name].SequenceEqual(["key:X", "pad:0"]));
+        Expect.True(fresh.Bindings[GameAction.Jump.Name].SequenceEqual(["key:X", "face:0"]));
         Expect.True(fresh.Bindings[GameAction.Cancel.Name].SequenceEqual(["key:Q"]));
 
         fresh.Bindings[GameAction.Jump.Name] = ["key:Space"];
@@ -174,7 +174,7 @@ public sealed class SavingChecks
         Options read = Options.Load(file, gameStandard);
 
         Expect.True(read.Bindings[GameAction.Jump.Name].SequenceEqual(["key:Space"]));
-        Expect.True(read.Bindings[GameAction.Attack.Name].SequenceEqual(["key:Z", "pad:2"]));
+        Expect.True(read.Bindings[GameAction.Attack.Name].SequenceEqual(["key:Z", "face:2"]));
     }
 
     [Check]

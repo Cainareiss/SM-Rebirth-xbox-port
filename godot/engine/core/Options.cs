@@ -45,11 +45,15 @@ public sealed partial class Options
 
     /// <summary>
     /// The buttons bound to each control, by the control's name. A keyboard key is written "key:" and its name, such
-    /// as "key:Space"; a controller button "pad:" and its number; a controller's axis pushed one way "axis:", its
+    /// as "key:Space"; a controller's face button "face:" and where it lies, Godot's numbers for the places, 0 at the
+    /// bottom, 1 to the right, 2 to the left and 3 at the top (<see cref="FaceButton"/>); any other controller button
+    /// "pad:" and its number; a controller's axis pushed one way "axis:", its
     /// number and "+" or "-", such as "axis:5+", which is how a trigger, a stick or a pad that reports itself as axes
     /// is bound. A controller's binding holds for whichever controller is used. A control's standard buttons are a
     /// key and a controller's button, so that either works, and for the player's directions the left stick as well;
-    /// one the player has set has the one button they pressed.
+    /// one the player has set has the one button they pressed. A face button bound before #4896 is written "pad:" and
+    /// the number Godot gave it (<see cref="IsOldFaceButton"/>): it is read as it was, never written again, and shown
+    /// as nothing until the player binds that control again.
     /// </summary>
     public Dictionary<string, List<string>> Bindings { get; set; } = [];
 
@@ -66,6 +70,30 @@ public sealed partial class Options
     private Dictionary<string, Dictionary<string, PadSource>>? KeptLayouts { get; set; }
 
     /// <summary>
+    /// What the player said the face buttons of each kind of controller are labelled (<see cref="FaceLabels"/>), by
+    /// the id of the controller's kind (<see cref="ControllerInput.IdOf"/>) and the labels' name; a kind not in it takes
+    /// the default (<see cref="FaceLabels.Default"/>). The labels decide which button the menus confirm on and which
+    /// glyphs show (<see cref="FaceButtons"/>).
+    /// </summary>
+    public Dictionary<string, string> LabelsByKind => KeptFaceLabels ??= [];
+
+    /// <summary>The face buttons' labels as the file keeps them: missing from a file older than this.</summary>
+    [JsonName("FaceLabels")]
+    private Dictionary<string, string>? KeptFaceLabels { get; set; }
+
+    /// <summary>What the player has said the face buttons of the kind of controller <paramref name="id"/> are labelled, the default among them.</summary>
+    public FaceLabels ChosenLabels(string id) => FaceButtons.Parse(LabelsByKind.GetValueOrDefault(id));
+
+    /// <summary>Says the face buttons of the kind of controller <paramref name="id"/> are labelled <paramref name="labels"/>; the default is kept as nothing.</summary>
+    public void Label(string id, FaceLabels labels)
+    {
+        if (labels == FaceLabels.Default)
+            LabelsByKind.Remove(id);
+        else
+            LabelsByKind[id] = labels.ToString();
+    }
+
+    /// <summary>
     /// The engine's bindings for the controls of its own actions, which a game or a player may replace: a game by
     /// naming other standard buttons for a control (<see cref="Load"/>), a player by choosing.
     /// </summary>
@@ -76,11 +104,11 @@ public sealed partial class Options
         [GameAction.Right.Name] = ["key:Right", "pad:14", "axis:0+"],
         [GameAction.Up.Name] = ["key:Up", "pad:11", "axis:1-"],
         [GameAction.Down.Name] = ["key:Down", "pad:12", "axis:1+"],
-        [GameAction.Jump.Name] = ["key:X", "pad:0"],
-        [GameAction.Attack.Name] = ["key:Z", "pad:2"],
+        [GameAction.Jump.Name] = ["key:X", "face:0"],
+        [GameAction.Attack.Name] = ["key:Z", "face:2"],
         [GameAction.Pause.Name] = ["key:Enter", "pad:6"],
-        [GameAction.Confirm.Name] = ["key:X", "pad:0"],
-        [GameAction.Cancel.Name] = ["key:Z", "pad:1"],
+        [GameAction.Confirm.Name] = ["key:X"],
+        [GameAction.Cancel.Name] = ["key:Z"],
     };
 
     /// <summary>
@@ -224,6 +252,25 @@ public sealed partial class Options
 
     private static bool IsKey(string button) => button.StartsWith("key:", StringComparison.Ordinal);
 
+    /// <summary>The binding of a controller's face button by where it lies, Godot's 0 at the bottom, 1 to the right, 2 to the left and 3 at the top.</summary>
+    public static string FaceButton(int place) => $"face:{place}";
+
+    /// <summary>
+    /// The place a binding of a face button (<see cref="FaceButton"/>) names; none for any other binding, and none for
+    /// a face button bound before #4896 (<see cref="IsOldFaceButton"/>).
+    /// </summary>
+    public static int? FacePlaceOf(string button) =>
+        button.StartsWith("face:", StringComparison.Ordinal) && int.TryParse(button["face:".Length..], System.Globalization.CultureInfo.InvariantCulture, out int place) ? place : null;
+
+    /// <summary>
+    /// Whether <paramref name="button"/> is a face button as the options bound it before #4896, by the number Godot
+    /// gives it, "pad:0" to "pad:3": read as Godot gives that number, whatever is printed on it or where it lies; never
+    /// written now, so a binding the player makes takes the face button by where it lies (<see cref="FaceButton"/>).
+    /// </summary>
+    public static bool IsOldFaceButton(string button) =>
+        button.StartsWith("pad:", StringComparison.Ordinal)
+        && int.TryParse(button["pad:".Length..], System.Globalization.CultureInfo.InvariantCulture, out int number) && number is >= 0 and <= 3;
+
     /// <summary>
     /// Puts an action on a control. Among the actions of <paramref name="keptApart"/>, when the action is one of
     /// them, no two are on one control: the one that was on this control takes the one this action leaves, so the two
@@ -297,6 +344,8 @@ public sealed partial class Options
 
         if (parts.Length == 2 && parts[0] == "pad" && int.TryParse(parts[1], out int number) && number >= 0)
             return null;
+        if (FacePlaceOf(button) is >= 0 and < FaceButtons.Count)
+            return null;
         if (parts.Length == 2 && parts[0] == "axis" && parts[1].Length >= 2 && parts[1][^1] is '+' or '-'
             && int.TryParse(parts[1][..^1], out int axis) && axis >= 0)
         {
@@ -304,6 +353,6 @@ public sealed partial class Options
         }
 
         throw new InvalidDataException(
-            $"The binding \"{button}\" for \"{action}\" is not \"key:\" and a key's name, \"pad:\" and a button's number, or \"axis:\", an axis's number and \"+\" or \"-\".");
+            $"The binding \"{button}\" for \"{action}\" is not \"key:\" and a key's name, \"face:\" and a face button's place, \"pad:\" and a button's number, or \"axis:\", an axis's number and \"+\" or \"-\".");
     }
 }

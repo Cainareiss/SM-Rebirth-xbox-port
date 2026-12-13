@@ -49,6 +49,9 @@ public partial class DeviceInputSource : Node, IInputSource
     /// </summary>
     private int? _controllerPlayed;
 
+    /// <summary>Sets the controller the player plays on, and tells it about (<see cref="Controllers.Played"/>).</summary>
+    private void Play(int? controller) => _controllerPlayed = Controllers.Played = controller;
+
     /// <summary>How hard a handheld is shaken for a heavy rumble and for a light one, of its whole strength.</summary>
     private const float HeavyOnHandheld = 1f, LightOnHandheld = 0.35f;
 
@@ -117,7 +120,9 @@ public partial class DeviceInputSource : Node, IInputSource
     {
         _controllers = [.. Controllers.Read()];
         if (_controllerPlayed is int played && !_controllers.Contains(played))
-            _controllerPlayed = null;
+            Play(null);
+        if (Controllers.LastPressed is int pressed && !_controllers.Contains(pressed))
+            Controllers.LastPressed = null;
     }
 
     /// <inheritdoc/>
@@ -131,7 +136,10 @@ public partial class DeviceInputSource : Node, IInputSource
             if (_controllers.Contains(@event.Device))
             {
                 if (@event is InputEventJoypadButton { Pressed: true })
-                    _controllerPlayed = @event.Device;
+                {
+                    Play(@event.Device);
+                    Controllers.LastPressed = @event.Device;
+                }
                 Read(@event.Device);
             }
 
@@ -141,20 +149,20 @@ public partial class DeviceInputSource : Node, IInputSource
         if (@event is InputEventMouse mouse)
         {
             if (mouse is InputEventMouseButton { Pressed: true })
-                _controllerPlayed = null;
+                Play(null);
             ReadPointer(mouse);
             return;
         }
 
         if (@event is InputEventScreenTouch or InputEventScreenDrag)
         {
-            _controllerPlayed = null;
+            Play(null);
             ReadFinger(@event);
             return;
         }
 
         if (@event is InputEventKey { Pressed: true })
-            _controllerPlayed = null;
+            Play(null);
 
         if (Core.Options.KeyOf(@event) is { } key)
             _buttonsSinceTaken.Add(key);
@@ -171,12 +179,13 @@ public partial class DeviceInputSource : Node, IInputSource
     /// </summary>
     private void Read(int controller)
     {
-        HashSet<string> shown = [.. Reading().Down(controller, Core.Options.AxisPressed)];
+        // A face button is taken where it lies: never as bindings made before #4896 named it, which are not written now.
+        HashSet<string> shown = [.. Reading().Down(controller, Core.Options.AxisPressed).Where(button => !Core.Options.IsOldFaceButton(button))];
         _buttonsSinceTaken.AddRange(shown.Except(_shown.GetValueOrDefault(controller) ?? []));
         _shown[controller] = shown;
 
         HashSet<string> held = Held(controller);
-        _pressedSinceTaken.UnionWith(ActionsOf(held.Except(_held.GetValueOrDefault(controller) ?? [])));
+        _pressedSinceTaken.UnionWith(ActionsOf(held.Except(_held.GetValueOrDefault(controller) ?? []), LabelsOf(controller)));
         _held[controller] = held;
         _pressedSinceTaken.UnionWith(OnSticks([controller]));
     }
@@ -213,7 +222,7 @@ public partial class DeviceInputSource : Node, IInputSource
         }
 
         foreach (int controller in _controllers)
-            down.UnionWith(ActionsOf(Held(controller)));
+            down.UnionWith(ActionsOf(Held(controller), LabelsOf(controller)));
         down.UnionWith(OnSticks(_controllers));
         _pressedSinceTaken.Clear();
         return down;
@@ -344,12 +353,17 @@ public partial class DeviceInputSource : Node, IInputSource
         && StickReading.IsStickAxis(int.Parse(button["axis:".Length..^1], System.Globalization.CultureInfo.InvariantCulture));
 
     /// <summary>The actions bound to any of <paramref name="buttons"/>.</summary>
-    private IEnumerable<GameAction> ActionsOf(IEnumerable<string> buttons)
+    private IEnumerable<GameAction> ActionsOf(IEnumerable<string> buttons, FaceLabels labels)
     {
         Options options = Watched();
         var down = buttons.ToHashSet();
-        return down.Count == 0 ? [] : _actions.Where(action => options.ButtonsOf(action.Name).Any(down.Contains));
+        return down.Count == 0 ? [] : _actions.Where(action => FaceButtons.MenuButton(action, labels) is { } face
+            ? down.Contains(face)
+            : options.ButtonsOf(action.Name).Any(down.Contains));
     }
+
+    /// <summary>What the face buttons of <paramref name="controller"/> are labelled, as the player said of its kind.</summary>
+    private FaceLabels LabelsOf(int controller) => ControllerInput.LabelsOf(Watched(), controller);
 
     /// <summary>The actions the sticks of <paramref name="controllers"/> give as they are pushed now.</summary>
     private IEnumerable<GameAction> OnSticks(IEnumerable<int> controllers)
@@ -363,7 +377,7 @@ public partial class DeviceInputSource : Node, IInputSource
                 ways.UnionWith(options.Stick.Ways(across, down, read.GetJoyAxis(controller, (int)across), read.GetJoyAxis(controller, (int)down)));
         }
 
-        return ActionsOf(ways);
+        return ActionsOf(ways, FaceLabels.Xbox);
     }
 
     private Options Watched() => _options ?? throw new InvalidOperationException("The devices are read before they are told what to watch.");

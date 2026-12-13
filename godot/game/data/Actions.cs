@@ -98,17 +98,18 @@ public static class Actions
     /// The buttons each of the cartridge's controls is bound to until the player chooses otherwise: a key, and the
     /// button of a controller that lies where the control lies on the cartridge's own (its A to the right, its B at
     /// the bottom, its X at the top, its Y to the left). The menus' confirming and cancelling are the engine's actions,
-    /// and are put where the cartridge reads them: confirming on its A, cancelling on its B. (Start, the engine's pause,
+    /// on the cartridge's keys for A and B; on a controller they follow the letters printed on it, confirming on its A
+    /// and cancelling on its B wherever those lie (<see cref="FaceButtons.MenuButton"/>). (Start, the engine's pause,
     /// confirms too, as the menus themselves say.)
     /// </summary>
     public static Dictionary<string, List<string>> StandardBindings => new()
     {
-        [GameAction.Confirm.Name] = ["key:X", "pad:1"],
-        [GameAction.Cancel.Name] = ["key:Z", "pad:0"],
-        [Controls.A] = ["key:X", "pad:1"],
-        [Controls.B] = ["key:C", "pad:0"],
-        [Controls.X] = ["key:Z", "pad:3"],
-        [Controls.Y] = ["key:S", "pad:2"],
+        [GameAction.Confirm.Name] = ["key:X"],
+        [GameAction.Cancel.Name] = ["key:Z"],
+        [Controls.A] = ["key:X", "face:1"],
+        [Controls.B] = ["key:C", "face:0"],
+        [Controls.X] = ["key:Z", "face:3"],
+        [Controls.Y] = ["key:S", "face:2"],
         [Controls.Select] = ["key:A", "pad:4"],
         [Controls.R] = ["key:D", "pad:10"],
         [Controls.L] = ["key:F", "pad:9"],

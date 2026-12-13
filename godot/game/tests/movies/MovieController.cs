@@ -23,16 +23,16 @@ public sealed class MovieController : IInputSource
     /// </summary>
     private static readonly (int Bit, string Button)[] Buttons =
     [
-        (0x8000, "pad:0"),  // B
-        (0x4000, "pad:2"),  // Y
+        (0x8000, "face:0"), // B
+        (0x4000, "face:2"), // Y
         (0x2000, "pad:4"),  // Select
         (0x1000, "pad:6"),  // Start
         (0x0800, "pad:11"), // Up
         (0x0400, "pad:12"), // Down
         (0x0200, "pad:13"), // Left
         (0x0100, "pad:14"), // Right
-        (0x0080, "pad:1"),  // A
-        (0x0040, "pad:3"),  // X
+        (0x0080, "face:1"), // A
+        (0x0040, "face:3"), // X
         (0x0020, "pad:9"),  // L
         (0x0010, "pad:10"), // R
     ];
@@ -87,7 +87,8 @@ public sealed class MovieController : IInputSource
         var down = new HashSet<GameAction>();
         foreach (GameAction action in _definition.AllActions)
         {
-            if (_options.ButtonsOf(action.Name).Any(held.Contains))
+            // The menus confirm and cancel on the buttons a pad labelled as the cartridge's is: A and B (#4896).
+            if (FaceButtons.MenuButton(action, FaceLabels.Nintendo) is { } face ? held.Contains(face) : _options.ButtonsOf(action.Name).Any(held.Contains))
                 down.Add(action);
         }
 

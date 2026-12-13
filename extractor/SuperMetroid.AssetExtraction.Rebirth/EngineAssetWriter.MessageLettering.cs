@@ -62,6 +62,32 @@ public sealed partial class EngineAssetWriter
             [GameplayMessageId.Bombs] = (5, 4, 2, 3),
         };
 
+    /// <summary>
+    /// PlayStation's face-button shapes, by the name a message's glyph is kept under: the cartridge letter whose colour
+    /// is drawn with (cross blue as X, circle orange as B, its nearest to red, square pink as A, triangle green as Y),
+    /// and each row of a character's cell, <c>#</c> inked, mostly two pixels thick, in the top six rows and seven columns as
+    /// the cartridge draws its letters.
+    /// </summary>
+    private static readonly (string Shape, ControllerButton InkOf, string[] Rows)[] PlayStationGlyphs =
+    [
+        ("cross", ControllerButton.X, ["##...##", ".##.##.", "..###..", "..###..", ".##.##.", "##...##"]),
+        ("circle", ControllerButton.B, [".#####.", "##...##", "##...##", "##...##", "##...##", ".#####."]),
+        ("square", ControllerButton.A, ["#######", "##...##", "##...##", "##...##", "##...##", "#######"]),
+        ("triangle", ControllerButton.Y, ["...#...", "..###..", ".##.##.", ".#...#.", "##...##", "#######"]),
+    ];
+
+    /// <summary>
+    /// Xbox's face-button colours, by the cartridge letter each recolours, kept under <c>xbox_</c> and the letter: A green,
+    /// B red, X blue, Y yellow, each a colour the console can show.
+    /// </summary>
+    private static readonly (ControllerButton Letter, string Name, RgbaPixel Ink)[] XboxColours =
+    [
+        (ControllerButton.A, "a", new RgbaPixel(64, 184, 48)),
+        (ControllerButton.B, "b", new RgbaPixel(232, 48, 40)),
+        (ControllerButton.X, "x", new RgbaPixel(40, 104, 232)),
+        (ControllerButton.Y, "y", new RgbaPixel(248, 200, 24)),
+    ];
+
     /// <summary>The cell of each panel's button: where the missile's panel shows it.</summary>
     private const int ButtonColumn = 21, ButtonRow = 4;
 
@@ -120,6 +146,44 @@ public sealed partial class EngineAssetWriter
         {
             glyphs[ControlName(button)] = Cut(
                 "button_" + ButtonPictureName(button), Picture(first, new ShownMessage(GameplayMessageId.MissileTank, button, null)), ButtonColumn, 1, ButtonRow, 1);
+        }
+
+        // A letter's cell, its ground (its bottom row, all ground) and its ink (the cell's one other colour).
+        (RgbaPixel[] Cell, RgbaPixel Ground, RgbaPixel Ink) LetterCell(ControllerButton button)
+        {
+            var letter = Picture(first, new ShownMessage(GameplayMessageId.MissileTank, button, null));
+            RgbaPixel ground = letter.Pixels[((ButtonRow + 1) * Cell - 1) * letter.Width + ButtonColumn * Cell];
+            RgbaPixel[] cell = [.. Enumerable.Range(0, Cell * Cell).Select(at => letter.Pixels[(ButtonRow * Cell + at / Cell) * letter.Width + ButtonColumn * Cell + at % Cell])];
+            return (cell, ground, OnlyOtherColour(cell, ground, $"the {button} glyph"));
+        }
+
+        void Drawn(string name, RgbaPixel[] pixels, string source)
+        {
+            string path = $"{LetteringFolder}/button_{name}.png";
+            _tree.WritePicture(path, Cell, Cell, pixels, PictureSource.Made(source));
+            glyphs[name] = path;
+        }
+
+        // PlayStation's shapes, which the cartridge has none of, drawn on the grid of its letters, each in the ink and
+        // ground of the letter whose colour is nearest the shape's own.
+        foreach ((string shape, ControllerButton inkOf, string[] rows) in PlayStationGlyphs)
+        {
+            (_, RgbaPixel glyphGround, RgbaPixel glyphInk) = LetterCell(inkOf);
+            var pixels = new RgbaPixel[Cell * Cell];
+            for (int y = 0; y < Cell; y++)
+            {
+                for (int x = 0; x < Cell; x++)
+                    pixels[y * Cell + x] = y < rows.Length && x < rows[y].Length && rows[y][x] == '#' ? glyphInk : glyphGround;
+            }
+
+            Drawn(shape, pixels, $"PlayStation's {shape}, drawn on the grid of the cartridge's button letters");
+        }
+
+        // The cartridge's letters in Xbox's colours: each letter's ink made the colour of its button on an Xbox pad.
+        foreach ((ControllerButton letter, string name, RgbaPixel colour) in XboxColours)
+        {
+            (RgbaPixel[] cell, _, RgbaPixel ink) = LetterCell(letter);
+            Drawn("xbox_" + name, [.. cell.Select(pixel => pixel == ink ? colour : pixel)], $"the cartridge's {name}, in Xbox's colour for it");
         }
 
         var icons = new Dictionary<string, string>(StringComparer.Ordinal);

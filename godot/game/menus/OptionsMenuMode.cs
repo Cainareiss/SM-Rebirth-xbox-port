@@ -395,6 +395,10 @@ public partial class OptionsMenuMode : GameMode
 
                 // A layout of the player's own for a controller Godot reads wrongly, made on Windows alone (#4753).
                 .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [Opener(AdvancedPage)] : []),
+
+                // What the face buttons of the controller held are labelled, which the glyphs show and the menus confirm
+                // by; shown while a controller is connected, last, its glyphs in a line under it.
+                .. (OptionsRow[])(HeldController() is { } held ? [FaceLabelsRow(held)] : []),
             ], within: ControlsPage, values: ControlsValueX),
             .. TouchPages(),
             Page(MappingPage,
@@ -637,6 +641,24 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>Whether play is held to the cartridge's now, TAS SYNC setting aside the options that change it.</summary>
     private bool HeldToCartridge() => CartridgePlay.Holds(Session);
+
+    /// <summary>The controller the player holds (<see cref="Controllers.Held"/>); none with none connected.</summary>
+    private static int? HeldController() => Controllers.Held;
+
+    /// <summary>
+    /// The row of what the face buttons of the kind of controller held are labelled, kept as it is stepped: the one held
+    /// as it is shown or stepped, or <paramref name="controller"/>, held as the page was made, once none is.
+    /// </summary>
+    private OptionsRow FaceLabelsRow(int controller)
+    {
+        int Now() => Controllers.Held ?? controller;
+        string Id() => ControllerInput.IdOf(Now());
+        return new(Words("menu_face_buttons"), () => Words($"menu_face_buttons_{Session.Options.ChosenLabels(Id()).ToString().ToLowerInvariant()}"), by =>
+        {
+            Session.Options.Label(Id(), FaceButtons.Step(Session.Options.ChosenLabels(Id()), by));
+            Session.Options.Save();
+        }, Glyphs: () => FaceButtons.GlyphsOf(ControllerInput.LabelsOf(Session.Options, Now())));
+    }
 
     /// <summary>Begins making a layout for a controller, the Advanced page saying what it asks for.</summary>
     private void BeginSetup()

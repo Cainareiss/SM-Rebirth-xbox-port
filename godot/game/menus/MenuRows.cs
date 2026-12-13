@@ -138,6 +138,9 @@ public partial class MenuRows : Control
         TapFlash.Over(GetParent(), area with { Position = area.Position + Position });
     }
 
+    /// <summary>Where row <paramref name="row"/>'s setting begins across and the line under its slot down, in the rows' own coordinates.</summary>
+    public Vector2I Under(int row) => new(ValueXOf(row), SlotY(row) + SlotHeight);
+
     /// <summary>Shows what row <paramref name="row"/> is set to.</summary>
     public void Show(int row, string value) =>
         OptionsMenuLook.Rewrite(_values[row] ?? throw new InvalidOperationException("These rows have no settings to show."), value);

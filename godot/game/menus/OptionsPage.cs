@@ -7,13 +7,14 @@ namespace Game.Menus;
 /// or the other does to it, whether it is held as it is for now, the page it opens by its name, what confirming it does
 /// alone, the action whose button it takes, on the Mapping page, whether it is a sub-item of the row above it, whether the
 /// picture of the game shows blasts going off while it is chosen (#4452); whether it is on, for a row that is on or off;
-/// how full it is, from none to one, for a row that is a level; the group it stands in on a page of groups (#4692); and
-/// whether it is the row a page is left by.
+/// how full it is, from none to one, for a row that is a level; the group it stands in on a page of groups (#4692);
+/// whether it is the row a page is left by; and the glyphs of the message lettering shown in a line under its setting
+/// where it has them, in the room before the next row.
 /// </summary>
 public sealed record OptionsRow(
     string Name, Func<string> Shows, Action<int>? Changes = null, Func<bool>? Locked = null, string? Opens = null,
     Action? OnConfirm = null, GameAction? Binds = null, bool Sub = false, bool Blasts = false, Func<bool>? IsOn = null,
-    Func<float>? Level = null, string? Group = null, bool Leaves = false)
+    Func<float>? Level = null, string? Group = null, bool Leaves = false, Func<IReadOnlyList<string>>? Glyphs = null)
 {
     /// <summary>The mark after the name of a row that opens a page of its own, so that it reads as one: a glyph the game's fonts have for it.</summary>
     public const string OpensMark = ">";

@@ -8,6 +8,21 @@ namespace Engine.Input;
 /// </summary>
 public static class Controllers
 {
+    /// <summary>
+    /// The controller a button was last pressed on, by Godot's number for it, whatever was used since: the one the
+    /// player holds, whose labels the options set (<see cref="Core.Options.LabelsByKind"/>); none before one is, and once it goes.
+    /// </summary>
+    public static int? LastPressed { get; internal set; }
+
+    /// <summary>
+    /// The controller the player plays on: the one a button was last pressed on, none before one is, once a key, the
+    /// mouse or a finger is used after it, and once it goes; whose glyphs messages show.
+    /// </summary>
+    public static int? Played { get; internal set; }
+
+    /// <summary>The controller the player holds: the one a button was last pressed on, or else the first read; none with none connected.</summary>
+    public static int? Held => LastPressed ?? Read().Cast<int?>().FirstOrDefault();
+
     /// <summary>The controllers connected now that are read, by Godot's numbers for them.</summary>
     public static IReadOnlyList<int> Read() =>
         Read(Godot.Input.GetConnectedJoypads().Select(id => new Controller(id, Godot.Input.IsJoyKnown(id), ModelOf(id))));

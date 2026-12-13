@@ -66,9 +66,10 @@ public sealed class GameDefinitionChecks
         Options options = Options.Load(Path.Combine(assets.Folder, "options.json"), definition.StandardBindings);
         options.AddMissingControls(definition.StandardControls);
 
-        // The menus confirm with the cartridge's A and cancel with its B, which lie where play's A and B lie.
-        Expect.True(options.ButtonsOf(GameAction.Confirm.Name).Contains(options.ButtonsOf(GameAction.Jump.Name).Single(button => button.StartsWith("pad:", StringComparison.Ordinal))));
-        Expect.True(options.ButtonsOf(GameAction.Cancel.Name).Contains(options.ButtonsOf("run").Single(button => button.StartsWith("pad:", StringComparison.Ordinal))));
+        // The menus confirm with the cartridge's key for A; on a controller they follow its printed letters, so no
+        // controller button is bound to them (FaceButtons.MenuButton).
+        Expect.True(options.ButtonsOf(GameAction.Confirm.Name).Contains(options.ButtonsOf(GameAction.Jump.Name).Single(button => button.StartsWith("key:", StringComparison.Ordinal))));
+        Expect.False(options.ButtonsOf(GameAction.Confirm.Name).Concat(options.ButtonsOf(GameAction.Cancel.Name)).Any(button => !button.StartsWith("key:", StringComparison.Ordinal)));
         // The actions of play and ARM have buttons from the start; the item buttons have none until the player gives them some.
         foreach (GameAction action in Actions.Play.Append(Actions.Arm))
             Expect.True(options.ButtonsOf(action.Name).Count > 0);

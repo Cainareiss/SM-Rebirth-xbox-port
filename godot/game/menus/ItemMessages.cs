@@ -1,4 +1,5 @@
 using Engine.Core;
+using Engine.Input;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World.Objects;
@@ -114,11 +115,11 @@ public static class ItemMessages
             string named = line[(open + 1)..close];
             if (named == "icon")
                 pieces.Add(WrittenPiece.PictureAt(lettering.IconOf(message)));
-            else if (lettering.GlyphOf(session.Options.ControlOf(named)) is { } glyph)
+            else if (Glyph(session, lettering, named) is { } glyph)
                 pieces.Add(WrittenPiece.PictureAt(glyph));
             else
             {
-                string button = ButtonMapping.NameOf(session.Options, session.Text, named, onController: Godot.Input.GetConnectedJoypads().Count > 0);
+                string button = ButtonMapping.NameOf(session.Options, session.Text, named, onController: Controllers.Played is not null);
                 pieces.Add(WrittenPiece.Of(
                     OptionsMenuLook.Words("Button", button, OptionsMenuLook.Lettering.Small, 0, 0),
                     new Godot.Vector2I(button.Length * OptionsMenuLook.CellWidth, OptionsMenuLook.CellHeight(OptionsMenuLook.Lettering.Small))));
@@ -128,4 +129,31 @@ public static class ItemMessages
 
         return pieces;
     }
+
+    /// <summary>
+    /// The glyph a message draws for the action named <paramref name="action"/>: played on a controller, that of
+    /// the controller button bound to it as the controller played on prints it (<see cref="FaceButtons.GlyphOf"/>), none where
+    /// no button it has a glyph for is bound; without one, and where its control has a face button bound before #4896
+    /// (<see cref="Options.IsOldFaceButton"/>) and none since, the cartridge's glyph of the control the action is on.
+    /// </summary>
+    private static string? Glyph(GameSession session, MessageLettering lettering, string action)
+    {
+        IReadOnlyList<string> buttons = session.Options.ButtonsOf(action);
+        if (Controllers.Played is not int controller
+            || (buttons.Any(Options.IsOldFaceButton) && !buttons.Any(button => Options.FacePlaceOf(button) is not null)))
+            return lettering.GlyphOf(session.Options.ControlOf(action));
+        FaceLabels labels = ControllerInput.LabelsOf(session.Options, controller);
+        return buttons
+            .Select(button => ControllerNumberOf(button) is int number ? FaceButtons.GlyphOf(labels, number) : null)
+            .Select(name => name is null ? null : lettering.GlyphOf(name))
+            .FirstOrDefault(glyph => glyph is not null);
+    }
+
+    /// <summary>
+    /// The controller button <paramref name="button"/> binds, where it lies: a face button's place, or any other
+    /// button's number; none for a key, an axis or a face button bound before #4896.
+    /// </summary>
+    private static int? ControllerNumberOf(string button) =>
+        Options.FacePlaceOf(button) ?? (button.StartsWith("pad:", StringComparison.Ordinal) && !Options.IsOldFaceButton(button)
+            && int.TryParse(button["pad:".Length..], System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : null);
 }

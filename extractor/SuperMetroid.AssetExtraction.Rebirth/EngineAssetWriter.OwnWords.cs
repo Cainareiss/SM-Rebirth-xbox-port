@@ -90,6 +90,12 @@ public sealed partial class EngineAssetWriter
         ["menu_deadzone"] = "DEADZONE",
         ["menu_diagonal"] = "DIAGONAL",
         ["menu_background_input"] = "BACKGROUND INPUT",
+        ["menu_face_buttons"] = "BUTTONS",
+        ["menu_face_buttons_default"] = "DEFAULT",
+        ["menu_face_buttons_xbox"] = "XBOX",
+        ["menu_face_buttons_xboxcoloured"] = "XBOX+",
+        ["menu_face_buttons_nintendo"] = "NINTENDO",
+        ["menu_face_buttons_playstation"] = "PLAYSTATION",
         ["menu_touch_controls"] = "TOUCH CONTROLS",
         ["menu_scheme"] = "SCHEME",
         ["menu_reset_to_default"] = "RESET TO DEFAULT",
@@ -156,6 +162,10 @@ public sealed partial class EngineAssetWriter
         ["mapping_none"] = "NONE",
         ["mapping_pad"] = "PAD {number}",
         ["mapping_axis"] = "AXIS {number}",
+        ["mapping_cross"] = "CROSS",
+        ["mapping_circle"] = "CIRCLE",
+        ["mapping_square"] = "SQUARE",
+        ["mapping_triangle"] = "TRIANGLE",
 
         // The making of a controller's layout (#4753): the owner's words while the controller is picked, then each
         // control asked for with the seconds left for it.

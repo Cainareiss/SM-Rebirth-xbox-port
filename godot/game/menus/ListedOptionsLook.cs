@@ -26,6 +26,9 @@ public sealed class ListedOptionsLook : IOptionsLook
     /// <summary>How far apart the lines of a page's words above its rows stand, and how many characters a line holds.</summary>
     private const int NoticeStep = 10, NoticeWidth = OptionsMenuLook.ScreenWidth / OptionsMenuLook.CellWidth - 4;
 
+    /// <summary>How far under a row's slot its glyphs stand, and how far apart.</summary>
+    private const int GlyphsDown = 2, GlyphGap = 4;
+
     /// <summary>Where the settings of a page's rows stand across, where the page gives no place of its own.</summary>
     private const int ValueX = 184;
 
@@ -42,6 +45,8 @@ public sealed class ListedOptionsLook : IOptionsLook
     private readonly CinematicSprite _cursor;
     private readonly Node2D _backing;
     private readonly List<Node> _parts = [];
+    private readonly List<(int Row, Control Line)> _glyphLines = [];
+    private MessageLettering? _lettering;
     private MenuRows? _rows;
     private IReadOnlyList<OptionsRow> _shown = [];
     private bool _previews;
@@ -90,6 +95,19 @@ public sealed class ListedOptionsLook : IOptionsLook
         MenuRows.Values values = page.ValuesFollowNames ? new MenuRows.AfterNames()
             : new MenuRows.Column(_previews ? PreviewValueX : page.Values ?? ValueX);
         _rows = Add(new MenuRows([.. rows.Select(each => new MenuRows.Row(each.ShownName, each.Sub))], _previews ? PreviewNameX : OptionsMenuLook.NameX, values, firstRowY));
+
+        // A row's glyphs stand in a line under its setting, a little apart.
+        _glyphLines.Clear();
+        for (int at = 0; at < rows.Count; at++)
+        {
+            if (rows[at].Glyphs is null)
+                continue;
+            Vector2I under = _rows.Under(at);
+            // A plain control, its glyphs placed by hand: the Android engine is built without Godot's containers.
+            var line = Add(new Control { Name = $"Glyphs{at}", Position = under + new Vector2I(0, GlyphsDown), MouseFilter = Control.MouseFilterEnum.Ignore });
+            _glyphLines.Add((at, line));
+        }
+
         ShowValues();
         Choose(row);
     }
@@ -103,6 +121,22 @@ public sealed class ListedOptionsLook : IOptionsLook
             shown.Show(row, _shown[row].Shows());
             // A row held as it is, for now, is greyed out (#4517).
             shown.Grey(row, _shown[row].Locked?.Invoke() == true);
+        }
+
+        foreach ((int row, Control line) in _glyphLines)
+        {
+            foreach (Node glyph in line.GetChildren())
+                glyph.QueueFree();
+            _lettering ??= MessageBoxStyle.Read(_session.Content, _session.Definition.MessageBoxFile).Lettering;
+            int x = 0;
+            foreach (string name in _shown[row].Glyphs!())
+            {
+                if (_lettering.GlyphOf(name) is not { } path)
+                    continue;
+                Texture2D glyph = _session.Content.LoadTexture(path);
+                line.AddChild(new TextureRect { Texture = glyph, Position = new Vector2(x, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
+                x += glyph.GetWidth() + GlyphGap;
+            }
         }
     }
 

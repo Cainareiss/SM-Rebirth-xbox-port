@@ -116,6 +116,21 @@ public sealed class ControlsChecks
     }
 
     [Check]
+    public void AFaceButtonBoundBeforeIsNamedNothingUntilItIsBoundAgain()
+    {
+        GameText text = GameText.Read("the mapping's words", new Rebirth.Json.JsonReader(
+            """{ "mapping_none": "NONE", "mapping_pad": "PAD {number}", "mapping_axis": "AXIS {number}" }"""));
+        var options = new Options();
+        options.Bindings[GameAction.Jump.Name] = ["key:X", "pad:1"];
+        Expect.Equal("", ButtonMapping.NameOf(options, text, GameAction.Jump.Name, onController: true), "a face button bound before is blank");
+        Expect.Equal("X", ButtonMapping.NameOf(options, text, GameAction.Jump.Name, onController: false), "its key is named as ever");
+        options.Bindings[GameAction.Jump.Name] = ["key:X", "face:0"];
+        Expect.Equal("A", ButtonMapping.NameOf(options, text, GameAction.Jump.Name, onController: true), "bound where it lies, it is named by its letter");
+        options.Bindings[GameAction.Jump.Name] = ["key:X", "pad:9"];
+        Expect.Equal("PAD 9", ButtonMapping.NameOf(options, text, GameAction.Jump.Name, onController: true), "any other button is named by its number");
+    }
+
+    [Check]
     public void MappingBindsSwapsAndResets()
     {
         GlitchRoom room = Floor();
