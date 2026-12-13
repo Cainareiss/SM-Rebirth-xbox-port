@@ -262,12 +262,11 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // #4878: GRAPHICS as openers, and the Lighting and Display pages; #4875: RESTART while a renderer awaits the next start.
-        ("pauseopts_t4868_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
-        ("pauseopts_t4878_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
-        ("pauseoptsgfx_t4878_lighting_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
-        ("pauseoptsdisplay_t4878_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
-        ("pauseoptsdisplay_t4875_restart_set-renderer=VULKAN_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
+        // #4884: libretro's slang pack imported as downloaded, two of its presets drawn; #4885: a single shader imported.
+        ("filter_t4884_none_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("filter_t4884_shaderimport_set-filter=shaders_slang~crt~zfast-crt.slangp_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("filter_t4884_shaderimport_set-filter=shaders_slang~crt~crt-royale.slangp_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("filter_t4885_shaderimport_set-filter=crt-pi.glslp_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
     ];
 
     private int _index = -1;
@@ -1706,6 +1705,12 @@ public partial class FxShots : Node
         string path = Path.Combine(Out, $"{file}.png");
         image.SavePng(path);
         GD.Print($"[shot] {path} {image.GetWidth()}x{image.GetHeight()} weather {(_loop!.Session.Weather.Raining ? "raining" : "dry")}");
+        // A row that chooses a filter says whether the picture is drawn through it, or why not, as the FILTER page's STATUS does.
+        if (Game.Settings.PlayerSettings.Filter.In(_loop.Session.Settings) is { } preset)
+        {
+            Game.Settings.ShownSettings shown = _loop.Session.Service<Game.Settings.ShownSettings>();
+            GD.Print($"[filter] {preset}: {(shown.Filter(_loop.Session) is not null ? "ON" : $"CAN'T USE ({shown.FilterFailure})")}");
+        }
     }
 
     private static IEnumerable<Node> Everything(Node from)
@@ -1757,6 +1762,25 @@ public partial class FxShots : Node
     /// </summary>
     private static InstalledMods ShotMods(string row, string temp)
     {
+        // A row "_shaderimport" has what is in the checkout's test-temp/shaders imported as the MODS page's IMPORT makes it
+        // (#4884, #4885): each zip there as a RetroArch shader pack, named for the zip, and each .slang and .glsl as a
+        // single shader.
+        if (row.Contains("_shaderimport", StringComparison.Ordinal))
+        {
+            var shaders = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);
+            string downloaded = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "test-temp", "shaders"));
+            foreach (string file in Directory.EnumerateFiles(downloaded).Order(StringComparer.Ordinal))
+            {
+                byte[] bytes = File.ReadAllBytes(file);
+                if (file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    shaders.Install(folder => Game.Filters.ShaderImport.MakeOfPack(bytes, Path.GetFileNameWithoutExtension(file), folder));
+                else if (Game.Filters.ShaderImport.IsShader(file))
+                    shaders.Install(folder => Game.Filters.ShaderImport.MakeOfShader(bytes, Path.GetFileName(file), folder));
+            }
+
+            return shaders;
+        }
+
         if (row.Contains("_redux", StringComparison.Ordinal))
             return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("redux", "physics", "weapon_cooldown")]);
         if (row.Contains("_previews", StringComparison.Ordinal))
