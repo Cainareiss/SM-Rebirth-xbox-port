@@ -384,16 +384,49 @@ public sealed class FilterChecks
         {
             var mods = new InstalledMods(store, _ => true);
             byte[] slang = Zip("shaders_slang/crt/royale.slangp", "shaders_slang/crt/shaders/royale.slang", "shaders_slang/include/common.inc");
-            mods.Install(folder => ShaderPackImport.Make(slang, "download", folder));
-            mods.Install(folder => ShaderPackImport.Make(Zip("crt/zfast.glslp", "crt/zfast.glsl", "README.md"), "shaders_glsl", folder));
-            mods.Install(folder => ShaderPackImport.Make(slang, "download (1)", folder));
-            Expect.Throws<InvalidDataException>(() => mods.Install(folder => ShaderPackImport.Make(Zip("notes/readme.txt"), "notes", folder)));
+            mods.Install(folder => ShaderImport.MakeOfPack(slang, "download", folder));
+            mods.Install(folder => ShaderImport.MakeOfPack(Zip("crt/zfast.glslp", "crt/zfast.glsl", "README.md"), "shaders_glsl", folder));
+            mods.Install(folder => ShaderImport.MakeOfPack(slang, "download (1)", folder));
+            Expect.Throws<InvalidDataException>(() => mods.Install(folder => ShaderImport.MakeOfPack(Zip("notes/readme.txt"), "notes", folder)));
             Expect.Equal("filters-shaders_slang filters-shaders_glsl", string.Join(" ", mods.All.Select(mod => mod.Id)));
             assets.Library.LayOver(mods.Layers(playHeld: false));
             Expect.Equal("shaders_glsl/crt/zfast.glslp shaders_slang/crt/royale.slangp", string.Join(" ", FilterPresets.All(assets.Library)));
             string royale = FilterPresets.PathOf(assets.Library, "shaders_slang/crt/royale.slangp");
             Expect.True(File.Exists(Path.Combine(Path.GetDirectoryName(royale)!, "shaders", "royale.slang")));
             Expect.True(File.Exists(Path.Combine(Path.GetDirectoryName(royale)!, "..", "include", "common.inc")));
+        }
+        finally
+        {
+            if (Directory.Exists(store))
+                Directory.Delete(store, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// A single shader file is made into a mod of its own (#4885): the shader in the mod's filters folder with a preset of
+    /// one pass beside it that names it, listed under the filters folder itself by the shader's name and read as one pass
+    /// drawn to the window; the same shader imported again takes its place; a file that is no shader is refused.
+    /// </summary>
+    [Check]
+    public void ASingleShaderIsMadeIntoAModWithAPresetOfOnePass()
+    {
+        using var assets = new Engine.Tests.Content.TempAssets();
+        string store = assets.Folder + ".mods";
+        try
+        {
+            var mods = new InstalledMods(store, _ => true);
+            byte[] shader = System.Text.Encoding.UTF8.GetBytes(StockGlsl);
+            mods.Install(folder => ShaderImport.MakeOfShader(shader, "crt-pi.glsl", folder));
+            mods.Install(folder => ShaderImport.MakeOfShader(shader, "crt-pi.glsl", folder));
+            mods.Install(folder => ShaderImport.MakeOfShader(shader, "Scanline.SLANG", folder));
+            Expect.Throws<InvalidDataException>(() => mods.Install(folder => ShaderImport.MakeOfShader(shader, "crt-pi.glslp", folder)));
+            Expect.Equal("shader-crt-pi shader-scanline", string.Join(" ", mods.All.Select(mod => mod.Id)));
+            assets.Library.LayOver(mods.Layers(playHeld: false));
+            Expect.Equal("crt-pi.glslp Scanline.slangp", string.Join(" ", FilterPresets.All(assets.Library)));
+            string path = FilterPresets.PathOf(assets.Library, "crt-pi.glslp");
+            RetroArchPreset preset = RetroArchPreset.Read(path, File.ReadAllText);
+            Expect.Equal(Path.Combine(Path.GetDirectoryName(path)!, "crt-pi.glsl"), preset.Passes.Single().Shader);
+            Expect.Equal(StockGlsl, File.ReadAllText(preset.Passes.Single().Shader));
         }
         finally
         {

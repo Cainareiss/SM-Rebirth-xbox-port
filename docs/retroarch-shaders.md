@@ -32,6 +32,11 @@ platform, Android included, and updates of the game leave it as it is.
   menu.
 - A filter is only look, so a shader pack stays on with **TAS SYNC** on.
 
+A single shader works too: **IMPORT** a `.slang` or a `.glsl` file by itself. The game installs it as a mod named for
+the file, with a preset of one pass that draws it, as RetroArch does with a shader loaded by itself. It is listed in
+the `FILTERS` folder by its name. A preset (`.slangp`, `.glslp`) cannot be imported alone, since it needs the shader
+files it names: import the zip of its pack.
+
 ## 3. Choose a preset
 
 Open **Options → GRAPHICS → FILTER**:

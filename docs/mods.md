@@ -35,7 +35,8 @@ On the title screen, choose **MODS**.
   `https://github.com/...` address works too); choose one you added to **REMOVE** it. The mods you installed from it
   stay.
 - **IMPORT** opens your system's file chooser. Choose a mod's archive (`.zip`); a RetroArch shader pack's zip as you
-  downloaded it, which the game installs as a mod of its own ([RetroArch shader filters](retroarch-shaders.md)); or a
+  downloaded it, or a single shader (`.slang`, `.glsl`), which the game installs as a mod of its own
+  ([RetroArch shader filters](retroarch-shaders.md)); or a
   SpriteSomething sprite sheet (`.png`), which the game makes into a sprite set and installs as a mod of its own.
 
 A mod's **DETAILS** give its version and maker, the game versions it is made for, the repository it is from, whether it

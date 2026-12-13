@@ -34,6 +34,11 @@ todas las plataformas, Android incluido, y las actualizaciones del juego lo deja
   no aparecen en el menú.
 - Un filtro es solo aspecto, así que un paquete de shaders sigue activo con **TAS SYNC** activado.
 
+Un solo shader también sirve: importa con **IMPORT** un archivo `.slang` o `.glsl` por sí solo. El juego lo instala
+como un mod con el nombre del archivo, con un preset de una pasada que lo dibuja, como hace RetroArch con un shader
+cargado por sí solo. Aparece en la carpeta `FILTERS` con su nombre. Un preset (`.slangp`, `.glslp`) no se puede
+importar solo, porque necesita los archivos de shader que nombra: importa el zip de su paquete.
+
 ## 3. Elige un preset
 
 Abre **Options → GRAPHICS → FILTER**:
