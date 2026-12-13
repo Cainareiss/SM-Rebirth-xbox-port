@@ -3,9 +3,24 @@ name: Tagged release
 # A pushed version tag builds the game, Rebirth (godot/), for Windows, Linux and Android and publishes the builds as
 # one release. Started by hand it builds the same three artifacts and publishes nothing: they are left on the run,
 # for trying a build before it is tagged.
+#
+# Pushes to main that change what a build fetches, and a weekly run, build it too and publish nothing: they keep the
+# caches below filled on main. A cache a tag's run saves is read only by runs of that same tag, so each release used to
+# fetch everything afresh; caches saved on main are read by runs of every tag. GitHub drops a cache no run has read for
+# seven days, hence the weekly run. Their builds are kept for a day.
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    # Path filters are not applied to tag pushes: every version tag builds and publishes.
+    paths:
+      - '**/*.csproj'
+      - 'godot/packages/**'
+      - 'godot/NuGet.config'
+      - 'tools/release.py'
+      - '.github/workflows/release.yml'
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -27,7 +42,8 @@ jobs:
       - id: version
         env:
           RELEASE_REF: ${{ github.ref }}
-          RELEASE_EVENT: ${{ github.event_name }}
+          # Only a pushed tag is a release; anything else builds as v0.0.0-ci.<run>.
+          RELEASE_EVENT: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) && 'push' || 'build' }}
           RELEASE_RUN: ${{ github.run_number }}
         run: python tools/release.py version
       - run: python -m unittest discover -s tests -p 'test_release.py'
@@ -53,7 +69,14 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-10.0.405
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: '10.0.405'
       # NuGet's packages, the ahead-of-time compilers' among them, are kept between runs, not fetched again each time.
@@ -132,6 +155,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-release
+          retention-days: ${{ (github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')) && 1 || 0 }}
           path: out/artifacts/*.zip
           if-no-files-found: error
 
@@ -146,7 +170,14 @@ jobs:
       RELEASE_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-10.0.405
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: '10.0.405'
       # NuGet's packages, the ahead-of-time compilers' among them, are kept between runs, not fetched again each time.
@@ -199,6 +230,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-release
+          retention-days: ${{ (github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')) && 1 || 0 }}
           path: out/artifacts/*.tar.gz
           if-no-files-found: error
 
@@ -215,7 +247,14 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-10.0.405
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           # 10.0.405 or later: its ahead-of-time compiler for the Android game is past advisory GHSA-p3jp-9v83-76w9 (#4778).
           dotnet-version: '10.0.405'
@@ -314,6 +353,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-release
+          retention-days: ${{ (github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')) && 1 || 0 }}
           path: |
             out/artifacts/*.apk
             out/artifacts/*.dbg.gz
@@ -321,7 +361,7 @@ jobs:
 
   publish:
     needs: [version, windows, linux, android]
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write

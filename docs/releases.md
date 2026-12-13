@@ -37,7 +37,11 @@ each build must carry and that no archive holds private game data or signing mat
 
 A tag push runs it and publishes. Started by hand (`workflow_dispatch`) it builds the same
 artifacts and publishes nothing: they are left on the run, for trying a build before it is
-tagged. The repository has no other workflow. Tag builds require the persistent signing secrets.
+tagged. Pushes to `main` that change what a build fetches (a project file, our GodotSharp
+packages, `release.py`, the workflow), and a weekly run, build it too and publish nothing: they
+keep its caches (NuGet's packages, the Godot download, the .NET SDK) filled on `main`, which runs
+of every tag read. A cache saved by a tag's run is read only by that tag's runs, so before these,
+every release fetched everything afresh. Their builds are kept for a day. The repository has no other workflow. Tag builds require the persistent signing secrets.
 
 Every build's game is compiled ahead of time (NativeAOT), Windows, Linux and Android alike (#4778, #4865): Godot loads
 the game's own native library in place of a .NET runtime, and `release.py` refuses a desktop build that carries one.
