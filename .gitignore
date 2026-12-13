@@ -78,3 +78,4 @@ godot/assets/
 # The pictures' tags the extractor writes beside the assets folder (#4755)
 godot/pictures.tags.json
 godot/.godot/
+/AGENTS.md
