@@ -134,7 +134,7 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>The game is drawn with the player's RENDERER, or the computer's own for AUTO.</summary>
     public override Renderer? ChosenRenderer(LayeredSettings settings) => Settings.PlayerSettings.ChosenRenderer(settings);
 
-    /// <summary>A diagnostic run plays the title's opening and every set of its demos, straight through (<see cref="DiagnosticGame"/>).</summary>
+    /// <summary>A diagnostic run plays every set of the title's demos, straight through, and no title (<see cref="DiagnosticGame"/>).</summary>
     public override GameDefinition CreateDiagnosticGame() => Hosting<DiagnosticGame>(this);
 
     /// <summary>A diagnostic run is over once the last of the title's demos has played out.</summary>

@@ -6,7 +6,7 @@ namespace SuperMetroid.RebirthDiagnostic;
 /// <summary>
 /// The frame-time diagnostic shipped beside the Windows game (#4907): it starts the game beside it,
 /// <c>SuperMetroidRebirth.exe</c>, with <c>--diagnose</c>, and ends. The game is the player's own copy, so the run is
-/// played with their settings, renderer and mods: the title's demos play through unattended, every frame is timed,
+/// played with their settings, renderer and mods: every demo plays through, nothing pressed reaching it, every frame is timed,
 /// and the game closes itself, leaving its report in the <c>diagnostics</c> folder beside it, shown in Explorer.
 /// </summary>
 /// <remarks>It exits with 0 once the game is started, and with 1 and the whole failure when it cannot be.</remarks>
@@ -36,7 +36,7 @@ internal static partial class Program
             var start = new ProcessStartInfo(game) { WorkingDirectory = folder, UseShellExecute = false };
             start.ArgumentList.Add(Diagnose);
             using Process started = Process.Start(start) ?? throw new InvalidOperationException($"{game} could not be started.");
-            Console.WriteLine($"Started {Game} {Diagnose}: it plays the title's demos and closes, then shows its report in the diagnostics folder.");
+            Console.WriteLine($"Started {Game} {Diagnose}: it plays every demo and closes, then shows its report in the diagnostics folder.");
             return 0;
         }
         catch (Exception exception)

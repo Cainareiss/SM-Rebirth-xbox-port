@@ -98,9 +98,12 @@ public partial class TitleMode : GameMode
     /// <summary>Where the menu's names stand across, and where its first row stands down: between the title and the copyright.</summary>
     private const int MenuNameX = 100, MenuFirstRowY = 104;
 
+    /// <summary>The data file of what the title shows, as the game has it: its demos among it (<see cref="DemoReel"/>).</summary>
+    public const string StandardDataFile = "menus/title.json";
+
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "menus/title.json";
+    public string DataFile { get; set; } = StandardDataFile;
 
     /// <summary>What the title is doing.</summary>
     private enum Doing
