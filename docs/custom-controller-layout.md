@@ -6,7 +6,8 @@ control.
 
 ## Making a layout
 
-1. Open **Options → Controls → Advanced**, from the title screen or from **Config** on the pause screen.
+1. Open **Options → Controls → Gamepad → Advanced** from the title screen, or **Gamepad → Advanced** on the pause
+   screen's **Config** page.
 2. Choose **Continue**.
 3. Press any button on the controller you want to map. This only picks the controller and does not count as an answer.
 4. The game asks for each control in turn: L1, L2, L3, R1, R2, R3, the D-pad, both sticks, Start, Select, then the

@@ -4,7 +4,7 @@
 
 # Super Metroid: Rebirth
 
-Super Metroid written new in Godot, for Windows and Android. It plays exactly as the cartridge does, from the opening to
+Super Metroid written new in Godot, for Windows, Linux and Android. It plays exactly as the cartridge does, from the opening to
 the ending, and adds widescreen, dynamic lighting, effects in depth, shader filters and a full options menu.
 
 Nothing of the game itself is shipped: you supply your own ROM, and the game's pictures, sounds and data are made from it
@@ -59,6 +59,7 @@ All optional, except the map tiles.
 - [Making mods](docs/modding.md) ([Español](docs/modding.es.md)): a guide to making, testing and publishing mods, with options, tags and previews
 - [RetroArch shader filters](docs/retroarch-shaders.md) ([Español](docs/retroarch-shaders.es.md))
 - [Custom music (MSU-1 packs)](docs/custom-music.md) ([Español](docs/custom-music.es.md))
+- [Samus sprite sets](docs/samus-sprites.md) ([Español](docs/samus-sprites.es.md)): SpriteSomething sheets imported as mods, or sprite sets made by hand
 - Hard mode (VARIA)
 - Fast doors (VARIA)
 - Fast elevators (VARIA)

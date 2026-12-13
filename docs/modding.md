@@ -37,10 +37,10 @@ A mod higher on the player's INSTALLED list wins over the mods below it.
 
 ### Pictures
 
-The game asks for a picture by its name, a path such as `samus/power/running/right_3.png`. The assets store each
-picture once, in `pictures/<xx>/<id>.png`, and `pictures.json` lists every name with the id of the file that shows it,
-how it is turned from it (`turn`: 1 flipped left for right, 2 upside down, 4 its axes swapped), and its size in the
-game's pixels. A mod changes pictures either way:
+The game asks for a picture by its name, a path such as `samus/body/running_aim_diagonal_down_left_pose_run_0.png`. The
+assets store each picture once, in `pictures/<xx>/<id>.png`, and `pictures.json` lists every name with the id of the
+file that shows it, how it is turned from it (`turn`: 1 flipped left for right, 2 upside down, 4 its axes swapped), and
+its size in the game's pixels. A mod changes pictures either way:
 
 - **By name:** a PNG at a picture's name path is shown for that name, as it is.
 - **By what it shows:** a mod's `pictures.json` gives the names it changes, laid over the game's as any data file's
@@ -232,8 +232,8 @@ find newer versions in your repository.
 
 - [Custom music (MSU-1 packs)](custom-music.md)
 - [RetroArch shader filters](retroarch-shaders.md)
-- Samus sprite sets: **IMPORT** a SpriteSomething sheet, which the game makes into a mod, or make a mod of the pictures
-  it would give.
+- [Samus sprite sets](samus-sprites.md): **IMPORT** a SpriteSomething sheet, which the game makes into a mod, or make a
+  mod of her pictures and colours yourself.
 - Languages: a file in `languages/`, named for the language, holding every name of the English file, among them
   `language`, the language's own name, and `language_flag`, its country's flag in Unicode (`"🇧🇷"`), which the
   LANGUAGE option shows beside it.

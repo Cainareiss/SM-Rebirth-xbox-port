@@ -37,10 +37,10 @@ Un mod más arriba en la lista INSTALLED del jugador gana sobre los mods de deba
 
 ### Imágenes
 
-El juego pide una imagen por su nombre, una ruta como `samus/power/running/right_3.png`. Los recursos guardan cada
-imagen una vez, en `pictures/<xx>/<id>.png`, y `pictures.json` enumera cada nombre con el id del archivo que la muestra,
-cómo se gira a partir de él (`turn`: 1 volteada de izquierda a derecha, 2 boca abajo, 4 con los ejes cambiados) y su
-tamaño en píxeles del juego. Un mod cambia imágenes de una de dos maneras:
+El juego pide una imagen por su nombre, una ruta como `samus/body/running_aim_diagonal_down_left_pose_run_0.png`. Los
+recursos guardan cada imagen una vez, en `pictures/<xx>/<id>.png`, y `pictures.json` enumera cada nombre con el id del
+archivo que la muestra, cómo se gira a partir de él (`turn`: 1 volteada de izquierda a derecha, 2 boca abajo, 4 con los
+ejes cambiados) y su tamaño en píxeles del juego. Un mod cambia imágenes de una de dos maneras:
 
 - **Por nombre:** un PNG en la ruta del nombre de una imagen se muestra para ese nombre, tal cual.
 - **Por lo que muestra:** el `pictures.json` de un mod da los nombres que cambia, colocado sobre el del juego como los
@@ -232,8 +232,8 @@ Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#pr
 
 - [Música personalizada (packs MSU-1)](custom-music.es.md)
 - [Filtros de shaders de RetroArch](retroarch-shaders.es.md)
-- Conjuntos de sprites de Samus: usa **IMPORT** con una hoja de SpriteSomething, que el juego convierte en un mod, o haz
-  un mod con las imágenes que daría.
+- [Conjuntos de sprites de Samus](samus-sprites.es.md): usa **IMPORT** con una hoja de SpriteSomething, que el juego
+  convierte en un mod, o haz tú mismo un mod con sus imágenes y colores.
 - Idiomas: un archivo en `languages/`, con el nombre del idioma, que tenga todos los nombres del archivo en inglés,
   entre ellos `language`, el nombre propio del idioma, y `language_flag`, la bandera de su país en Unicode (`"🇧🇷"`),
   que la opción LANGUAGE muestra a su lado.
