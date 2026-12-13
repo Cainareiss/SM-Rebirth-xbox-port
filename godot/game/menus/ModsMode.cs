@@ -478,12 +478,7 @@ public partial class ModsMode : GameMode
         }
         else if (file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
         {
-            string manifest = InstalledMods.MadeManifest("sprite", name).Serialize();
-            Begin(Then(Task.Run(() => Mods.Install(folder =>
-            {
-                SamusSpriteImport.Make(bytes, ContentLibrary.ForProject(), folder);
-                File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), manifest);
-            })), mod => Changed(Installed(mod))));
+            Begin(Then(Task.Run(() => Mods.Install(folder => SamusSpriteImport.MakeMod(bytes, name, ContentLibrary.ForProject(), folder))), mod => Changed(Installed(mod))));
         }
         else
         {
