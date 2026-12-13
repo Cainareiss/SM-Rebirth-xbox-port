@@ -102,6 +102,8 @@ godot/
     icon/          the game's icon, an original drawing (#4777): its SVG, the project's icon, and the pictures each
                    platform's export takes, every one drawn and rendered from the vector by `tools/icon/make_icon.py`
     data/          the names this game's code refers to: its items, story events, hit kinds, music and sounds
+    randomizer/    the randomizer a new file may be made by: its settings, its logic, its fill, its shuffle of doors
+                   between areas and its proof that a world can be finished
     compatibility/ this game's oddities that plug into the engine
     tests/         checks of this game's things
 ```
@@ -519,6 +521,21 @@ makes any other (`Laid`), refusing one that leaves out or adds an exit or a plac
 new game the one it is begun with, a demo the authored world; beginning again keeps it, as a death does. Play asks
 the layout and never the scenes: a door's passage where it leads, an item what it is. An exit with no region that
 leads nowhere is a way in alone and is never entered.
+
+**The randomizer** (this game's, `game/randomizer/`) makes a new file's layout, once, as the file is begun: it is no
+part of play, and play never knows a world was made by it. It is switched on by a mod, as a feature flag: the data file
+`randomizer/randomizer.json` (`RandomizerSettings`), which the game's own assets hold none of and the Randomizer mod
+(`Mods/randomizer/`) lays over them, with the logic beside it (`randomizer/logic.json`, `Logic`): every room as nodes
+and the ways between them, each with what it requires (`Requirement`: an item of equipment, a technique the settings
+count on, a flag of the world, an obstacle of the room, a capacity, energy, a runway), made from sm-json-data by
+`tools/randomizer/convert_logic.py`. While the flag is there, a page after the difficulty (`RandomizerMode`) holds a
+toggle for each feature, ITEMS and AREAS; START with all off begins the authored world, and with any on has
+`WorldRandomizer` make one on a worker while the page waits: the doors between areas shuffled (`AreaShuffle`, each
+door joined anew to another of its kind facing the other way, the areas the settings keep left as they are), the items
+placed by a forward fill (`ItemFiller`), and the world proven finishable from where play begins (`Solver`, by
+`Traversal`, which judges what a player holding what they hold reaches). It tries again within the settings' attempts
+and processor time, and says so on the page when it can make no world. The world made is given to the opening
+(`Intro`) and kept in the file as its layout. Its own random numbers are its own; it touches nothing of play.
 `RoomVersion` is one set of a room's settings (its layout file, which of the layout's patches are in place, its music) with the `Condition` it applies under. A version may show none of its blocks to an ability that reveals by sight (`HidesBlocksFromSight`, asked through `Room.ShowsBlocksToSight`), as this game's scope shows none in the statues' room, the glass tunnel, and a room one of five bosses is in. A version may say the room is a boss's (`HasBoss`, asked through `Room.HasBoss`): one of the things it places is a boss, beaten or not, which this game's generator writes from the cartridge's own list and its Samus asks before her footsteps are heard. Its music is a piece by name, silence, or keeping whatever plays; for a game whose music comes in sets it also names the set its music is of (`MusicSet`, empty for none) and says whether it asks for the theme of whatever set is loaded (`MusicIsTheme`), which the engine's own flow of sound does not read. A version may be chosen by the way the room is entered (`ConditionKind.EnteredAt`) to give a part of a room its own layout: Green Brinstar's main shaft, whose door at its foot leads into its own way down to the Etecoons, is played in a layout without the way down, and entered by the way down's ways in, in one without the shaft, each with the other filled with the level's solid black, and what stands in each is there only in its own (the generator's `LAYOUT_PARTS`, #4512). On the cartridge a door sits at the edge of the view and nothing past it is ever shown; a wider display shows only black or rock there, mended one reported door at a time (the owner's, 2026-12-04).
 
 **The engine's modes.** The engine provides the modes any game has. This game adds title, attract demo, file

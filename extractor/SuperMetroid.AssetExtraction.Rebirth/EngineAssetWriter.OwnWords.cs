@@ -188,6 +188,17 @@ public sealed partial class EngineAssetWriter
         ["difficulty_normal_description"] = "THE ORIGINAL DIFFICULTY",
         ["difficulty_hard_description"] = "DOUBLE DAMAGE TO SAMUS\nLAVA AND ACID HURT MORE\nHALF DAMAGE FROM HER WEAPONS\nNO ENERGY DROPS\nHALF MISSILE DROPS\nSAVE STATIONS REFILL ALL",
 
+        // The page of the randomizer's features, which follows the difficulty while the Randomizer mod is switched on,
+        // what each feature does, and what it says as it makes a world and when it cannot.
+        ["randomizer_heading"] = "RANDOMIZER",
+        ["randomizer_items"] = "ITEMS",
+        ["randomizer_areas"] = "AREAS",
+        ["randomizer_start"] = "START",
+        ["randomizer_items_description"] = "THE ITEMS LIE\nIN NEW PLACES",
+        ["randomizer_areas_description"] = "THE DOORS BETWEEN AREAS\nLEAD TO NEW PLACES",
+        ["randomizer_making"] = "MAKING THE GAME...",
+        ["randomizer_failed"] = "NO GAME COULD BE MADE\nWITH THESE FEATURES",
+
         // The title's choices.
         ["title_menu_play"] = "PLAY",
         ["title_menu_options"] = "OPTIONS",

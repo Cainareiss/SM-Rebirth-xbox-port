@@ -268,6 +268,8 @@ public partial class FxShots : Node
         ("pauseoptsgfx_t4878_lighting_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
         ("pauseoptsdisplay_t4878_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
         ("pauseoptsdisplay_t4875_restart_set-renderer=VULKAN_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
+        // #4882: the RANDOMIZER page as it opens.
+        ("randomizer_t4882_randomizer_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
     ];
 
     private int _index = -1;
@@ -376,6 +378,9 @@ public partial class FxShots : Node
                     return new Game.Menus.FileSelectMode();
                 if (room.Name.StartsWith("difficulty", StringComparison.Ordinal))
                     return new Game.Menus.DifficultyMode();
+                // A row "randomizer" opens the Randomizer mod's page of features, the mod laid (its row names "_randomizer").
+                if (room.Name.StartsWith("randomizer", StringComparison.Ordinal))
+                    return new Game.Menus.RandomizerMode(new Dictionary<string, string>());
                 if (room.Name.StartsWith("options", StringComparison.Ordinal))
                     return new Game.Menus.OptionsMode();
                 if (room.Name.StartsWith("gameover", StringComparison.Ordinal))
@@ -1753,10 +1758,12 @@ public partial class FxShots : Node
     /// repository; for a row "_modwords", the example mod, whose English words give the title's PLAY as
     /// START and nothing else; for a row "_redux", the project's Super Metroid Redux, its options as it is installed
     /// (#4859); for a row "_previews", a mod with tags, a long description and two preview pictures made here, one half the
-    /// screen and one the whole (#4859); for every other, none.
+    /// screen and one the whole (#4859); for a row "_randomizer", the project's Randomizer (#4882); for every other, none.
     /// </summary>
     private static InstalledMods ShotMods(string row, string temp)
     {
+        if (row.Contains("_randomizer", StringComparison.Ordinal))
+            return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("randomizer")]);
         if (row.Contains("_redux", StringComparison.Ordinal))
             return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("redux", "physics", "weapon_cooldown")]);
         if (row.Contains("_previews", StringComparison.Ordinal))

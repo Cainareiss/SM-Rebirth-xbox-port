@@ -108,7 +108,8 @@ public partial class DifficultyMode : GameMode
         // The new game's layer begins as chosen for it on the file select, with the difficulty.
         var layer = new Dictionary<string, string>(Session.GameLayer);
         PlayerSettings.HardMode.Set(layer, _row == HardRow);
-        FadeOutTo(() => new Intro(layer));
+        // While a mod gives the randomizer, the page of its features comes between the difficulty and the opening.
+        FadeOutTo(Randomizer.RandomizerSettings.AreIn(Session.Content) ? () => new RandomizerMode(layer) : () => new Intro(layer));
         return this;
     }
 

@@ -7,18 +7,19 @@ using Godot;
 namespace Engine.World;
 
 /// <summary>
-/// The world as its rooms' scenes give it: every exit as authored and every place an item lies, read from every room
-/// of the game once. It is the template a game's layout is made from (<see cref="Authored"/>, <see cref="Laid"/>), and
+/// The world as its rooms' scenes give it: every exit as authored, every place an item lies and the area of every room,
+/// read from every room of the game once. It is the template a game's layout is made from (<see cref="Authored"/>, <see cref="Laid"/>), and
 /// what a passage between rooms knows of an exit before its room is made (<see cref="Exit"/>).
 /// </summary>
 public sealed class WorldIndex
 {
     private readonly Dictionary<ExitRef, AuthoredExit> _exits;
     private readonly Dictionary<string, string> _itemTypes;
+    private readonly Dictionary<string, string> _areas;
 
-    private WorldIndex(Dictionary<ExitRef, AuthoredExit> exits, Dictionary<string, string> itemTypes)
+    private WorldIndex(Dictionary<ExitRef, AuthoredExit> exits, Dictionary<string, string> itemTypes, Dictionary<string, string> areas)
     {
-        (_exits, _itemTypes) = (exits, itemTypes);
+        (_exits, _itemTypes, _areas) = (exits, itemTypes, areas);
         Authored = new WorldLayout(
             exits.Values.ToDictionary(exit => exit.Ref, exit => exit.LeadsTo),
             new Dictionary<string, string>(itemTypes, StringComparer.Ordinal),
@@ -33,6 +34,13 @@ public sealed class WorldIndex
 
     /// <summary>The item type file authored at every place an item lies, by the name the place is remembered by.</summary>
     public IReadOnlyDictionary<string, string> ItemTypes => _itemTypes;
+
+    /// <summary>The area the room of the scene <paramref name="room"/> is in, as its scene gives it.</summary>
+    /// <exception cref="InvalidOperationException">The world has no such room.</exception>
+    public string AreaOf(string room) =>
+        _areas.TryGetValue(room, out string? area)
+            ? area
+            : throw new InvalidOperationException($"The world has no room \"{room}\".");
 
     /// <summary>The exit <paramref name="exit"/> as authored.</summary>
     /// <exception cref="InvalidOperationException">The world has no such exit.</exception>
@@ -107,9 +115,11 @@ public sealed class WorldIndex
         ArgumentNullException.ThrowIfNull(rooms);
         var exits = new Dictionary<ExitRef, AuthoredExit>();
         var itemTypes = new Dictionary<string, string>(StringComparer.Ordinal);
+        var areas = new Dictionary<string, string>(StringComparer.Ordinal);
         var mistakes = new List<string>();
         foreach ((string scene, Room room) in rooms)
         {
+            areas.Add(scene, room.Area);
             foreach (Node child in room.GetChildren())
             {
                 if (child is RoomExit exit)
@@ -130,7 +140,7 @@ public sealed class WorldIndex
             .Select(exit => $"The exit {exit.Ref} leads to {exit.LeadsTo}, which is no exit of the world."));
         if (mistakes.Count > 0)
             throw new InvalidOperationException("The world's rooms do not fit together:\n" + string.Join("\n", mistakes));
-        return new WorldIndex(exits, itemTypes);
+        return new WorldIndex(exits, itemTypes, areas);
     }
 
     /// <summary>The indexes made so far, by the content they were made from and the list of rooms.</summary>

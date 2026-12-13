@@ -38,3 +38,17 @@ its licence in `game/sprites/spritesomething/`, and colours it by SpriteSomethin
 
 - [SpriteSomething](https://github.com/Artheau/SpriteSomething/) by Artheau & Mike Trethewey, licensed under
   CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Randomizer
+
+The Randomizer mod (`Mods/randomizer/`) carries the logic its worlds are proven finishable by, `randomizer/logic.json`,
+made by `tools/randomizer/convert_logic.py` from:
+
+- "sm-json-data" (https://github.com/vg-json-data/sm-json-data), developed by the A Link to the Past Randomizer & Super
+  Metroid Randomizer communities, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Its rooms,
+  strats and requirements are written in this game's names, and the strats this game does not judge are left out.
+
+The converter joins sm-json-data's rooms to this game's by "Map Rando"'s room geometry and vanilla map
+(https://github.com/blkerby/MapRandomizer, MIT licence, by maddo and kyleb), which are not carried. The mod's sets of
+techniques (its own and its MEDIUM and HARD options) are Map Rando's Basic, Medium and Hard skill presets, and the shuffle
+of doors between areas is VARIA's area randomizer's (https://github.com/theonlydude/RandomMetroidSolver, MIT licence).
