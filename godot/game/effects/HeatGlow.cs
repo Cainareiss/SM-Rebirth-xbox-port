@@ -352,24 +352,42 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             on.AddChild(Shine);
             on.AddChild(FrontShine);
 
-            // A glow that throws no light has none, nor anything softening one.
-            if (!of.Throws)
+            // A glow that throws no light has none, nor anything softening one; nor has a glow whose maps, as written,
+            // hold no glowing pixel: a tile only ever glows again as it was written (Show), so it can never light. Its
+            // light would light nothing and cost all its picture covers, the whole room's, on every pixel it falls on
+            // (#4714: two of the Magdollite Tunnel's four).
+            if (!of.Throws || !Glows(behind) && !Glows(front))
                 return;
             var bake = new Baked(of, name, _behindShown, _frontShown);
+            // Dark until its first softening is finished.
             var light = new PointLight2D
             {
                 Name = $"{name}Light", Position = at + new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, Height = 30,
                 // The light is the glowing rock's own, spread from it: no rock stands between the two.
-                ShadowEnabled = false,
+                ShadowEnabled = false, Enabled = false,
             };
             AirLight.ShowIn(light);
-            light.Texture = bake.Light;
             on.AddChild(light);
             _thrown = (light, bake);
         }
 
         /// <summary>The light it throws and what softens it; none for a glow that throws no light.</summary>
         private readonly (PointLight2D Light, Baked Bake)? _thrown;
+
+        /// <summary>Whether a written map holds a pixel that glows: one shown, in a colour, as its softening adds it.</summary>
+        private static bool Glows(Image map)
+        {
+            if (map.GetFormat() != Image.Format.Rgba8)
+                throw new InvalidOperationException($"A glow's map is held as {map.GetFormat()}, not {Image.Format.Rgba8}.");
+            byte[] pixels = map.GetData();
+            for (int at = 0; at < pixels.Length; at += 4)
+            {
+                if (pixels[at + 3] != 0 && (pixels[at] != 0 || pixels[at + 1] != 0 || pixels[at + 2] != 0))
+                    return true;
+            }
+
+            return false;
+        }
 
         /// <summary>Throws its light, if it throws one, as strongly as <paramref name="energy"/>, softened as it is now.</summary>
         public void Throw(float energy)
@@ -379,10 +397,12 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             thrown.Light.Energy = energy;
             if (!thrown.Bake.Step())
                 return;
-            // A light keeps a copy of its picture, made as it is handed one: handed its picture again, with the finished
-            // softening read into it, the light copies it as it is now.
-            thrown.Light.Texture = null;
-            thrown.Light.Texture = thrown.Bake.Light;
+            // A light keeps a copy of its picture, made as it is handed one: handed the finished softening, fitted to
+            // what of it is lit and laid where that lay about the map's middle, where the light stands (#4714), the
+            // light copies it as it is now. A softening with nothing lit leaves the light off until one has.
+            thrown.Light.Enabled = thrown.Bake.Lit is not null;
+            if (thrown.Bake.Lit is { } lit)
+                LightPictures.Cast(thrown.Light, lit, 1);
         }
 
         /// <summary>How a glow that shines red as shown is drawn; null for one in its pictures' own colours.</summary>
@@ -465,9 +485,10 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <summary>
     /// The light of a glow: what glows, both parts, softened on the graphics card in two passes, across then down
     /// (a bell's falloff some <c>Reach</c> pixels about each glowing pixel), brightened as so few pixels glow, and
-    /// drawn again only when what glows changes. Each softening finished is read back into the picture its light holds
-    /// (<see cref="Light"/>): a light handed a viewport's picture held its frame 17 to 120 ms each time (#4326), one
-    /// handed a picture of its own a fraction of a millisecond, and the reading back takes one to four.
+    /// drawn again only when what glows changes. Each softening finished is read back, and cut to what of it is lit, into
+    /// the picture its light is handed (<see cref="Lit"/>): a light handed a viewport's picture held its frame 17 to 120
+    /// ms each time (#4326), one handed a picture of its own a fraction of a millisecond, and the reading back takes one
+    /// to four.
     /// </summary>
     private sealed class Baked
     {
@@ -501,7 +522,6 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         };
 
         private readonly SubViewport _across, _down;
-        private readonly ImageTexture _light;
         private int _toDraw;
 
         public Baked(Node of, string name, Texture2D behind, Texture2D front)
@@ -520,14 +540,16 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             _down.AddChild(new Sprite2D { Texture = _across.GetTexture(), Centered = false, Material = downLook });
             of.AddChild(_across);
             of.AddChild(_down);
-            _light = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, false, LightFormat));
         }
 
         /// <summary>How the softened light's picture is held: as the second pass draws it.</summary>
         private const Image.Format LightFormat = Image.Format.Rgba8;
 
-        /// <summary>The softened light, as last finished: dark until the first softening is.</summary>
-        public Texture2D Light => _light;
+        /// <summary>
+        /// The softened light as last finished, cut to what of it is lit (<see cref="LightPictures.Fitted"/>) about the
+        /// map's middle; null until the first softening is finished, and for one with nothing lit.
+        /// </summary>
+        public FittedPicture? Lit { get; private set; }
 
         /// <summary>
         /// Has the light softened again: across on the next update, down on that and the one after, so the second pass
@@ -549,7 +571,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
                 Image softened = _down.GetTexture().GetImage();
                 if (softened.GetFormat() != LightFormat)
                     throw new InvalidOperationException($"A glow's softened light was drawn as {softened.GetFormat()}, not {LightFormat}.");
-                _light.Update(softened);
+                Lit = LightPictures.Fitted(softened, new Vector2(softened.GetWidth(), softened.GetHeight()) / 2);
                 return true;
             }
 

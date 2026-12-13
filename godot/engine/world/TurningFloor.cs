@@ -55,7 +55,7 @@ public partial class TurningFloor : Backdrop
         // The floor takes none of the room's lights itself, as no backdrop does; its light takes them.
         _light = new TerrainLight
         {
-            Name = "Light", Draws = DrawLaid, Lights = TerrainLight.Part.Rock, LightMask = BehindFront.Lit, RoomPlace = GetParent<CanvasItem>(),
+            Name = "Light", Draws = DrawLaid, Lights = TerrainLight.Part.Rock, RoomPlace = GetParent<CanvasItem>(),
             Unturn = () => new Transform2D(0, LiesAt) * Transform.AffineInverse(),
         };
         AddChild(_light, forceReadableName: false, InternalMode.Front);

@@ -312,6 +312,16 @@ public partial class FxShots : Node
         // #4890: a spin jump with the Screw Attack through Parlor's Skrees, 3D effects on and off.
         ("spin_t4890_3d_zebesawake_equip_at78.80.82.84.86.88.92.96", "res://game/rooms/crateria/parlor.tscn", "-", 560, 150, Facing.Right, false, 101),
         ("spin_t4890_no3d_zebesawake_equip_at78.80.82.84.86.88.92.96", "res://game/rooms/crateria/parlor.tscn", "-", 560, 150, Facing.Right, false, 101),
+        // #4892: rooms of many lights, their rock and air lit from the light's fields.
+        ("fields_t4892_tunnel_door", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToKronicBoost", -1, -1, Facing.Left, false, 120),
+        ("fields_t4892_tunnel_middle", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToKronicBoost", 384, 96, Facing.Left, false, 120),
+        ("fields_t4892_tunnel_pillar", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToKronicBoost", 320, 80, Facing.Left, false, 120),
+        ("fields_t4892_tunnel_leftend", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToPurpleShaft", -1, -1, Facing.Right, false, 120),
+        ("fields_t4892_mainhall", "res://game/rooms/norfair/main_hall.tscn", "-", 344, 664, Facing.Left, false, 120),
+        ("fields_t4892_risingtide", "res://game/rooms/norfair/rising_tide.tscn", "-", 984, 152, Facing.Left, false, 120),
+        ("fields_t4892_motherbrain", "res://game/rooms/tourian/mother_brain.tscn", "-", 216, 152, Facing.Left, false, 120),
+        ("fields_t4892_greenshaft", "res://game/rooms/brinstar/green_brinstar_main_shaft.tscn", "-", 200, 872, Facing.Left, false, 120),
+        ("fields_t4892_crateriapb", "res://game/rooms/crateria/crateria_power_bombs.tscn", "-", 200, 152, Facing.Left, false, 120),
     ];
 
     private int _index = -1;
@@ -1327,7 +1337,7 @@ public partial class FxShots : Node
 
             if (name.StartsWith("landing_map", StringComparison.Ordinal) && _frames == 20)
             {
-                foreach (Engine.World.AirLight air in Everything(_loop).OfType<Engine.World.AirLight>())
+                foreach (Engine.World.FrontAirLight air in Everything(_loop).OfType<Engine.World.FrontAirLight>())
                 {
                     var look = (ShaderMaterial)air.Material;
                     Node2D roomNode = (Node2D)air.GetParent().GetParent();
