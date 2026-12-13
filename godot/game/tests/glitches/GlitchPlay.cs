@@ -62,8 +62,8 @@ public sealed class GlitchPlay : IDisposable
         if (synthetic is not null)
         {
             GlitchAssets assets = shared ?? (_ownAssets = new GlitchAssets());
-            content = assets.Library;
             built = (synthetic, assets.WriteLayout(synthetic));
+            content = assets.Library;
         }
 
         var definition = _definition = GlitchGame.Of(ProjectDefinition.Loaded, scene, Arrival(at, facing, viewAt), built);
