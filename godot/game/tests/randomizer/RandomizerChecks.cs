@@ -1,4 +1,7 @@
+using Engine.Actors;
 using Engine.Content;
+using Engine.Input;
+using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
 using Engine.World.Objects;
@@ -73,6 +76,39 @@ public sealed class RandomizerChecks
         }
 
         Expect.True(Solver.Rounds(logic, layout.LeadsTo, layout.Items, typeOf, settings) is not null, "the world is finishable");
+    }
+
+    /// <summary>
+    /// A door the world's layout joins to another than its scenes do carries Samus there: Main Hall's door to the Acid
+    /// Statue room, joined to a door of Brinstar that Samus leaves by going right, brings her into that door's room at
+    /// that door, the passage taking what it knows of the door from the door she arrives at.
+    /// </summary>
+    [Check]
+    public void ADoorJoinedAnewCarriesSamusToTheDoorTheLayoutJoinsItTo()
+    {
+        using var play = new Glitches.GlitchPlay("res://game/rooms/norfair/main_hall.tscn", PixelPosition.FromWhole(8, 648), Facing.Right, (0, 512));
+        WorldIndex index = play.Session.WorldIndex;
+        var hall = new ExitRef("res://game/rooms/norfair/main_hall.tscn", "ToAcidStatue");
+        ExitRef statue = index.Exit(hall).LeadsTo ?? throw new CheckFailedException("Main Hall's door leads nowhere.");
+        AuthoredDoor other = index.Exits.OfType<AuthoredDoor>()
+            .Where(door => door.Travel == Door.Way.Right && door.SamusStep > 0 && door.LeadsTo is { } to && index.Exit(to).LeadsTo == door.Ref
+                && index.AreaOf(door.Ref.Room) == "brinstar" && index.AreaOf(to.Room) == "brinstar")
+            .OrderBy(door => door.Ref.Written, StringComparer.Ordinal).First();
+        ExitRef otherTo = other.LeadsTo!.Value;
+        var leads = new Dictionary<ExitRef, ExitRef?>(index.Authored.Leads)
+        {
+            [hall] = other.Ref, [other.Ref] = hall, [statue] = otherTo, [otherTo] = statue,
+        };
+        play.Session.UseLayout(index.Laid(leads, index.Authored.Items));
+
+        Samus samus = play.Samus;
+        samus.ChangeState(new RunningState());
+        GameAction[] held = [GameAction.Left, GameAction.Right];
+        for (int update = 0; update < 500 && !(play.Session.Mode is Engine.Core.PlayingMode playing && playing.Room.SceneFilePath == other.Ref.Room); update++)
+            play.Step(held);
+        Expect.Equal(other.Ref.Room, play.Room.SceneFilePath);
+        PixelRect doorway = play.Room.Exits.Single(exit => exit.Name == other.Ref.Exit).Area;
+        Expect.True(Math.Abs(samus.Position.X.Whole - doorway.Left) < 64, $"she comes in by {other.Ref}, at {samus.Position} beside its doorway {doorway}");
     }
 
     private static Door.Way Opposite(Door.Way way) => way switch
