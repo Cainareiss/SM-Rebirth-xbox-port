@@ -35,7 +35,10 @@ public sealed class TempAssets : IDisposable
         With(Actors.StandInEnemy.ValuesFile, new Rebirth.Values.EnemyValues().Serialize());
     }
 
-    /// <summary>A library reading the folder, made the first time it is asked for.</summary>
+    /// <summary>
+    /// A library reading the folder, made the first time it is asked for after a file is written: a library reads the
+    /// folder as it is when made (<see cref="AssetTree"/>).
+    /// </summary>
     public ContentLibrary Library => _library ??= new ContentLibrary(Folder);
 
     /// <summary>Writes a text file at <paramref name="path"/> within the folder.</summary>
@@ -46,6 +49,7 @@ public sealed class TempAssets : IDisposable
         string file = Path.Combine(Folder, path);
         Directory.CreateDirectory(Path.GetDirectoryName(file) ?? Folder);
         File.WriteAllText(file, text);
+        _library = null;
         return this;
     }
 
@@ -79,6 +83,7 @@ public sealed class TempAssets : IDisposable
         string file = Path.Combine(Folder, path);
         Directory.CreateDirectory(Path.GetDirectoryName(file) ?? Folder);
         File.WriteAllBytes(file, bytes);
+        _library = null;
     }
 
     /// <summary>
@@ -112,6 +117,7 @@ public sealed class TempAssets : IDisposable
             return new { id = Path.GetFileNameWithoutExtension(pair.Value), turn = (int)turn, size };
         });
         File.WriteAllText(Path.Combine(Folder, PictureNames.File), JsonSerializer.Serialize(new { pictures }));
+        _library = null;
     }
 
     /// <summary>Deletes the folder and everything in it.</summary>

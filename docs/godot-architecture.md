@@ -498,7 +498,10 @@ placed from the `ShownView` and fills the display, not the standard screen.
   is read from the first that holds it; a data file key by key, the first to give a key giving its value, a key none
   gives the assets', and a key given as `null` null (`Rebirth.Json.JsonLayers`, the owner's ruling: "a missing key
   cascades. An explicit null is returned as null"). Every reader gets this through the library, with nothing of its
-  own. The session lays them before anything is read (`GameSession.LayMods`), and again whenever the mods or TAS SYNC
+  own. The tree, with the folders laid over it, is flattened whole as the library is made and again as other folders
+  are laid (`Engine.Content.AssetTree`, #4883): the one file every path reads, and every data file's values laid key by
+  key, are worked out then and held, and nothing is looked for on the disk to know what a path reads while the game
+  runs; a library reads the tree as it was when made. The session lays them before anything is read (`GameSession.LayMods`), and again whenever the mods or TAS SYNC
   change (`ShownSettings.Apply`); while play is held to the game's own, a mod with any file the game does not name as
   look or sound alone (`GameDefinition.IsLookOrSound`) is not laid. A check, a recording played and a capture play
   with no mods (`InstalledMods.None`). Music packs (`music/<piece>.pcm`, `.wav`), RetroArch shader packs

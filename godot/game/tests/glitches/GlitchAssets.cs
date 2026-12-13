@@ -46,14 +46,18 @@ public sealed class GlitchAssets : IDisposable
 
         Directory.CreateDirectory(Path.Combine(Root, LayoutFolder));
         Directory.CreateDirectory(Path.Combine(Root, DataFolder));
-        Library = new ContentLibrary(Root);
     }
 
     /// <summary>The folder the assets are read from.</summary>
     public string Root { get; }
 
-    /// <summary>The assets, the project's and the synthetic layouts.</summary>
-    public ContentLibrary Library { get; }
+    private ContentLibrary? _library;
+
+    /// <summary>
+    /// The assets, the project's and the synthetic layouts and data written so far: a library reads the folder as it is
+    /// when made (<see cref="AssetTree"/>), so one is made again after each is written.
+    /// </summary>
+    public ContentLibrary Library => _library ??= new ContentLibrary(Root);
 
     /// <summary>Writes <paramref name="room"/>'s layout, and returns its path within the assets.</summary>
     public string WriteLayout(GlitchRoom room)
@@ -82,6 +86,7 @@ public sealed class GlitchAssets : IDisposable
         }
         string path = $"{LayoutFolder}/{room.Name}.json";
         File.WriteAllText(Path.Combine(Root, path), JsonSerializer.Serialize(layout));
+        _library = null;
         return path;
     }
 
@@ -95,6 +100,7 @@ public sealed class GlitchAssets : IDisposable
         ArgumentNullException.ThrowIfNull(data);
         string path = $"{DataFolder}/{name}.json";
         File.WriteAllText(Path.Combine(Root, path), data.ToJsonString());
+        _library = null;
         return path;
     }
 
