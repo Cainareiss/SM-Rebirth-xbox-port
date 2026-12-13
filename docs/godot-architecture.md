@@ -95,7 +95,9 @@ job, and if a second actor needs the same child it becomes an engine component.
 ## The game loop
 
 One coordinator owns advancing the game. It runs on Godot's normal `SceneTree`, from `_PhysicsProcess`, sixty
-updates per second.
+updates per second. The game's own start draws the picture at most as often as it updates (`Engine.MaxFps`): the
+picture changes only on an update, so a screen refreshed faster than that would only have the same picture drawn
+again (#4883).
 
 ```mermaid
 flowchart TD
