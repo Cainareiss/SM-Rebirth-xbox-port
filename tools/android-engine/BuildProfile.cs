@@ -132,6 +132,49 @@ internal static partial class BuildProfile
         ["Tree"] = ["HScrollBar", "HSlider", "LineEdit", "Popup", "TextEdit", "Timer", "VScrollBar"],
     };
 
+    // Godot's modules the game does not use (#4823), which the editor does not decide: each is left out with
+    // module_<name>_enabled=false. A module goes only when nothing of it is reached. The tool refuses to write the
+    // profile if the game uses one of a module's classes (every class its register_types.cpp registers that the game
+    // could reach, Godot 4.7.2's), if the project holds a file of one of its formats that is not imported, or if an
+    // import needs it. Kept, and why:
+    // - mono: the game.
+    // - mbedtls: HTTPS, through HttpClient, to GitHub.
+    // - text_server_adv, freetype: fonts, and the flags' emoji, which only HarfBuzz joins.
+    // - svg: Godot's default theme draws its icons from SVG.
+    // - webp: imported textures are stored as WebP.
+    // - jpg, bmp, tga: a RetroArch preset's pictures, which RetroArch reads as PNG, JPEG, BMP or TGA, are read with
+    //   Image.LoadFromFile.
+    // - ogg, vorbis: the game's sounds and music.
+    // - interactive_music: a sound of layers is an AudioStreamSynchronized.
+    // camera and objectdb_profiler register no class the game could reach: the platforms' camera feeds, a debugger.
+    private static readonly (string Module, string[] Classes, string[] Extensions, string Why)[] ModulesLeftOut =
+    [
+        ("gdscript", ["GDScript"], [".gd"], "the game is all C#"),
+        ("enet", ["ENetConnection", "ENetMultiplayerPeer", "ENetPacketPeer"], [], "no networking but HTTPS"),
+        ("multiplayer", ["MultiplayerSpawner", "MultiplayerSynchronizer", "OfflineMultiplayerPeer", "SceneMultiplayer", "SceneReplicationConfig"], [], "no networking but HTTPS"),
+        ("webrtc", ["WebRTCDataChannel", "WebRTCDataChannelExtension", "WebRTCMultiplayerPeer", "WebRTCPeerConnection", "WebRTCPeerConnectionExtension"], [], "no networking but HTTPS"),
+        ("websocket", ["WebSocketMultiplayerPeer", "WebSocketPeer"], [], "no networking but HTTPS"),
+        ("upnp", ["UPNP", "UPNPDevice"], [], "no networking but HTTPS"),
+        ("jsonrpc", ["JSONRPC"], [], "no networking but HTTPS"),
+        ("gltf", ["GLTFAccessor", "GLTFAnimation", "GLTFBufferView", "GLTFCamera", "GLTFDocument", "GLTFDocumentExtension", "GLTFDocumentExtensionConvertImporterMesh", "GLTFLight", "GLTFMesh", "GLTFNode", "GLTFObjectModelProperty", "GLTFPhysicsBody", "GLTFPhysicsShape", "GLTFSkeleton", "GLTFSkin", "GLTFSpecGloss", "GLTFState", "GLTFTexture", "GLTFTextureSampler"], [".gltf", ".glb"], "no 3D models are loaded"),
+        ("fbx", ["FBXDocument", "FBXState"], [".fbx"], "no 3D models are loaded"),
+        ("csg", ["CSGBox3D", "CSGCombiner3D", "CSGCylinder3D", "CSGMesh3D", "CSGPolygon3D", "CSGPrimitive3D", "CSGShape3D", "CSGSphere3D", "CSGTorus3D"], [], "no 3D models are loaded"),
+        ("noise", ["FastNoiseLite", "Noise", "NoiseTexture2D", "NoiseTexture3D"], [], "the game's noise is its shaders' own"),
+        ("regex", ["RegEx", "RegExMatch"], [], "the game's C# uses .NET's regular expressions"),
+        ("zip", ["ZIPPacker", "ZIPReader"], [], "the game's C# reads zips with .NET's System.IO.Compression"),
+        ("theora", ["VideoStreamTheora"], [".ogv"], "no video"),
+        ("mp3", ["AudioStreamMP3"], [".mp3"], "the game's sounds are Ogg Vorbis and WAV"),
+        ("camera", [], [], "no camera"),
+        ("mobile_vr", ["MobileVRInterface"], [], "no XR"),
+        ("visual_shader", ["VisualShader", "VisualShaderNode"], [], "the game's shaders are code"),
+        ("objectdb_profiler", [], [], "a debugging tool"),
+        ("basis_universal", [], [".basis"], "no texture is imported as Basis Universal"),
+        ("dds", [], [".dds"], "no picture the game reads is DDS"),
+        ("hdr", [], [".hdr"], "no picture the game reads is HDR"),
+        ("ktx", [], [".ktx", ".ktx2"], "no picture the game reads is KTX"),
+        ("tinyexr", [], [".exr"], "no picture the game reads is EXR"),
+    ];
+
     // Classes the engine needs whatever the project uses, with every class made from them.
     private static readonly string[] AlwaysUsed = ["Font", "InputEvent", "ShaderInclude", "StyleBox", "Window"];
 
@@ -186,7 +229,8 @@ internal static partial class BuildProfile
 
             var used = new HashSet<string>(StringComparer.Ordinal);
             var buildDeps = new HashSet<string>(StringComparer.Ordinal);
-            ScanProject(project, project, used, buildDeps);
+            var rawExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            ScanProject(project, project, used, buildDeps, rawExtensions);
             int fromFiles = used.Count;
             foreach (string named in NamedByAssembly(assembly, godotSharp))
                 used.Add(named);
@@ -259,6 +303,22 @@ internal static partial class BuildProfile
                     off[id] = true;
             }
 
+            foreach ((string module, string[] classes, string[] extensions, _) in ModulesLeftOut)
+            {
+                foreach (string name in classes)
+                {
+                    if (!parents.ContainsKey(name))
+                        throw new InvalidDataException($"Godot has no class {name}, which the module {module} is left out by.");
+                    if (all.Contains(name))
+                        throw new InvalidOperationException($"The game uses {name}, of the module {module}, which the profile leaves out (#4823). Take the module out of ModulesLeftOut.");
+                }
+
+                foreach (string extension in extensions.Where(rawExtensions.Contains))
+                    throw new InvalidOperationException($"The project holds a {extension} file it does not import, which the module {module} reads and the profile leaves out (#4823). Take the module out of ModulesLeftOut.");
+                if (buildDeps.Contains($"module_{module}_enabled"))
+                    throw new InvalidOperationException($"An import of the project needs the module {module}, which the profile leaves out (#4823). Take the module out of ModulesLeftOut.");
+            }
+
             var profile = new StringBuilder();
             using (var writer = new Utf8JsonWriter(new StringBuilderStream(profile), new JsonWriterOptions { Indented = true, IndentCharacter = '\t', IndentSize = 1, NewLine = "\n" }))
             {
@@ -275,13 +335,17 @@ internal static partial class BuildProfile
                         writer.WriteBoolean(id, off[id] ? offValue : !offValue);
                 }
 
+                foreach ((string module, _, _, _) in ModulesLeftOut)
+                    writer.WriteBoolean($"module_{module}_enabled", false);
+
                 writer.WriteEndObject();
                 writer.WriteEndObject();
             }
 
             File.WriteAllText(output, profile.ToString() + "\n", new UTF8Encoding(false));
             Console.WriteLine($"{all.Count} classes kept, {disabled.Count} left out; options off: " +
-                string.Join(", ", Options.Where(o => off[o.Id] != o.OffByDefault).Select(o => o.Id)) + $". Written to {output}.");
+                string.Join(", ", Options.Where(o => off[o.Id] != o.OffByDefault).Select(o => o.Id)) +
+                $"; modules left out: {string.Join(", ", ModulesLeftOut.Select(m => m.Module))}. Written to {output}.");
         }
         finally
         {
@@ -362,7 +426,7 @@ internal static partial class BuildProfile
     /// text gives its nodes' and resources' types, an imported file the type it is imported as, any other resource its
     /// own type. Folders whose name begins with a dot, and folders holding .gdignore, are not the project's.
     /// </summary>
-    private static void ScanProject(string root, string folder, HashSet<string> used, HashSet<string> buildDeps)
+    private static void ScanProject(string root, string folder, HashSet<string> used, HashSet<string> buildDeps, HashSet<string> rawExtensions)
     {
         if (File.Exists(Path.Combine(folder, ".gdignore")))
             return;
@@ -377,6 +441,7 @@ internal static partial class BuildProfile
                 continue;
             }
 
+            rawExtensions.Add(extension);
             if (extension is ".tscn" or ".tres")
                 TextResource(file, used);
             else if (ResourceOfExtension.TryGetValue(extension, out string? type))
@@ -386,7 +451,7 @@ internal static partial class BuildProfile
         foreach (string sub in Directory.EnumerateDirectories(folder))
         {
             if (!Path.GetFileName(sub).StartsWith('.'))
-                ScanProject(root, sub, used, buildDeps);
+                ScanProject(root, sub, used, buildDeps, rawExtensions);
         }
     }
 
@@ -437,6 +502,10 @@ internal static partial class BuildProfile
         {
             buildDeps.Add("module_msdfgen_enabled");
         }
+
+        // ResourceImporterTexture's compress/mode 4 is Basis Universal, which the engine decodes with that module.
+        if (text.Contains("importer=\"texture\"", StringComparison.Ordinal) && text.Contains("compress/mode=4", StringComparison.Ordinal))
+            buildDeps.Add("module_basis_universal_enabled");
     }
 
     /// <summary>Godot's classes the game's compiled C# names, as Godot names them.</summary>

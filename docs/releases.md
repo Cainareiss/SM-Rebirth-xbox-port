@@ -112,13 +112,22 @@ are left out.
   template it keeps for itself, so the movie plays on the engine players get. The installed templates are not
   touched.
 
+**The APK compresses its native libraries** (`gradle_build/compress_native_libraries` in `export_presets.cfg`,
+#4823): the game's and the engine's libraries are stored deflated, 126 MB of APK down to 48 MB, and Android unpacks
+them as it installs. The installed game takes that much more room on the device, which a download from GitHub, not a
+store's split APKs, is worth.
+
 **The profile.** `tools/android-engine/BuildProfile.cs` writes it. It does what the Godot editor's "Detect from
 Project" does, step for step, from the project:
 - the classes the project's scenes, resources and imported files use;
 - the classes the Android build's compiled game names (its `Engine.dll`), which the editor leaves to its
   "force detect" field;
 - Godot's always-needed classes and the classes they depend on, with every class's parents;
-- the build options decided from those classes and the project's settings.
+- the build options decided from those classes and the project's settings;
+- Godot's modules the game does not use (`ModulesLeftOut`, #4823), which the editor does not decide. It refuses to
+  write the profile if the game uses a class of one, if the project holds a file of one's format that it does not
+  import, or if an import needs one. What the game reads at run time from outside the project (mods' pictures, a
+  RetroArch preset's) it cannot see: the image loaders those may need, BMP, TGA and JPEG, stay.
 
 It holds the editor's tables for Godot 4.7.2 and refuses another Godot. Run it after an Android export:
 
