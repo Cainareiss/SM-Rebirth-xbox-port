@@ -18,12 +18,16 @@ namespace SuperMetroid.AssetExtraction.Engine;
 internal sealed partial class EngineAssetTree
 {
     /// <summary>
-    /// The sidecar, at the root of the tree beside the pictures' names, by stored file:
+    /// The sidecar's name. It is written beside the tree's folder, not in it (<see cref="PictureTagsFile"/>), so the game,
+    /// which reads the tree whole as it starts, holds none of it (#4883). By stored file:
     /// <c>{ "files": { id: { "names": [ { "name", "size": [width, height], "turn": [...], "category", "owner", "kind",
     /// "source": { "family", "sheet", "frame", "shades": [...] } or { "made" }, "map", "of", "maps": { map: name },
     /// "drawn_by": [ { "data", "at", "offset": [x, y] } ] } ] } } }</c>.
     /// </summary>
-    internal const string PictureTagsPath = "pictures.tags.json";
+    internal const string PictureTagsName = "pictures.tags.json";
+
+    /// <summary>The sidecar's file: beside the tree's folder, in the folder that holds it.</summary>
+    private string PictureTagsFile => Path.Combine(Path.GetDirectoryName(_root) ?? throw new InvalidOperationException($"The tree's folder {_root} has no folder holding it."), PictureTagsName);
 
     /// <summary>What a name given to the tree is.</summary>
     private enum PictureKind
@@ -110,7 +114,7 @@ internal sealed partial class EngineAssetTree
     }
 
     /// <summary>
-    /// Writes the sidecar (<see cref="PictureTagsPath"/>) once the names are known: by each stored file, in order of id,
+    /// Writes the sidecar (<see cref="PictureTagsFile"/>) once the names are known: by each stored file, in order of id,
     /// every name that shows it, in order of name, with its tags. Written with spaces, as people and tools read it.
     /// </summary>
     /// <param name="shown">Each name, the id of the file that holds what it shows, the turn that makes it from the file, and its size as it shows it, in the game's pixels.</param>
@@ -223,7 +227,7 @@ internal sealed partial class EngineAssetTree
             json.WriteEndObject();
         }
 
-        Write(PictureTagsPath, bytes.ToArray());
+        File.WriteAllBytes(PictureTagsFile, bytes.ToArray());
     }
 
     /// <summary>What <paramref name="name"/> was given as.</summary>

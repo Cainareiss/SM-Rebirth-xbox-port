@@ -86,8 +86,8 @@ measured from there; an item stands on the middle of its block.
 
 ## The pictures' tags
 
-Beside the pictures' names, the extractor writes `pictures.tags.json` (#4755), which the game never reads: it is for a
-tool to edit pictures by, and tells, of each stored file, every name that shows it and what an edit of it must keep.
+Beside the assets folder, not in it, the extractor writes `pictures.tags.json` (#4755), which the game never reads, so
+the tree the game reads whole as it starts (`AssetTree`, #4883) does not hold it: it is for a tool to edit pictures by, and tells, of each stored file, every name that shows it and what an edit of it must keep.
 `{ "files": { id: { "names": [ ... ] } } }`, by the id the names give (`pictures.json`), each name:
 
 | Tag | What it is |

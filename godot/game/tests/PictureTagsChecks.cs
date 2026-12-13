@@ -6,8 +6,8 @@ using Godot;
 namespace Game.Tests;
 
 /// <summary>
-/// The pictures' tags the extractor writes beside their names for tools (#4755, <c>pictures.tags.json</c>), which the game
-/// never reads: checked against the names and the data files of the assets made.
+/// The pictures' tags the extractor writes for tools (#4755, <c>pictures.tags.json</c>, beside the assets folder, outside the
+/// tree the game reads): checked against the names and the data files of the assets made.
 /// </summary>
 public sealed class PictureTagsChecks
 {
@@ -21,7 +21,7 @@ public sealed class PictureTagsChecks
     {
         string assets = ProjectSettings.GlobalizePath("res://assets");
         using JsonDocument names = JsonDocument.Parse(File.ReadAllText(Path.Combine(assets, PictureNames.File)));
-        using JsonDocument tags = JsonDocument.Parse(File.ReadAllText(Path.Combine(assets, "pictures.tags.json")));
+        using JsonDocument tags = JsonDocument.Parse(File.ReadAllText(ProjectSettings.GlobalizePath("res://pictures.tags.json")));
         var tagged = new Dictionary<string, (string Id, JsonElement Tags)>(StringComparer.Ordinal);
         foreach (JsonProperty file in tags.RootElement.GetProperty("files").EnumerateObject())
         {
