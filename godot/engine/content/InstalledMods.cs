@@ -112,7 +112,9 @@ public sealed partial class InstalledMods
         try
         {
             fill(staging);
-            return Place(staging);
+            InstalledMod placed = Place(staging);
+            Revision++;
+            return placed;
         }
         finally
         {
@@ -167,7 +169,15 @@ public sealed partial class InstalledMods
         _mods.Remove(mod);
         Save();
         Directory.Delete(mod.Folder, recursive: true);
+        Revision++;
     }
+
+    /// <summary>
+    /// How many times the files of the mods installed have changed since they were read: a mod installed, one installed
+    /// again in place of another of its id (UPDATE), one uninstalled. A mod's folder stays where it was through an
+    /// update, so what is laid over the assets is read again where this has changed (<see cref="Core.GameSession.LayMods"/>).
+    /// </summary>
+    public int Revision { get; private set; }
 
     /// <summary>Switches the mod <paramref name="id"/> on or off.</summary>
     public void Switch(string id, bool on)
