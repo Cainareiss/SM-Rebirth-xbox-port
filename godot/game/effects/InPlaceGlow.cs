@@ -15,8 +15,13 @@ namespace Game.Effects;
 /// </summary>
 public static class InPlaceGlow
 {
-    /// <summary>The name a glow given to a visual takes, beside it.</summary>
-    private static string NameFor(ActorVisual visual) => $"{visual.Name}InPlaceGlow";
+    /// <summary>
+    /// The name a glow given to a visual takes, beside it, as Godot keeps it: a visual given no name of its own (an
+    /// enemy's remains') is named by Godot with an "@" no name given may hold, which Godot changes as the glow is
+    /// added; looked for by the name as given, a glow was never found and another was added every frame, a glow and a
+    /// light more each frame, until a Skree killed by the Screw Attack lit the air about it white (#4890).
+    /// </summary>
+    private static string NameFor(ActorVisual visual) => $"{visual.Name}InPlaceGlow".ValidateNodeName();
 
     /// <summary>Gives <paramref name="visual"/> its glow, unless it has one.</summary>
     /// <exception cref="InvalidOperationException">The visual stands under nothing.</exception>
