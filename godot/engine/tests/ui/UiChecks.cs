@@ -214,6 +214,48 @@ public sealed class UiChecks
         director.Free();
     }
 
+    /// <summary>
+    /// Sources laid one over another count the colours they change between them, not every change each asks for (#4881:
+    /// a sprite mod's hurt flash, beams and hyper beam cycle asked 74 changes of 59 colours, and the game stopped): a
+    /// colour changed by a source asked later, and a colour changed to itself with nothing under it, are not handed to
+    /// the shader, and what each colour shows is as before.
+    /// </summary>
+    [Check]
+    public void ColoursLaidOverOthersCountOnceAndChangesToThemselvesWithNothingUnderThemNotAtAll()
+    {
+        static Color Pictured(int index) => Color.Color8((byte)index, 1, 2);
+        static Color Shown(int index, byte by) => Color.Color8((byte)index, by, 9);
+        // As the mod's: the hurt flash changes 15 colours and keeps 15 as they are; the beams change 29; the cycle 15.
+        ColourSwap[] hurt = [.. Enumerable.Range(0, 30).Select(i => new ColourSwap(Pictured(i), i < 15 ? Shown(i, 10) : Pictured(i)))];
+        ColourSwap[] beams = [.. Enumerable.Range(0, 29).Select(i => new ColourSwap(Pictured(i), Shown(i, 20)))];
+        ColourSwap[] cycle = [.. Enumerable.Range(0, 8).Concat(Enumerable.Range(30, 7)).Select(i => new ColourSwap(Pictured(i), Shown(i, 30)))];
+        var picture = new Sprite2D { Name = "Picture" };
+        var colours = new Recolouring(picture);
+        colours.Recolour("hurt", hurt);
+        colours.Recolour("beams", beams);
+        colours.Recolour("cycle", cycle);
+
+        // Colours 0 to 36, but for 29, which only the hurt flash names, keeping it as it is.
+        Expect.Equal(36, (int)((ShaderMaterial)picture.Material).GetShaderParameter("swap_count"));
+        Expect.Equal(Shown(3, 30), colours.ShownAs(Pictured(3), ColourSwap.Everywhere));
+        Expect.Equal(Shown(20, 20), colours.ShownAs(Pictured(20), ColourSwap.Everywhere));
+        Expect.Equal(Shown(33, 30), colours.ShownAs(Pictured(33), ColourSwap.Everywhere));
+        Expect.Equal(Pictured(29), colours.ShownAs(Pictured(29), ColourSwap.Everywhere));
+
+        // A colour kept as it is in one region, over a change of it everywhere, still keeps it there.
+        List<(string Source, ColourSwap Swap)> kept = Recolouring.Live(
+        [
+            ("top", [new ColourSwap(Pictured(1), Pictured(1), Region: 3)]),
+            ("under", [new ColourSwap(Pictured(1), Shown(1, 40))]),
+        ]);
+        Expect.Equal(2, kept.Count);
+
+        // More colours truly changed than a thing can show still stops the game where it is asked.
+        ColourSwap[] tooMany = [.. Enumerable.Range(0, Recolouring.MostSwaps + 1).Select(i => new ColourSwap(Pictured(i), Shown(i, 50)))];
+        Expect.Throws<InvalidOperationException>(() => colours.Recolour("too many", tooMany));
+        picture.Free();
+    }
+
     /// <summary>Assets holding the caves map and its sheet of small pictures.</summary>
     private static TempAssets MapAssets()
     {
