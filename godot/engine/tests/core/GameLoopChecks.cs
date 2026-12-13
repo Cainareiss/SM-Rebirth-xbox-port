@@ -95,6 +95,30 @@ public sealed class GameLoopChecks
         loop.Free();
     }
 
+    /// <summary>With the game's rumbles off, a rumble asked for is not felt, nor felt later once they are on again.</summary>
+    [Check]
+    public void ARumbleIsNotFeltWhileTheGameHasRumblesOff()
+    {
+        Rumble heavy5 = new(RumbleStrength.Heavy, 5), light3 = new(RumbleStrength.Light, 3);
+        var source = new ScriptedInputSource();
+        var definition = new StandInDefinition
+        {
+            UpdatesBeforeHandOver = 0, Rumbles = false, RumblesAsked = new Dictionary<int, Rumble> { [1] = heavy5, [7] = light3 },
+        };
+        var loop = new GameLoop();
+        loop.StartStandIn(definition, source);
+        source.Session = loop.Session;
+
+        for (int update = 0; update < 3; update++)
+            loop.Step();
+        definition.Rumbles = true;
+        for (int update = 3; update < 8; update++)
+            loop.Step();
+
+        Expect.True(source.Felt.SequenceEqual([(7L, light3)]), $"felt {string.Join(", ", source.Felt)}");
+        loop.Free();
+    }
+
     [Check]
     public void TheModeSeesTheUpdatesInput()
     {

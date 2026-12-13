@@ -86,6 +86,7 @@ public sealed partial class EngineAssetWriter
         // Controls, and the Mapping, Advanced and Touch Mapping pages under it.
         ["menu_style"] = "STYLE",
         ["menu_auto_run"] = "AUTO RUN",
+        ["menu_haptics"] = "HAPTICS",
         ["menu_deadzone"] = "DEADZONE",
         ["menu_diagonal"] = "DIAGONAL",
         ["menu_background_input"] = "BACKGROUND INPUT",

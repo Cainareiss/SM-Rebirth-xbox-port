@@ -19,6 +19,16 @@ public sealed class PlayerSettingsChecks
     }
 
     [Check]
+    public void WithNothingSetHapticsAreOnUntilTurnedOff()
+    {
+        var layer = new Dictionary<string, string>();
+        var settings = new LayeredSettings(layer);
+        Expect.True(PlayerSettings.Haptics.In(settings));
+        PlayerSettings.Haptics.Set(layer, false);
+        Expect.False(PlayerSettings.Haptics.In(settings));
+    }
+
+    [Check]
     public void TheDarknessIsNoneWhileTheLightsAreOffAndItsShareOtherwise()
     {
         var layer = new Dictionary<string, string>();

@@ -208,6 +208,12 @@ public static class PlayerSettings
     /// <summary>AUTO RUN (#4290): Samus runs without the run held, as in the Game Boy Advance games. Off by default.</summary>
     public static readonly FlagSetting AutoRun = new("auto_run", fallback: false);
 
+    /// <summary>
+    /// HAPTICS: the big explosions are felt, a rumble of the controller played on, or of a phone or handheld itself
+    /// (<see cref="SuperMetroid.FeelsRumbles"/>). On by default.
+    /// </summary>
+    public static readonly FlagSetting Haptics = new("haptics", fallback: true);
+
     /// <summary>BACKGROUND INPUT (#4720): the controller is read while the game's window is not in focus. Off by default (the owner's, 2026-12-08).</summary>
     public static readonly FlagSetting BackgroundInput = new("background_input", fallback: false);
 

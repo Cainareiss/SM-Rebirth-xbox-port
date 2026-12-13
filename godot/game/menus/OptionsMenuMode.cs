@@ -327,6 +327,7 @@ public partial class OptionsMenuMode : GameMode
                     by => PlayerSettings.ControlStyle.Step(settings, _writes, by), Locked: HeldToCartridge),
                 Opener(MappingPage, sub: true),
                 PlayFlag("menu_auto_run", PlayerSettings.AutoRun),
+                Flag("menu_haptics", PlayerSettings.Haptics),
 
                 // The gamepad's own settings, and the touch screen's on Android, have pages of their own, so that every
                 // page shows all its rows and its BACK (#4841).

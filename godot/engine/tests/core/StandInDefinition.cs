@@ -16,6 +16,12 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game plays everything at full volume.</summary>
     public override (float Music, float Sounds) Volumes(GameSession session) => (1, 1);
 
+    /// <summary>Whether rumbles are felt: on unless a check turns it off.</summary>
+    public bool Rumbles { get; set; } = true;
+
+    /// <inheritdoc/>
+    public override bool FeelsRumbles(GameSession session) => Rumbles;
+
     /// <summary>Whether sounds are heard by place: on unless a check turns it off.</summary>
     public bool Stereo { get; set; } = true;
 

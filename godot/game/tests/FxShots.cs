@@ -263,6 +263,7 @@ public partial class FxShots : Node
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
         // #4878: GRAPHICS as openers, and the Lighting and Display pages; #4875: RESTART while a renderer awaits the next start.
+        ("pauseopts_t4868_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("pauseopts_t4878_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("pauseoptsgfx_t4878_lighting_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
         ("pauseoptsdisplay_t4878_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
