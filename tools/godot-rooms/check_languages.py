@@ -45,8 +45,9 @@ MENU_WORDS = re.compile(r'^(menu|mapping|setup|difficulty|randomizer|title_menu|
 # Words no lettering draws: what a language says of itself, and the pause screen's CONFIG, in a font of the game's own.
 UNDRAWN = {'cartridge_language', 'locale', 'pause_config'}
 
-# The words of the setup that has the assets made, drawn in Godot's own font before there are any assets (#4834).
-SETUP_WORDS = re.compile(r'^assets_')
+# The words of the setup that has the assets made, drawn in Godot's own font before there are any assets (#4834), and
+# those of a diagnostic run, drawn in it too (#4907).
+SETUP_WORDS = re.compile(r'^(assets|diagnostic)_')
 
 
 def placeholders(words):

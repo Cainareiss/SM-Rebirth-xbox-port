@@ -15,9 +15,10 @@ The game makes its assets with `SuperMetroidRebirthAssets.exe`, which came besid
 ROM is read and never changed. The game keeps a copy of it beside its assets, in the game's folder, so that a new
 version unpacked over this one can make its assets again without asking.
 
-If the game runs slowly, start `SuperMetroidRebirthDiagnostic.exe`, beside it. The game plays every one of its demos
-with your settings and mods, taking no keys or buttons, and closes by itself, then shows its report in the
-`diagnostics` folder: send the files there with your report.
+If the game runs slowly, start `SuperMetroidRebirthDiagnostic.exe`, beside it. It asks for an administrator's rights,
+to record what the computer's processor does while the game plays. The game then plays every one of its demos with your
+settings and mods, taking no keys or buttons, says on its screen what it is doing, and closes by itself once it has
+packed its report, opening the folder of parts to send: send every file in it with your report.
 
 ## Linux
 

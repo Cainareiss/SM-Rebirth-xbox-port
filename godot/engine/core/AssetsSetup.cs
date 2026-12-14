@@ -1,5 +1,6 @@
 using Engine.Content;
 using Engine.Shared;
+using Engine.Ui;
 using Godot;
 
 namespace Engine.Core;
@@ -19,8 +20,9 @@ public partial class AssetsSetup : Control
     private InstalledAssets? _assets;
     private GameText? _words;
     private Action? _made;
-    private Label? _lines;
-    private ProgressBar? _bar;
+
+    /// <summary>What it shows: its words, and the making's bar.</summary>
+    private readonly StatusScreen _screen = new("Screen");
 
     /// <summary>The making under way; null while there is none.</summary>
     private System.Threading.Tasks.Task? _making;
@@ -56,34 +58,7 @@ public partial class AssetsSetup : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-
-        // The words fill the screen above the bar, which lies across its lower part.
-        _lines = new Label
-        {
-            Name = "Words",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            ClipText = true,
-            AnchorRight = 1,
-            AnchorBottom = 0.75f,
-        };
-        _lines.AddThemeFontSizeOverride("font_size", 8);
-        AddChild(_lines);
-        _bar = new ProgressBar
-        {
-            Name = "Bar",
-            MinValue = 0,
-            MaxValue = 1,
-            Step = 0,
-            ShowPercentage = false,
-            Visible = false,
-            AnchorLeft = 0.1f,
-            AnchorRight = 0.9f,
-            AnchorTop = 0.8f,
-            AnchorBottom = 0.85f,
-        };
-        AddChild(_bar);
+        AddChild(_screen);
         if (Assets.HasSource)
         {
             Make();
@@ -99,11 +74,7 @@ public partial class AssetsSetup : Control
     private void Ask() => Say(Words.Get(SetupWords.NotInstalled), Words.Get(SetupWords.Asks), Words.Get(SetupWords.PressAnyButton));
 
     /// <summary>Shows lines of words, a blank line between each two.</summary>
-    private void Say(params string[] lines)
-    {
-        if (_lines is not null)
-            _lines.Text = string.Join("\n\n", lines.Where(line => line.Length > 0));
-    }
+    private void Say(params string[] lines) => _screen.Say(lines);
 
     /// <inheritdoc/>
     public override void _Input(InputEvent @event)
@@ -185,8 +156,7 @@ public partial class AssetsSetup : Control
         }
 
         _making = null;
-        if (_bar is not null)
-            _bar.Visible = false;
+        _screen.Measure(null);
         if (making.Exception is { } failure)
         {
             Console.Error.WriteLine(failure.ToString());
@@ -219,12 +189,7 @@ public partial class AssetsSetup : Control
             GD.Print($"Making the assets: {progress.Doing} ({progress.Done:P0})");
         }
 
-        if (_bar is not null)
-        {
-            _bar.Visible = true;
-            _bar.Value = progress.Done;
-        }
-
+        _screen.Measure(progress.Done);
         Say(what, progress.Doing, $"{progress.Done:P0}   {progress.Detail}");
     }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Engine.Content;
+using Engine.Ui;
 using Godot;
 
 namespace Engine.Core;
@@ -17,6 +18,13 @@ namespace Engine.Core;
 /// in the system's file manager where anything is drawn. A run whose window is closed before it is over is written as
 /// far as it went.
 /// </summary>
+/// <remarks>
+/// A host's run (<see cref="DiagnosticHost"/>, the Windows build's diagnostic program recording the CPU around it) shows
+/// on a screen of words what the host is doing (<see cref="StatusScreen"/>): before its play, that the recording is
+/// starting, and it plays nothing until the host says it has begun; after it, the host's steps as it saves, cuts down
+/// and packs what it recorded, with how far each has come. Once the host is done the folder to send is shown and the
+/// program ends; a host that fails, or goes away first, is said on the screen, which stays until the window is closed.
+/// </remarks>
 public sealed partial class FrameTimes : Node
 {
     /// <summary>The argument that asks for a diagnostic run.</summary>
@@ -49,14 +57,44 @@ public sealed partial class FrameTimes : Node
     private int _sinceLook = LookEvery, _lightsOn, _shadowed;
     private bool _written;
 
-    /// <summary>The timing of a diagnostic run of <paramref name="session"/>; it times once it is in the tree.</summary>
-    public FrameTimes(GameSession session)
+    /// <summary>The host of the run, none for a run of its own.</summary>
+    private readonly DiagnosticHost? _host;
+
+    /// <summary>What a host's run shows before and after its play, over everything; none for a run of its own.</summary>
+    private readonly CanvasLayer? _status;
+    private readonly StatusScreen? _screen;
+
+    /// <summary>Whether the run is playing, and so timed: a host's from when the host has begun until it is over.</summary>
+    private bool _playing;
+
+    /// <summary>Whether a host's run is waiting for the host to begin it.</summary>
+    public bool Waits { get; private set; }
+
+    /// <summary>
+    /// The timing of a diagnostic run of <paramref name="session"/>, worked around by <paramref name="host"/>, or none for
+    /// a run of its own; it times once it is in the tree, a host's once the host has begun it.
+    /// </summary>
+    public FrameTimes(GameSession session, DiagnosticHost? host)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _host = host;
         Name = nameof(FrameTimes);
         // Processed after every other node, so that its processing ends the frame's.
         ProcessPriority = int.MaxValue;
+        _playing = host is null;
+        Waits = host is not null;
+        if (host is not null)
+        {
+            _screen = new StatusScreen("Screen");
+            _status = new CanvasLayer { Name = "DiagnosticStatus", Layer = 128 };
+            _status.AddChild(_screen);
+            AddChild(_status);
+            _screen.Say(Words(DiagnosticWords.Starting));
+        }
     }
+
+    /// <summary>The game's words of <paramref name="name"/>, in the player's language, with what is written in their braces.</summary>
+    private string Words(string name, params (string Name, string Value)[] filled) => _session.Text.Get(name, filled);
 
     /// <summary>A frame is late when it comes more than half as late again as the one update a frame the game draws at most.</summary>
     private static double LateMs => 1.5 * 1000.0 / Godot.Engine.PhysicsTicksPerSecond;
@@ -85,9 +123,11 @@ public sealed partial class FrameTimes : Node
         try
         {
             ulong end = Time.GetTicksUsec();
-            if (_lastFrameStart != 0)
+            if (_host is not null)
+                Hear(_host);
+            if (_playing && _lastFrameStart != 0)
                 _frames.Add(Frame(end));
-            _lastFrameStart = _frameStart;
+            _lastFrameStart = _playing ? _frameStart : 0;
             (_updateMs, _updates) = (0, 0);
         }
         catch (Exception exception)
@@ -171,8 +211,78 @@ public sealed partial class FrameTimes : Node
         }
     }
 
-    /// <summary>The run is over: what it timed is written and shown.</summary>
-    public void Finish() => Write(whole: true);
+    /// <summary>Takes in turn everything the host has said, and does as it says.</summary>
+    private void Hear(DiagnosticHost host)
+    {
+        StatusScreen screen = _screen ?? throw new InvalidOperationException("A host's run has no screen.");
+        while (host.TryTake(out DiagnosticHost.Message message))
+        {
+            switch (message.Kind)
+            {
+                case DiagnosticHost.Kind.Begin:
+                    Waits = false;
+                    _playing = true;
+                    (_gcPaused, _gcs) = (GC.GetTotalPauseDuration(), GC.CollectionCount(0));
+                    _status!.Visible = false;
+                    GD.Print("[diagnostic] the host has begun the run");
+                    break;
+                case DiagnosticHost.Kind.Step:
+                    _status!.Visible = true;
+                    screen.Say(message.Done is { } done
+                        ? Words(message.Words, ("percent", ((int)Math.Round(done * 100)).ToString(CultureInfo.InvariantCulture)))
+                        : Words(message.Words));
+                    screen.Measure(message.Done);
+                    break;
+                case DiagnosticHost.Kind.Done:
+                    screen.Measure(null);
+                    screen.Say(Words(DiagnosticWords.Done));
+                    GD.Print($"[diagnostic] the host is done: {message.Text}");
+                    OS.ShellShowInFileManager(message.Text);
+                    GetTree().Quit(0);
+                    return;
+                case DiagnosticHost.Kind.Failed:
+                    screen.Measure(null);
+                    screen.Say(Words(DiagnosticWords.Failed, ("reason", message.Text)));
+                    GD.PrintErr($"[diagnostic] the host failed: {message.Text}");
+                    break;
+                default:
+                    screen.Measure(null);
+                    screen.Say(Words(DiagnosticWords.Lost));
+                    GD.PrintErr("[diagnostic] the host went away before it was done");
+                    return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The run's play is over: what it timed is written; a run of its own shows it and ends the program, and a host's
+    /// tells the host, whose steps it then shows.
+    /// </summary>
+    public void Finish()
+    {
+        _playing = false;
+        string folder = Write(whole: true);
+        if (_host is null)
+        {
+            ShowWritten(folder);
+            GetTree().Quit(0);
+            return;
+        }
+
+        _status!.Visible = true;
+        _screen!.Say(Words(DiagnosticWords.Saving));
+        DiagnosticHost.Played(folder);
+    }
+
+    /// <summary>Shows the summary in <paramref name="folder"/> to the player who watched it; a run where nothing is drawn has no one watching.</summary>
+    private static void ShowWritten(string folder)
+    {
+        if (DisplayServer.GetName() != "headless")
+            OS.ShellShowInFileManager(Path.Combine(folder, SummaryFile));
+    }
+
+    /// <summary>The names of the summary and of the CSV of every frame, in the run's own folder.</summary>
+    private const string SummaryFile = "summary.txt", FramesFile = "frames.csv";
 
     /// <summary>A run left before it is over, its window closed, is written as far as it went.</summary>
     public override void _ExitTree()
@@ -182,7 +292,9 @@ public sealed partial class FrameTimes : Node
             return;
         try
         {
-            Write(whole: false);
+            string folder = Write(whole: false);
+            if (_host is null)
+                ShowWritten(folder);
         }
         catch (Exception exception)
         {
@@ -195,23 +307,24 @@ public sealed partial class FrameTimes : Node
         Path.GetDirectoryName(ContentLibrary.ProjectFolder) ?? throw new InvalidOperationException($"The assets' folder {ContentLibrary.ProjectFolder} is in no folder."),
         Folder);
 
-    /// <summary>Writes the CSV of every frame and the summary, prints the summary into Godot's log, and shows it.</summary>
-    private void Write(bool whole)
+    /// <summary>
+    /// Writes the CSV of every frame and the summary into the run's own folder, named for when it began, and prints the
+    /// summary into Godot's log; answers the folder.
+    /// </summary>
+    private string Write(bool whole)
     {
         _written = true;
-        Directory.CreateDirectory(FolderPath);
-        string stamp = _began.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
-        string csv = Path.Combine(FolderPath, $"frames-{stamp}.csv");
-        string summary = Path.Combine(FolderPath, $"summary-{stamp}.txt");
+        string folder = Path.Combine(FolderPath, _began.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture));
+        Directory.CreateDirectory(folder);
+        string csv = Path.Combine(folder, FramesFile);
+        string summary = Path.Combine(folder, SummaryFile);
         File.WriteAllText(csv, Csv());
         List<string> lines = [.. Machine(whole), "", .. FrameSummary.Lines(_frames, LateMs, Slowest)];
         File.WriteAllLines(summary, lines);
         foreach (string line in lines)
             GD.Print(line);
         GD.Print($"[diagnostic] wrote {summary} and {csv}");
-        // Shown to the player who watched it; a run where nothing is drawn has no one watching.
-        if (DisplayServer.GetName() != "headless")
-            OS.ShellShowInFileManager(summary);
+        return folder;
     }
 
     /// <summary>Every frame, a row each.</summary>

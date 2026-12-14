@@ -272,6 +272,16 @@ public sealed partial class EngineAssetWriter
         ["touch_start"] = "START",
         ["touch_shot"] = "SHOT",
         ["touch_jump"] = "JUMP",
+
+        // What a diagnostic run shows while the Windows build's diagnostic program records and packs it (#4907), drawn
+        // in Godot's own font. In braces, what the game writes in their place.
+        ["diagnostic_starting"] = "Starting the CPU recording. The demos play once it has started.",
+        ["diagnostic_saving"] = "The demos are over. Saving the CPU recording.",
+        ["diagnostic_filtering"] = "Keeping the game's own thread switches in the recording.",
+        ["diagnostic_packing"] = "Compressing the report into parts: {percent}%",
+        ["diagnostic_done"] = "Done. Send every file in the folder that opened.",
+        ["diagnostic_failed"] = "The diagnostic failed: {reason}",
+        ["diagnostic_lost"] = "The diagnostic's program closed before it was done.",
     };
 
     /// <summary>Gives the game's own words, and the Japanese one's own name.</summary>
