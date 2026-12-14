@@ -103,6 +103,8 @@ public sealed partial class EngineAssetWriter
         ["menu_icon_cancel"] = "ICON CANCEL",
         ["menu_moonwalk"] = "MOONWALK",
         ["menu_tas_sync"] = "TAS SYNC",
+        ["menu_tas_sync_notice"] = "TAS SYNC PLAYS EXACTLY AS THE CARTRIDGE DOES, FRAME FOR FRAME, SO THAT RECORDED TAS MOVIES PLAY BACK AS THEY WERE MADE. WHILE IT IS ON, AUTO RUN, THE CONTROL STYLE, FAST DOORS, FAST ELEVATORS, NO ITEM FANFARE, RESPIN, SPEEDKEEP, INFINITE SPACE JUMP, CHARGE SAW, THE HARD DIFFICULTY AND EVERY MOD THAT CHANGES PLAY DO NOTHING.",
+        ["menu_turn_on"] = "TURN ON",
         ["menu_accurate_time"] = "ACCURATE TIME",
         ["menu_fast_doors"] = "FAST DOORS",
         ["menu_fast_elevators"] = "FAST ELEVATORS",

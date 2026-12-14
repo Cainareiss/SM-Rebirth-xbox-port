@@ -50,6 +50,9 @@ public partial class OptionsMenuMode : GameMode
         FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping", LanguagePage = "menu_language",
         GamepadPage = "menu_gamepad", TouchPage = "menu_touch", LightingPage = "menu_lighting", DisplayPage = "menu_display";
 
+    /// <summary>The page TAS SYNC asks on before it is switched on (#4828), headed as the row is.</summary>
+    private const string TasSyncPage = "menu_tas_sync";
+
     /// <summary>
     /// The groups of the first page as a page of the pause screen, in order: the tall GAMEPLAY last, so that on a wide
     /// screen the others stand in one column and it in the next.
@@ -94,6 +97,9 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The page shown, by its place among the pages; the first, at 0, is the one every other is opened under.</summary>
     private int _page;
     private int _row;
+
+    /// <summary>The row whose change asked on the page shown (TAS SYNC's, #4828), which going back from it returns to; none for a page a row opens.</summary>
+    private int? _askedFrom;
 
     /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
     private ButtonMapping? _mapping;
@@ -351,7 +357,7 @@ public partial class OptionsMenuMode : GameMode
                 // The cartridge's special settings, which it keeps with each file (#4460).
                 Flag("menu_icon_cancel", PlayerSettings.IconCancel),
                 Flag("menu_moonwalk", PlayerSettings.Moonwalk),
-                Flag("menu_tas_sync", PlayerSettings.TasSync),
+                TasSyncRow(),
                 Flag("menu_accurate_time", PlayerSettings.AccurateTime),
                 PlayFlag("menu_fast_doors", PlayerSettings.FastDoors),
                 PlayFlag("menu_fast_elevators", PlayerSettings.FastElevators),
@@ -361,6 +367,12 @@ public partial class OptionsMenuMode : GameMode
                 PlayFlag("menu_infinite_space_jump", PlayerSettings.InfiniteSpaceJump),
                 PlayFlag("menu_charge_saw", PlayerSettings.ChargeSaw),
             ], values: WideValueX),
+
+            // Switching TAS SYNC on first says what it does and why, and asks (#4828).
+            Page(TasSyncPage,
+            [
+                new(Words("menu_turn_on"), () => "", OnConfirm: TurnTasSyncOn),
+            ], within: GameplayPage, notice: Words("menu_tas_sync_notice"), leftBy: Words("menu_back")),
             Page(AudioPage,
             [
                 // The music (BGM) and the sound effects (SFX), named short to leave a slider room (#4692).
@@ -659,12 +671,42 @@ public partial class OptionsMenuMode : GameMode
         return at >= 0 ? at : throw new InvalidOperationException($"The options menu has no page \"{name}\".");
     }
 
-    /// <summary>Goes back from the page shown to the one it was opened from, the cursor on the row that opened it.</summary>
+    /// <summary>
+    /// Goes back from the page shown to the one it was opened from, the cursor on the row that opened it, or on the row
+    /// whose change asked on it.
+    /// </summary>
     private void Back()
     {
         OptionsPage shown = _pages[_page];
         int parent = PageNamed(shown.Within ?? throw new InvalidOperationException("The first page has no page to go back to."));
-        ShowPage(parent, Array.FindIndex(_pages[parent].Rows, row => row.Opens == shown.Name));
+        int row = _askedFrom ?? Array.FindIndex(_pages[parent].Rows, row => row.Opens == shown.Name);
+        _askedFrom = null;
+        ShowPage(parent, row);
+    }
+
+    /// <summary>
+    /// TAS SYNC, ON or OFF: switched off at once; switched on only once the player has read on its own page what it does
+    /// and why, and confirmed there (#4828). A player once switched it on unknowing and found AUTO RUN doing nothing (#4825).
+    /// </summary>
+    private OptionsRow TasSyncRow() => Toggle("menu_tas_sync", () => PlayerSettings.TasSync.In(Session.Settings), on =>
+    {
+        if (!on)
+        {
+            PlayerSettings.TasSync.Set(_writes, false);
+            return;
+        }
+
+        int asking = _row;
+        ShowPage(PageNamed(TasSyncPage));
+        _askedFrom = asking;
+    });
+
+    /// <summary>TAS SYNC confirmed: switched on, and back to its row.</summary>
+    private void TurnTasSyncOn()
+    {
+        PlayerSettings.TasSync.Set(_writes, true);
+        ShownSettings.Apply(Session);
+        Back();
     }
 
     /// <summary>Whether the lights are off, which holds the darkness at none and the 3D effects off (#4517).</summary>
