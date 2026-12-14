@@ -230,6 +230,12 @@ public abstract partial class GameDefinition : Resource
     /// <summary>The filter the game's picture is shown through, or none to show it as it is: asked each update.</summary>
     public abstract PictureFilter? FiltersPicture(GameSession session);
 
+    /// <summary>
+    /// Called as Godot's rendering context was lost, with everything in it, drawing the session's picture, just before
+    /// the program starts again (#4934): the game keeps what it needs so as not to draw the same again.
+    /// </summary>
+    public abstract void ContextLost(GameSession session);
+
     /// <summary>How the collection of an item of <paramref name="type"/> is heard and how long its message holds: asked as each is collected.</summary>
     public abstract ItemAnnouncement AnnouncesItem(GameSession session, ItemType type);
 

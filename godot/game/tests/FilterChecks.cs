@@ -1,5 +1,7 @@
 using Engine.Content;
 using Engine.Core;
+using Engine.Shared;
+using Engine.World.Objects;
 using Engine.Tests;
 using Game.Filters;
 using Game.Settings;
@@ -555,6 +557,50 @@ public sealed class FilterChecks
         Expect.Equal(Path.Combine(Path.GetDirectoryName(path)!, "first.slang"), preset.Passes.Single().Shader);
         Expect.Equal(new PassScale(ScaleKind.Source, 2, 0), preset.Passes.Single().ScaleX);
         Expect.Equal(0.75f, preset.Parameter("BRIGHT"));
+    }
+
+    /// <summary>
+    /// A preset whose filter was drawn as Godot's rendering context was lost (#4934) is kept, and is not made again: the
+    /// game started again shows the picture unfiltered, and says why. No filter drawn lays nothing to a preset.
+    /// </summary>
+    [Check]
+    public void APresetWhoseFilterWasDrawnAsTheContextWasLostIsNotMadeAgain()
+    {
+        string mod = Path.Combine(Path.GetTempPath(), "lost-context-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(mod, FilterPresets.Folder));
+            File.WriteAllText(Path.Combine(mod, FilterPresets.Folder, "stock.slangp"), "shaders = 1\nshader0 = stock.slang\n");
+            File.WriteAllText(Path.Combine(mod, FilterPresets.Folder, "stock.slang"), StockSlang);
+            using var play = new Glitches.GlitchPlay("res://game/rooms/norfair/main_hall.tscn", PixelPosition.FromWhole(8, 648), Facing.Right);
+            GameSession session = play.Session;
+            session.Content.LayOver([mod]);
+            var undrawable = new UndrawablePresets(Path.Combine(mod, UndrawablePresets.FileName));
+
+            // Nothing drawn: the context lost lays nothing to a preset.
+            var off = new ShownSettings(undrawable);
+            Expect.Equal(null, off.Filter(session));
+            off.ContextLost();
+            Expect.False(File.Exists(undrawable.File));
+
+            PlayerSettings.Filter.Set(session.Options.Settings, "stock.slangp");
+            var shown = new ShownSettings(undrawable);
+            Expect.True(shown.Filter(session) is RetroArchFilter, shown.FilterFailure ?? "no filter made");
+            shown.ContextLost();
+            Expect.True(undrawable.Has("stock.slangp"));
+            Expect.Equal("stock.slangp", File.ReadAllText(undrawable.File).Trim());
+
+            var again = new ShownSettings(undrawable);
+            Expect.Equal(null, again.Filter(session));
+            Expect.True(again.FilterFailure?.Contains("context was lost", StringComparison.Ordinal) == true, again.FilterFailure ?? "no failure");
+
+            PlayerSettings.Filter.Set(session.Options.Settings, null);
+            Expect.Equal(null, shown.Filter(session));
+        }
+        finally
+        {
+            Directory.Delete(mod, recursive: true);
+        }
     }
 
     [Check]

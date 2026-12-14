@@ -9,9 +9,10 @@ namespace Game.Settings;
 /// What the game's own settings do that is not one line where they are asked: the session's looks shown as they set
 /// them, every update of play and at once as the options menu changes them, and the filter the picture is drawn through,
 /// which is the tube's of old while the mode in control is shown on one (<see cref="IShownOnCrt"/>). It keeps the filters
-/// it makes, and frees one it makes no more.
+/// it makes, and frees one it makes no more. A preset whose filter lost Godot's rendering context is not made again on
+/// this device (<see cref="UndrawablePresets"/>, #4934).
 /// </summary>
-public sealed class ShownSettings : ISessionService
+public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionService
 {
     /// <summary>The preset the filter was last made for, and the filter made, if it could be.</summary>
     private string? _preset;
@@ -19,6 +20,9 @@ public sealed class ShownSettings : ISessionService
 
     /// <summary>The tube's filter while a mode is shown on it.</summary>
     private CrtFilter? _crt;
+
+    /// <summary>The preset whose filter the picture was last given to be drawn through; none for none or the tube's.</summary>
+    private string? _drawn;
 
     /// <summary>Why the preset the settings name cannot be drawn through, if it cannot; the picture is then shown as it is.</summary>
     public string? FilterFailure { get; private set; }
@@ -34,6 +38,7 @@ public sealed class ShownSettings : ISessionService
         {
             _crt ??= new CrtFilter { Name = "Crt" };
             _crt.Reflect(tube.Reflection);
+            _drawn = null;
             return _crt;
         }
 
@@ -41,14 +46,28 @@ public sealed class ShownSettings : ISessionService
         _crt?.QueueFree();
         _crt = null;
         string? preset = PlayerSettings.Filter.In(session.Settings);
-        if (preset == _preset)
-            return _filter;
+        if (preset != _preset)
+            Make(session, preset);
+        _drawn = _filter is null ? null : _preset;
+        return _filter;
+    }
+
+    /// <summary>Makes the filter of <paramref name="preset"/>, or none for none, in place of the one made before.</summary>
+    private void Make(GameSession session, string? preset)
+    {
         _preset = preset;
         _filter?.QueueFree();
         _filter = null;
         FilterFailure = null;
         if (preset is null)
-            return null;
+            return;
+        if (undrawable.Has(preset))
+        {
+            FilterFailure = $"Godot's rendering context was lost drawing it on this device ({undrawable.File}).";
+            GD.PushError($"The filter \"{preset}\" cannot be used: {FilterFailure}");
+            return;
+        }
+
         try
         {
             _filter = RetroArchFilter.Load(FilterPresets.PathOf(session.Content, preset));
@@ -58,8 +77,18 @@ public sealed class ShownSettings : ISessionService
             FilterFailure = exception.Message;
             GD.PushError($"The filter \"{preset}\" cannot be used: {exception}");
         }
+    }
 
-        return _filter;
+    /// <summary>
+    /// Godot's rendering context was lost drawing the picture (#4934): a preset's filter drawing it was work the device
+    /// could not do, and it is kept among those this device cannot draw.
+    /// </summary>
+    public void ContextLost()
+    {
+        if (_drawn is null)
+            return;
+        undrawable.Add(_drawn);
+        GD.PrintErr($"The filter \"{_drawn}\" was drawing the picture as the rendering context was lost: it is not drawn on this device again.");
     }
 
     /// <summary>
@@ -92,6 +121,7 @@ public sealed class ShownSettings : ISessionService
         _preset = null;
         _filter?.QueueFree();
         _filter = null;
+        _drawn = null;
         FilterFailure = null;
     }
 

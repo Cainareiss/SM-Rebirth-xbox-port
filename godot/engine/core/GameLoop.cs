@@ -53,6 +53,12 @@ public partial class GameLoop : Node
     /// <summary>A renderer Godot is had start with, or its own choice for none.</summary>
     private sealed record StartingRenderer(Renderer? Renderer);
 
+    /// <summary>
+    /// The rendering server's signal that the rendering context was lost with everything in it, which the Android game's
+    /// engine, our own build of Godot's, has (docs/releases.md, #4934).
+    /// </summary>
+    private static readonly StringName ContextLostSignal = "context_lost";
+
     /// <summary>Whether the game's window is the player's to set: on a computer, where a handheld's screen is the device's own.</summary>
     public static bool WindowIsSettable => OS.HasFeature("pc");
 
@@ -77,6 +83,26 @@ public partial class GameLoop : Node
         _input = new InputSampler(source);
         _source = source;
         _session = new GameSession(definition, Picture, content, mods, saves, options);
+        if (OS.HasFeature("android"))
+            RenderingServer.Singleton.Connect(ContextLostSignal, Callable.From(ContextLost));
+    }
+
+    /// <summary>
+    /// The driver lost Godot's rendering context, with everything in it, drawing the picture (#4934): nothing more can be
+    /// drawn, and Godot cannot make its context again. The game is told, and the program starts again.
+    /// </summary>
+    private void ContextLost()
+    {
+        try
+        {
+            GD.PrintErr("Godot's rendering context was lost with everything in it: the game starts again.");
+            Session.Definition.ContextLost(Session);
+            Renderer.StartAgain();
+        }
+        catch (Exception exception)
+        {
+            Fail(exception);
+        }
     }
 
     /// <summary>The running game.</summary>

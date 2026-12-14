@@ -147,6 +147,13 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>The picture is shown through the RetroArch preset the player's settings name, if any (#4288).</summary>
     public override PictureFilter? FiltersPicture(GameSession session) => session.Service<Settings.ShownSettings>().Filter(session);
 
+    /// <summary>A RetroArch preset whose filter was drawing the picture is not drawn on this device again (#4934).</summary>
+    public override void ContextLost(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        session.Service<Settings.ShownSettings>().ContextLost();
+    }
+
     /// <summary>An item is announced as its type has it, or as NO ITEM FANFARE has it where that is allowed.</summary>
     public override Engine.World.Objects.ItemAnnouncement AnnouncesItem(GameSession session, Engine.World.Objects.ItemType type) =>
         Settings.NoItemFanfare.Announces(session, type);
@@ -190,7 +197,7 @@ public partial class SuperMetroid : GameDefinition
         new Compatibility.LeftoverStridePace(),
         new Compatibility.KeptExploredMaps(),
         CreateAssists(),
-        new Settings.ShownSettings(),
+        new Settings.ShownSettings(Filters.UndrawablePresets.OfPlayer()),
     ];
 
     /// <summary>Makes the schedule of the title's demos for a session: the title's own, a set each time it is left alone.</summary>

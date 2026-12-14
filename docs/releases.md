@@ -101,11 +101,19 @@ are left out.
 - The branch `rebirth-4.7.2-android-engine` of our fork, MrJackSpade/godot, holds Godot's `4.7.2-stable`, the profile
   (`rebirth.gdbuild`) and the workflow `rebirth_android_engine.yml`. Godot's own CI is not carried there.
 - A pushed `rebirth-<Godot version>-android-engine-<n>` tag builds the template as Godot builds its official one, with `build_profile=rebirth.gdbuild`.
-  The branch's two changes to Godot's code:
+  The branch's three changes to Godot's code:
   - The C# module refuses a call of a method the engine was built without, saying so, where it would have followed
     a null pointer. Our GodotSharp looks such a method up as none, since the game's bindings are made from Godot's
     whole API.
   - Godot's OpenGL 2D renderer gave a material's textures the units its own textures used: on a GPU with 16, a RetroArch pass of nine pictures or more read Godot's default normal and specular maps in place of two of its own (#4918, #4919). Godot's own canvas textures now have the lowest units and a material's follow them.
+  - A lost OpenGL context is reported, where it crashed the game (#4934). The Retroid Pocket Classic's Adreno A12,
+    drawing the heaviest RetroArch filters (artcnn's `c4f32`, nnedi3's `nns32` and `nns64` at 4x), drops the context
+    and everything in it and says so in nothing: no GL error, no EGL error, and no reset even in a context made to
+    report one (`EGL_EXT_create_context_robustness`, tried and left out for that). Every call then does nothing, and
+    the 2D renderer copied into the null pointer of its next buffer map. OpenGL refuses a map only with an error, so
+    the 2D renderer now takes a map refused with none as the context lost: the rendering server draws nothing more and
+    emits `context_lost` once, as the frame ends. The game hears it on Android (`GameLoop`), sets aside the preset
+    whose filter was drawn (`UndrawablePresets`) and starts again.
 - The tag's release holds the stripped engine, its symbols, `libc++_shared.so`, the profile and their SHA-256 sums.
 
 **How the game uses it.**
