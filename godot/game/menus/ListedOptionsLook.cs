@@ -94,7 +94,7 @@ public sealed class ListedOptionsLook : IOptionsLook
 
         MenuRows.Values values = page.ValuesFollowNames ? new MenuRows.AfterNames()
             : new MenuRows.Column(_previews ? PreviewValueX : page.Values ?? ValueX);
-        _rows = Add(new MenuRows([.. rows.Select(each => new MenuRows.Row(each.ShownName, each.Sub))], _previews ? PreviewNameX : OptionsMenuLook.NameX, values, firstRowY));
+        _rows = Add(new MenuRows([.. rows.Select(each => new MenuRows.Row(each.ShownName, each.Sub))], _previews ? PreviewNameX : page.Names ?? OptionsMenuLook.NameX, values, firstRowY));
 
         // A row's glyphs stand in a line under its setting, a little apart.
         _glyphLines.Clear();

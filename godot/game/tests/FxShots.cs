@@ -205,6 +205,13 @@ public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next) 
 
 /// <summary>For a probe: grants every piece of equipment on its first update, then hands over to the mode it is given.</summary>
 /// <summary>Shows the map of the saved game in the session's slot.</summary>
+/// <summary>A new game begun at the gunship, as a randomizer game's is (#4925), in the world as the scenes give it.</summary>
+public partial class GunshipStartThen : GameMode
+{
+    public override GameMode Step(GameInput input) =>
+        Game.Menus.GameLoad.OfNewGameAtGunship(new Dictionary<string, string>(), Session.WorldIndex.Authored);
+}
+
 public partial class SaveMapThen : GameMode
 {
     public override GameMode Step(GameInput input) =>
@@ -289,9 +296,15 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // The Hi Jump energy tank room's lower left, arrived at from the Hi Jump Boots room, the screen beside it closed:
-        // the display keeps the room's left edge, the door, at its own (#4924).
-        ("hijump_etank_lower_left", "res://game/rooms/norfair/hi_jump_energy_tank.tscn", "ToHiJumpBoots", -1, -1, Facing.Right, false, 90),
+        // The Filter page from the home screen, libretro's slang pack imported: every preset listed, then narrowed to those
+        // whose place holds ROYALE (#4927).
+        ("optionsmenuhome_filterlist_shaderimport_pagenamed-menu_filter", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("optionsmenuhome_filtersearch_shaderimport_search-royale_pick_pagenamed-menu_filter", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        // The MODS page installing the Randomizer from BROWSE, a shot every ten updates: the bar under WORKING fills as its
+        // files download (#4926).
+        ("titlemods_progress_then_dcwddcwdc_every10", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 950),
+        // A new game begun at the gunship, as a randomizer game's is: Samus comes up out of it (#4925).
+        ("gunshipstart", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 400),
     ];
 
     private int _index = -1;
@@ -415,6 +428,9 @@ public partial class FxShots : Node
                     return new Game.Menus.GameOverMode();
                 if (room.Name.StartsWith("savemap", StringComparison.Ordinal))
                     return new SaveMapThen();
+                // A row "gunshipstart" begins a new game at the gunship, as a randomizer game does (#4925).
+                if (room.Name.StartsWith("gunshipstart", StringComparison.Ordinal))
+                    return new GunshipStartThen();
                 // A row "intro" plays the opening from its start, a button tapped every fifty updates to turn its pages;
                 // "introhold" holds shoot from its first update, to skip it.
                 if (room.Name.StartsWith("intro", StringComparison.Ordinal))
@@ -1650,6 +1666,44 @@ public partial class FxShots : Node
                 Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
                 int row = page.Groups[3].Success ? int.Parse(page.Groups[3].Value) - 1 : 0;
                 typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [int.Parse(page.Groups[2].Value), row]);
+            }
+
+            // A row "optionsmenu..._pagenamed-<page>" opens the options menu's page of that name on its first update (#4927).
+            if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu.*_pagenamed-(.+)$") is { Success: true } named && _frames == 1)
+            {
+                Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
+                object at = typeof(Game.Menus.OptionsMenuMode).GetMethod("PageNamed", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [named.Groups[1].Value])!;
+                typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [(int)at, 0]);
+            }
+
+            // A row "optionsmenu..._search-<letters>" asks for the Filter page's search on its 10th update and types the
+            // letters, and Enter, as real key presses on its 20th (#4927).
+            if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu.*_search-([a-z]+)") is { Success: true } searched)
+            {
+                Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
+                if (_frames == 10)
+                    typeof(Game.Menus.OptionsMenuMode).GetMethod("AskPresetSearch", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, []);
+                if (_frames == 20)
+                {
+                    foreach (char letter in searched.Groups[1].Value)
+                    {
+                        foreach (bool down in new[] { true, false })
+                            Input.ParseInputEvent(new InputEventKey { Keycode = Key.A + (letter - 'a'), PhysicalKeycode = Key.A + (letter - 'a'), Unicode = letter, Pressed = down });
+                    }
+
+                    foreach (bool down in new[] { true, false })
+                        Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = down });
+                    Input.FlushBufferedEvents();
+                }
+
+                // "_pick" then presses the first preset listed on its 40th update, as confirm does, and shows what it set.
+                if (name.Contains("_pick", StringComparison.Ordinal) && _frames == 40)
+                {
+                    var rows = (Game.Menus.OptionsRow[])typeof(Game.Menus.OptionsMenuMode).GetProperty("Rows", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!;
+                    rows[1].Changes!(1);
+                    Game.Settings.ShownSettings.Apply(_loop.Session);
+                    ((Game.Menus.IOptionsLook)typeof(Game.Menus.OptionsMenuMode).GetField("_look", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!).ShowValues();
+                }
             }
 
             // A row "titlemods..._type-<letters>" types the letters on the keyboard, and Enter, as real key presses through

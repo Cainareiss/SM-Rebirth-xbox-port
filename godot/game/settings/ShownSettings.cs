@@ -25,8 +25,7 @@ public sealed class ShownSettings : ISessionService
 
     /// <summary>
     /// The filter the picture is drawn through: the preset the settings name, made once as it is chosen. A preset that
-    /// cannot be read or drawn leaves the picture as it is, its reason logged and kept (<see cref="FilterFailure"/>)
-    /// for the options menu to show.
+    /// cannot be read or drawn leaves the picture as it is, its reason logged and kept (<see cref="FilterFailure"/>).
     /// </summary>
     public PictureFilter? Filter(GameSession session)
     {

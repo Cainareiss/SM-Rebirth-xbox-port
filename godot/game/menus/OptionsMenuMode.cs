@@ -68,8 +68,15 @@ public partial class OptionsMenuMode : GameMode
     /// </summary>
     private const int ControlsValueX = 200;
 
-    /// <summary>Where a list of the Filter page's rows stands its settings across, and how many letters of them fit on the screen.</summary>
-    private const int FilterValueX = 112, FilterValueLetters = 17;
+    /// <summary>
+    /// Where the Filter page's rows stand their names across, nearer the screen's left than other pages' for the presets'
+    /// long names, and how many letters of a name, or of what is searched for, it shows (#4927): the screen's from there
+    /// on, less the room for ON after it.
+    /// </summary>
+    private const int FilterNameX = 24, FilterNameLetters = (OptionsMenuLook.ScreenWidth - FilterNameX) / OptionsMenuLook.CellWidth - 3;
+
+    /// <summary>Where the Filter page's search is typed: the screen's foot, and how tall its strip is.</summary>
+    private const int SearchY = OptionsMenuLook.ScreenHeight - 24, SearchHeight = 16;
 
     /// <summary>How many minutes one step of the ending's time is, and the most it can be set to.</summary>
     private const int EndingStep = 60, EndingMost = 99 * 60;
@@ -98,8 +105,14 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The layout being made for a controller from the Advanced page; null while none is.</summary>
     private ControllerSetup? _setup;
 
-    /// <summary>The folder of presets the Filter page shows, "" for the filters folder itself; null until it is first shown.</summary>
-    private string? _filterFolder;
+    /// <summary>The presets the mods give, read once as the Filter page first needs them; null until then.</summary>
+    private IReadOnlyList<string>? _presets;
+
+    /// <summary>What the Filter page's list is narrowed to: the presets whose place holds it, in any case (#4927); empty for all.</summary>
+    private string _presetSearch = "";
+
+    /// <summary>The layer the Filter page's search is typed on while it is asked for; null while it is not.</summary>
+    private ScreenLayer? _searchLayer;
     private bool _grantedAtEntry;
 
     /// <summary>Whether a setting of the machine's (the window, the touch controls) was changed, which over play keeps the options as they are at home.</summary>
@@ -295,7 +308,6 @@ public partial class OptionsMenuMode : GameMode
     {
         LayeredSettings settings = Session.Settings;
         AssistSettings assists = TesterAssists.Of(Session).Settings;
-        var presets = new Lazy<IReadOnlyList<string>>(() => FilterPresets.All(Session.Content));
         return
         [
             // The graphics' settings are kept on pages of their own, each opened from GRAPHICS: the lighting's, the
@@ -413,13 +425,7 @@ public partial class OptionsMenuMode : GameMode
             [
                 new(Words("menu_continue"), () => "", OnConfirm: BeginSetup),
             ], within: GamepadPage, notice: _setup?.Saying(Session.Text) ?? Words("menu_advanced_notice"), leftBy: Words("menu_exit")),
-            Page(FilterPage,
-            [
-                new(Words("menu_folder"), () => FolderShown(presets.Value), by => StepFilterFolder(presets.Value, by)),
-                new(Words("menu_preset"), () => Fitted(PlayerSettings.Filter.In(settings) is { } preset ? FilterPresets.NameOf(preset) : Words("menu_off")),
-                    by => StepPreset(presets.Value, by)),
-                new(Words("menu_status"), FilterStatus),
-            ], within: GraphicsPage, values: FilterValueX),
+            FilterPageOf(),
         ];
     }
 
@@ -555,56 +561,94 @@ public partial class OptionsMenuMode : GameMode
         _machineChanged = true;
     }
 
-    /// <summary>The folders that hold presets, the filters folder itself first, whether or not it holds any.</summary>
-    private static string[] FoldersOf(IReadOnlyList<string> presets) =>
-        ["", .. presets.Select(FilterPresets.FolderOf).Where(folder => folder.Length > 0).Distinct()];
-
-    /// <summary>The folder the Filter page shows: at first, the one the preset chosen is in.</summary>
-    private string FilterFolder(IReadOnlyList<string> presets)
+    /// <summary>
+    /// The Filter page (#4927): SEARCH, what the list is narrowed to, which confirm asks for; then a row for each preset
+    /// the mods give whose place holds it, in the order they are listed, or NONE where there is none. Pressing a preset
+    /// chooses it, and pressing the one chosen again turns the filter off; the one chosen shows ON after its name, or
+    /// CAN'T USE where it cannot be drawn. The page opens on the one chosen.
+    /// </summary>
+    private OptionsPage FilterPageOf()
     {
-        _filterFolder ??= PlayerSettings.Filter.In(Session.Settings) is { } preset ? FilterPresets.FolderOf(preset) : "";
-        if (!FoldersOf(presets).Contains(_filterFolder))
-            _filterFolder = "";
-        return _filterFolder;
+        HashSet<string> shared = [.. Presets.GroupBy(FilterPresets.NameOf, StringComparer.OrdinalIgnoreCase).Where(alike => alike.Count() > 1).Select(alike => alike.Key)];
+        OptionsRow[] presets = [.. Presets.Where(preset => preset.Contains(_presetSearch, StringComparison.OrdinalIgnoreCase))
+            .Select(preset => PresetRow(preset, shared.Contains(FilterPresets.NameOf(preset))))];
+        OptionsRow[] rows =
+        [
+            new(Words("menu_search"), () => Fitted(_presetSearch.ToUpperInvariant()), OnConfirm: AskPresetSearch),
+            .. presets.Length > 0 ? presets : [new OptionsRow(Words("menu_none"), () => "")],
+        ];
+        return Page(FilterPage, rows, within: GraphicsPage, valuesFollowNames: true,
+            opensAt: () => Math.Max(0, Array.FindIndex(rows, row => row.IsOn?.Invoke() == true))) with { Names = FilterNameX };
     }
 
-    /// <summary>The folder shown by its own name, the filters folder by FILTERS, and NONE while there are no presets.</summary>
-    private string FolderShown(IReadOnlyList<string> presets)
+    /// <summary>The presets the mods give, read once.</summary>
+    private IReadOnlyList<string> Presets => _presets ??= FilterPresets.All(Session.Content);
+
+    /// <summary>
+    /// The Filter page's row of <paramref name="preset"/>: named by its own name, and where another preset has the same
+    /// one (<paramref name="nameShared"/>), by its folder's own name before it (<c>crt/crt-royale</c>); any press chooses
+    /// it, or turns the filter off where it is the one chosen.
+    /// </summary>
+    private OptionsRow PresetRow(string preset, bool nameShared)
     {
-        if (presets.Count == 0)
-            return Words("menu_none");
-        string folder = FilterFolder(presets);
-        return Fitted(folder.Length == 0 ? Words("menu_filters") : folder[(folder.LastIndexOf('/') + 1)..]);
+        bool Chosen() => PlayerSettings.Filter.In(Session.Settings) == preset;
+        string folder = FilterPresets.FolderOf(preset);
+        string name = !nameShared || folder.Length == 0 ? FilterPresets.NameOf(preset) : $"{folder[(folder.LastIndexOf('/') + 1)..]}/{FilterPresets.NameOf(preset)}";
+        return new(Fitted(name), () => Chosen() ? FilterStatus() : "", _ => PlayerSettings.Filter.Set(_writes, Chosen() ? null : preset), IsOn: Chosen);
     }
 
-    /// <summary>Shows the next or the last folder of presets, round again past either end; the preset chosen stays.</summary>
-    private void StepFilterFolder(IReadOnlyList<string> presets, int by)
-    {
-        string[] folders = FoldersOf(presets);
-        int at = Array.IndexOf(folders, FilterFolder(presets));
-        _filterFolder = folders[(((at + by) % folders.Length) + folders.Length) % folders.Length];
-    }
-
-    /// <summary>Chooses the next or the last of the shown folder's presets, off before the first, round again past either end.</summary>
-    private void StepPreset(IReadOnlyList<string> presets, int by)
-    {
-        string folder = FilterFolder(presets);
-        string?[] choices = [null, .. presets.Where(preset => FilterPresets.FolderOf(preset) == folder)];
-        int at = Math.Max(0, Array.IndexOf(choices, PlayerSettings.Filter.In(Session.Settings)));
-        PlayerSettings.Filter.Set(_writes, choices[(((at + by) % choices.Length) + choices.Length) % choices.Length]);
-    }
-
-    /// <summary>Whether the picture is drawn through the preset chosen: OFF with none, ON, or CAN'T USE when it cannot be.</summary>
-    private string FilterStatus()
-    {
-        ShownSettings shown = Session.Service<ShownSettings>();
-        if (shown.Filter(Session) is not null)
-            return Words("menu_on");
-        return Words(shown.FilterFailure is null ? "menu_off" : "menu_cant_use");
-    }
+    /// <summary>Whether the picture is drawn through the preset chosen: ON, or CAN'T USE when it cannot be.</summary>
+    private string FilterStatus() => Words(Session.Service<ShownSettings>().Filter(Session) is not null ? "menu_on" : "menu_cant_use");
 
     /// <summary>As much of a name as fits on the Filter page.</summary>
-    private static string Fitted(string name) => name.Length <= FilterValueLetters ? name : name[..FilterValueLetters];
+    private static string Fitted(string name) => name.Length <= FilterNameLetters ? name : name[..FilterNameLetters];
+
+    /// <summary>
+    /// Asks for what the Filter page's list is narrowed to, typed in a strip at the screen's foot: the list narrows as it
+    /// is typed; enter keeps it, cancel puts back what it was. While it is asked for, the menu takes no presses.
+    /// </summary>
+    private void AskPresetSearch()
+    {
+        string before = _presetSearch;
+        var layer = _searchLayer = new ScreenLayer { Name = "Search", Layer = 40 };
+        AddChild(layer);
+        layer.AddChild(new Godot.ColorRect
+        {
+            Name = "Strip", Color = Godot.Colors.Black, Position = new Godot.Vector2(0, SearchY), Size = new Godot.Vector2(OptionsMenuLook.ScreenWidth, SearchHeight),
+            MouseFilter = Godot.Control.MouseFilterEnum.Ignore,
+        });
+        Godot.LineEdit entry = OptionsMenuLook.Entry("Entry", OptionsMenuLook.NameX / 2, SearchY + 2, OptionsMenuLook.ScreenWidth - OptionsMenuLook.NameX);
+        entry.Text = _presetSearch.ToUpperInvariant();
+        entry.CaretColumn = entry.Text.Length;
+        entry.TextChanged += typed => Narrow(typed);
+        entry.TextSubmitted += typed =>
+        {
+            PutSearchAway();
+            Narrow(typed);
+        };
+        entry.GuiInput += pressed =>
+        {
+            if (!pressed.IsActionPressed("ui_cancel"))
+                return;
+            PutSearchAway();
+            Narrow(before);
+        };
+        layer.AddChild(entry);
+        entry.GrabFocus();
+    }
+
+    /// <summary>Narrows the Filter page's list to the presets whose place holds <paramref name="typed"/>, the cursor on SEARCH.</summary>
+    private void Narrow(string typed)
+    {
+        _presetSearch = typed.Trim();
+        ShowPage(_page, 0);
+    }
+
+    private void PutSearchAway()
+    {
+        _searchLayer?.QueueFree();
+        _searchLayer = null;
+    }
 
     private ButtonMapping Mapping() => _mapping ?? throw NotShown();
 
@@ -747,6 +791,10 @@ public partial class OptionsMenuMode : GameMode
 
         // A layout being made for a controller takes every update until it is made, and every press is the controller's
         // (#4753); the page says what it asks for as it goes on.
+        // While the Filter page's search is typed, every press is the typing's (#4927).
+        if (_searchLayer is not null)
+            return this;
+
         if (_setup is { } setup)
         {
             if (setup.Step())
