@@ -27,16 +27,24 @@ public static class GitHub
     /// answers with.
     /// </summary>
     /// <exception cref="IOException">It could not be reached, answered other than OK, redirected in a circle, or its answer was cut off.</exception>
-    public static async Task<byte[]> Get(string url, SceneTree frames)
+    public static Task<byte[]> Get(string url, SceneTree frames) => Get(url, frames, static _ => { });
+
+    /// <summary>
+    /// The body of the answer to a GET of <paramref name="url"/>, as <see cref="Get(string, SceneTree)"/>, telling
+    /// <paramref name="received"/> the length of each part of the body as it comes (#4926).
+    /// </summary>
+    /// <exception cref="IOException">It could not be reached, answered other than OK, redirected in a circle, or its answer was cut off.</exception>
+    public static async Task<byte[]> Get(string url, SceneTree frames, Action<int> received)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
         ArgumentNullException.ThrowIfNull(frames);
+        ArgumentNullException.ThrowIfNull(received);
         var asked = new HashSet<string>(StringComparer.Ordinal);
         while (true)
         {
             if (!asked.Add(url))
                 throw new IOException($"GitHub redirected back to {url}.");
-            (int code, string? location, byte[] body) = await Ask(url, frames);
+            (int code, string? location, byte[] body) = await Ask(url, frames, received);
             if (code is (int)HttpClient.ResponseCode.MovedPermanently or (int)HttpClient.ResponseCode.Found
                 or (int)HttpClient.ResponseCode.TemporaryRedirect or (int)HttpClient.ResponseCode.PermanentRedirect)
             {
@@ -50,8 +58,8 @@ public static class GitHub
         }
     }
 
-    /// <summary>One request: the answer's code, where a redirect points, and its body.</summary>
-    private static async Task<(int Code, string? Location, byte[] Body)> Ask(string url, SceneTree frames)
+    /// <summary>One request: the answer's code, where a redirect points, and its body, each part's length told to <paramref name="received"/>.</summary>
+    private static async Task<(int Code, string? Location, byte[] Body)> Ask(string url, SceneTree frames, Action<int> received)
     {
         var address = new Uri(url);
         if (address.Scheme != Uri.UriSchemeHttps)
@@ -80,7 +88,10 @@ public static class GitHub
             if (part.Length == 0)
                 await NextFrame(client, frames);
             else
+            {
                 body.Write(part);
+                received(part.Length);
+            }
         }
 
         if (client.GetStatus() is not (HttpClient.Status.Connected or HttpClient.Status.Disconnected))

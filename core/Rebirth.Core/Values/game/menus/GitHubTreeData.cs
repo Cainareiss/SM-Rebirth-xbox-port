@@ -45,7 +45,7 @@ public sealed partial class GitHubTreeData
     public bool Truncated { get; set; }
 }
 
-/// <summary>A file or folder in a git tree: where it lies, which it is, and its hash.</summary>
+/// <summary>A file or folder in a git tree: where it lies, which it is, its hash, and a file's size.</summary>
 [Rebirth.Json.JsonSerializable]
 [Rebirth.Json.JsonTolerant]
 public sealed partial class GitHubTreeEntryData
@@ -58,6 +58,9 @@ public sealed partial class GitHubTreeEntryData
 
     /// <summary>Its git hash: of a file, the SHA-1 of "blob", its length, a zero byte, and its bytes.</summary>
     public string Sha { get; set; } = "";
+
+    /// <summary>A file's size in bytes, which a download of it is measured against (#4926); a folder has none.</summary>
+    public long? Size { get; set; }
 }
 
 /// <summary>A repository as GitHub's API gives it, of all it gives: its name as GitHub writes it, <c>owner/repository</c>.</summary>

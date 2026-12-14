@@ -100,36 +100,48 @@ public static class ModRepository
     /// <summary>
     /// Installs <paramref name="mod"/> into <paramref name="mods"/>: every file of its version's folder, downloaded at the
     /// commit it was found at and checked against the git hash GitHub gives of it, with its manifest as the repository's
-    /// gives it. Nothing is changed where it cannot be installed.
+    /// gives it. Nothing is changed where it cannot be installed. <paramref name="progress"/> is told how much of it is
+    /// done, from none to all (#4926): the bytes of its files downloaded of all of them, all once they are written.
     /// </summary>
     /// <exception cref="IOException">GitHub could not be asked, or did not answer.</exception>
     /// <exception cref="InvalidDataException">The version's folder is not there, GitHub gave it cut short, it holds a manifest of its own, a submodule or a file Git LFS keeps elsewhere, or a file is not the one GitHub hashed.</exception>
-    public static async Task<InstalledMod> Install(InstalledMods mods, RepositoryMod mod, SceneTree frames)
+    public static async Task<InstalledMod> Install(InstalledMods mods, RepositoryMod mod, SceneTree frames, IProgress<double> progress)
     {
         ArgumentNullException.ThrowIfNull(mods);
         ArgumentNullException.ThrowIfNull(mod);
+        ArgumentNullException.ThrowIfNull(progress);
         string repository = mod.Repository;
         (string within, Rebirth.Values.GitHubTreeData folder) = await VersionFolder(mod, frames);
         if (folder.Tree.FirstOrDefault(entry => entry.Type == "commit") is { } submodule)
             throw new InvalidDataException($"{repository}'s {within}/{submodule.Path} is a submodule, which a mod cannot hold.");
         if (folder.Tree.Any(entry => entry.Path == InstalledMods.ManifestFile))
             throw new InvalidDataException($"{repository}'s {within} holds a {InstalledMods.ManifestFile}; a repository's mod is described by its {Folder}/{Manifest}.");
+        Rebirth.Values.GitHubTreeEntryData[] blobs = [.. folder.Tree.Where(entry => entry.Type == "blob")];
+        long total = blobs.Sum(file => file.Size ?? throw new InvalidDataException($"GitHub gave {repository}'s {within}/{file.Path} no size."));
+        long downloaded = 0;
+        progress.Report(0);
         var files = new List<(string Path, byte[] Bytes)>();
-        foreach (Rebirth.Values.GitHubTreeEntryData file in folder.Tree.Where(entry => entry.Type == "blob"))
+        foreach (Rebirth.Values.GitHubTreeEntryData file in blobs)
         {
             string path = $"{within}/{file.Path}";
-            byte[] bytes = await GitHub.Get(FileOf(repository, mod.Commit, path), frames);
+            byte[] bytes = await GitHub.Get(FileOf(repository, mod.Commit, path), frames, length =>
+            {
+                downloaded += length;
+                progress.Report(total == 0 ? 0 : Math.Min(1, (double)downloaded / total));
+            });
             Check(bytes, path, file.Sha);
             files.Add((file.Path, bytes));
         }
 
         string manifest = mod.Manifest.Serialize();
-        return await Task.Run(() => mods.Install(staging =>
+        InstalledMod installed = await Task.Run(() => mods.Install(staging =>
         {
             foreach ((string path, byte[] bytes) in files)
                 File.WriteAllBytes(InstalledMods.PlaceIn(staging, path), bytes);
             File.WriteAllText(InstalledMods.PlaceIn(staging, InstalledMods.ManifestFile), manifest);
         }));
+        progress.Report(1);
+        return installed;
     }
 
     /// <summary>
@@ -184,18 +196,19 @@ public static class ModRepository
     /// <summary>
     /// Updates <paramref name="mod"/> from the repository its manifest names: installs the version offered there to a game
     /// of version <paramref name="running"/> where it is newer than the one installed, and gives null where it is not.
+    /// <paramref name="progress"/> is told how much of the install is done (<see cref="Install"/>).
     /// </summary>
     /// <exception cref="IOException">GitHub could not be asked, or did not answer.</exception>
     /// <exception cref="InvalidDataException">The repository offers no version of it for this game, or it cannot be installed.</exception>
     /// <exception cref="FormatException">The version installed is not a version.</exception>
     /// <exception cref="InvalidOperationException">The mod names no repository.</exception>
-    public static async Task<InstalledMod?> Update(InstalledMods mods, InstalledMod mod, NuGetVersion? running, SceneTree frames)
+    public static async Task<InstalledMod?> Update(InstalledMods mods, InstalledMod mod, NuGetVersion? running, SceneTree frames, IProgress<double> progress)
     {
         ArgumentNullException.ThrowIfNull(mod);
         string repository = mod.Manifest.Source ?? throw new InvalidOperationException($"The mod \"{mod.Id}\" names no repository to update from.");
         RepositoryMod newest = (await List(repository, running, frames)).Mods.FirstOrDefault(each => each.Id == mod.Id)
             ?? throw new InvalidDataException($"{repository} offers no version of \"{mod.Id}\" for this game.");
-        return newest.IsNewerThan(mod) ? await Install(mods, newest, frames) : null;
+        return newest.IsNewerThan(mod) ? await Install(mods, newest, frames, progress) : null;
     }
 
     /// <summary>Checks that <paramref name="bytes"/>, the file at <paramref name="path"/>, are the file whose git hash is <paramref name="sha"/>.</summary>

@@ -46,6 +46,9 @@ public partial class ModsMode : GameMode
     /// <summary>Where the values stand across, where the rows end, and where the lines beneath them stand and how far apart.</summary>
     private const int ValueX = 200, RowsBottom = 184, LinesY = 192, LineStep = 10;
 
+    /// <summary>Where the bar of a download's progress stands, beneath the line that says the work runs, and how tall it is.</summary>
+    private const int MeasureX = 48, MeasureY = LinesY + LineStep + 2, MeasureHeight = 6;
+
     /// <summary>
     /// Where the values stand across on the pages whose values are only ON or OFF, the mods installed and a mod's own
     /// rows, so that their names have the room of the rest; and how many characters of a name fit before it.
@@ -155,6 +158,22 @@ public partial class ModsMode : GameMode
     /// <summary>The work under way (an install, a download), whose end gives what the page does with what came of it; null while none is.</summary>
     private Task<Action>? _work;
 
+    /// <summary>
+    /// How far a download and install has come, beneath what is said while it runs (#4926), as the assets' setup shows
+    /// its making (<see cref="StatusScreen"/>); hidden while no such work is under way.
+    /// </summary>
+    private readonly ProgressBar _measure = new()
+    {
+        Name = "Measure",
+        MinValue = 0,
+        MaxValue = 1,
+        Step = 0,
+        ShowPercentage = false,
+        Visible = false,
+        Position = new Vector2(MeasureX, MeasureY),
+        Size = new Vector2(OptionsMenuLook.ScreenWidth - 2 * MeasureX, MeasureHeight),
+    };
+
     /// <summary>Where words are typed, while a repository or a search is asked for.</summary>
     private LineEdit? _entry;
 
@@ -190,6 +209,7 @@ public partial class ModsMode : GameMode
         Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         (_layer, _cursor) = (layer, cursor);
+        layer.AddChild(_measure);
         Open(Page.Top, null, 0);
         Read();
         _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.FadeLevels };
@@ -293,11 +313,13 @@ public partial class ModsMode : GameMode
                 return;
             case Act.Update when _page == Page.InstalledMod:
                 InstalledMod updated = Mods.Find(KeyShown());
-                Begin(Then(ModRepository.Update(Mods, updated, _running, GetTree()), mod => Changed(mod is null ? Session.Text.Get("mods_up_to_date") : Installed(mod))));
+                BeginMeasured(progress => Then(ModRepository.Update(Mods, updated, _running, GetTree(), progress),
+                    mod => Changed(mod is null ? Session.Text.Get("mods_up_to_date") : Installed(mod))));
                 return;
             case Act.Update:
             case Act.Install:
-                Begin(Then(ModRepository.Install(Mods, OfferedShown(), GetTree()), mod => Changed(Installed(mod))));
+                RepositoryMod installing = OfferedShown();
+                BeginMeasured(progress => Then(ModRepository.Install(Mods, installing, GetTree(), progress), mod => Changed(Installed(mod))));
                 return;
             case Act.Uninstall:
                 string id = _page == Page.InstalledMod ? KeyShown() : OfferedShown().Id;
@@ -625,10 +647,22 @@ public partial class ModsMode : GameMode
         Say(Session.Text.Get("mods_working"));
     }
 
+    /// <summary>
+    /// Begins the work <paramref name="measured"/> makes, saying so until it ends, with the bar beneath that shows how far
+    /// it has come as it tells the progress it is given (#4926).
+    /// </summary>
+    private void BeginMeasured(Func<IProgress<double>, Task<Action>> measured)
+    {
+        _measure.Value = 0;
+        _measure.Visible = true;
+        Begin(measured(new Progress<double>(done => _measure.Value = done)));
+    }
+
     /// <summary>Does with what came of the work that ended what it asks; a failure is said and written to the log in full.</summary>
     private void Finish(Task<Action> work)
     {
         _work = null;
+        _measure.Visible = false;
         if (work.Exception is { } failed)
         {
             Exception why = failed.InnerException ?? failed;
