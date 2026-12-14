@@ -162,7 +162,7 @@ internal sealed partial class EngineRoomObjects
     /// <summary>
     /// Writes one named picture of the sets of graphics, a block in size, for every set that has it, under
     /// <paramref name="folder"/>, and returns the one path that names them all. Not every set has every such picture:
-    /// an item's own is only in the sets of the rooms that hold the item.
+    /// Ceres's sets have no item's own (#4923).
     /// </summary>
     /// <param name="picture">The picture's name on the sets' sheets.</param>
     /// <param name="folder">The folder of the asset tree its pictures go under.</param>

@@ -10,8 +10,9 @@ namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
 /// The items: what each grants, its message, and its two looks, which it shows by turns. A tank looks as the room's
-/// own blocks draw it; anything else has a picture of its own, which is on the sheets of the sets of graphics of the
-/// rooms that hold it. And the shell some items are held in, which any weapon bursts.
+/// own blocks draw it; anything else has a picture of its own, which is on the sheet of every set of graphics but
+/// Ceres's, in that set's colours, as the cartridge would draw it in a room of the set: a randomizer game places any
+/// item in any room (#4923). And the shell some items are held in, which any weapon bursts.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {

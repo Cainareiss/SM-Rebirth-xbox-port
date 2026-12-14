@@ -15,8 +15,8 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 /// characters its rooms' blocks read (the tileset's, or in Ceres Ridley's arena what the arena loads for his fight, #1648,
 /// #1791), once as the room's load leaves them and again for each value each appearance input that shows other artwork
 /// over them can take (an animation's frame, Kraid's backdrop, Ridley's look), and each frame of each
-/// collectible the tileset's rooms place that shows its own picture, pictured from the collectible's own graphics alone
-/// (#1538). No block
+/// collectible that shows its own picture, whichever the tileset's rooms place (#4923; none in Ceres), pictured from the
+/// collectible's own graphics alone (#1538). No block
 /// is pictured over a collectible's graphics. Each picture is coloured with the tileset's standard background palette and
 /// named by <see cref="RoomBlockPictureNames"/> from the block's index and the inputs' values, or from the collectible's
 /// kind and frame, or from a background cell's image and place in it (#1717); with the inputs each block depends on, which the room reads to choose among them. Each block, cell and

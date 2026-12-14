@@ -70,8 +70,6 @@ internal static partial class RoomBlockUploads
                     throw new InvalidDataException($"Tileset {tileset} is loaded both inside and outside Ceres.");
                 foreach (AppearanceOption option in Of(inputs, state))
                     uploads.Add(option);
-                foreach (InWorldCollectibleKind kind in CollectiblesPlacedIn(state))
-                    uploads.Place(kind);
                 foreach (AnimatedCharacterPlacement frame in AnimatedFrames(inputs, state).Where(frame => frame.Set == BgCharacterSet.Tiles))
                     uploads.AddAnimated(frame);
                 if (state.EnemyPopulation.Placements.Span.Any(record => record.DefinitionId == EnemyDefinitionId.Crocomire))
@@ -126,21 +124,6 @@ internal static partial class RoomBlockUploads
             }
         }
         return tilesets;
-    }
-
-    /// <summary>
-    /// The collectibles that show their own picture which <paramref name="state"/>'s population places, each once: the only
-    /// collectibles whose pictures a room of its tileset shows (#1513, #1538).
-    /// </summary>
-    private static HashSet<InWorldCollectibleKind> CollectiblesPlacedIn(RoomStateSettings state)
-    {
-        var placed = new HashSet<InWorldCollectibleKind>();
-        foreach (RoomObjectPlacement placement in state.ObjectPopulation.Placements.Span)
-        {
-            if (placement.Setup is CollectibleSetup { Item: var item } && CollectibleDefinitions.Items[item.Kind].Picture == CollectiblePictureSource.OwnPicture)
-                placed.Add(item.Kind);
-        }
-        return placed;
     }
 
     /// <summary>What one state of a room shows over its tile characters after it loads, collectibles and animations aside: Kraid's backdrop.</summary>
@@ -410,9 +393,6 @@ internal static partial class RoomBlockUploads
         /// <summary>What the rooms show over their tile characters after loading, collectibles aside, each once.</summary>
         private readonly List<AppearanceOption> options = [];
 
-        /// <summary>The collectibles showing their own picture that the rooms place.</summary>
-        private readonly HashSet<InWorldCollectibleKind> placedCollectibles = [];
-
         /// <summary>The library backgrounds the tileset's rooms load, by name.</summary>
         private readonly Dictionary<string, RoomBackgroundMap> backgrounds = new(StringComparer.Ordinal);
 
@@ -543,22 +523,17 @@ internal static partial class RoomBlockUploads
         internal IEnumerable<BgCharacterUpload> Uploads => options.Select(option => option.Upload);
 
         /// <summary>
-        /// The graphics of each collectible showing its own picture that the rooms place, in the order the dynamic uploads list
-        /// their kinds (<see cref="RoomObjectDynamicCollectibleGraphicsDefinitions.Kinds"/>, #1453, #1538, #2567): its
-        /// kind's pictures are composed from them alone, never under the room's other blocks (#1513), and an edit of the
-        /// extracted room block sheet restyles them.
+        /// The graphics of every collectible showing its own picture, in the order the dynamic uploads list their kinds
+        /// (<see cref="RoomObjectDynamicCollectibleGraphicsDefinitions.Kinds"/>, #1453, #1538, #2567), whichever the rooms
+        /// place: a randomizer game places any of them in any room (#4923), and each is pictured in the tileset's colours as
+        /// the cartridge would draw it there. Its kind's pictures are composed from them alone, never under the room's other
+        /// blocks (#1513), and an edit of the extracted room block sheet restyles them. None in Ceres, whose rooms place none.
         /// </summary>
-        internal IReadOnlyList<RoomObjectDynamicCollectibleGraphic> Collectibles =>
-            [.. placedCollectibles.OrderBy(DynamicCollectibleGraphics.UploadOrder).Select(DynamicCollectibleGraphics.Get)];
-
-        /// <summary>Records that a room of the tileset places collectible <paramref name="kind"/>.</summary>
-        /// <exception cref="InvalidDataException">The tileset's rooms are Ceres rooms, which place no collectibles.</exception>
-        internal void Place(InWorldCollectibleKind kind)
-        {
-            if (Ceres)
-                throw new InvalidDataException($"A Ceres room places collectible {kind}, but Ceres rooms place no collectibles.");
-            placedCollectibles.Add(kind);
-        }
+        internal IReadOnlyList<RoomObjectDynamicCollectibleGraphic> Collectibles => Ceres
+            ? []
+            : [.. RoomObjectDynamicCollectibleGraphicsDefinitions.Kinds
+                .Where(kind => CollectibleDefinitions.Items[kind].Picture == CollectiblePictureSource.OwnPicture)
+                .OrderBy(DynamicCollectibleGraphics.UploadOrder).Select(DynamicCollectibleGraphics.Get)];
 
         /// <summary>Adds an option unless the same value of the same input already shows the same artwork at the same place.</summary>
         internal void Add(AppearanceOption option) => AddOnce(options, option);
