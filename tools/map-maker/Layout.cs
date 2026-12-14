@@ -82,6 +82,16 @@ internal sealed class Layout
     /// <summary>Where every exit leads on the map as laid (<see cref="Leads"/>), until a cluster is laid or the map taken back.</summary>
     private int[]? _leads;
 
+    /// <summary>The ends of sand of the rooms laid, in the order they were laid: the open ones are those joined to none.</summary>
+    private List<End> _sandLaid = [];
+
+    /// <summary>
+    /// The checks of a cluster laid somewhere made on one step of the map, which does not change within it: whether it
+    /// fits, shuts sand and strands sand (with the area it would take). Forgotten at each step.
+    /// </summary>
+    private readonly Dictionary<(List<string> Cluster, int X, int Y), (bool Fits, bool Shuts)> _placed = [];
+    private readonly Dictionary<(List<string> Cluster, int X, int Y, int Area), bool> _strands = [];
+
     public Layout(World world, Random rng)
     {
         _world = world;
@@ -103,6 +113,9 @@ internal sealed class Layout
     /// (<see cref="AreaFor"/>). The map grows from the Landing Site, a cluster laid beside it first by which a player holding
     /// nothing reaches an item and comes back (<see cref="LayStart"/>). Whether every one is laid.
     /// </summary>
+    /// <summary>Why the last <see cref="Grow"/> failed: the start beside the ship, a way through sand left that nothing can meet, or no cluster laid after every take-up.</summary>
+    public string Failure { get; private set; } = "";
+
     public bool Grow()
     {
         List<List<string>> clusters = [.. _world.Clusters.Values.Where(members => !members.Any(_world.Kept.Contains) && !members.Contains(World.Toilet))];
@@ -111,7 +124,11 @@ internal sealed class Layout
         clusters.Remove(first);
         Put(first, (0, 0), AreaNumber(World.Landmarks[World.LandingSite]));
         if (!LayStart(clusters))
+        {
+            Failure = "start";
             return false;
+        }
+
         var kept = new List<(int Count, State State)>();
         int takenUp = 0;
         while (clusters.Count > 0)
@@ -134,11 +151,13 @@ internal sealed class Layout
             // ends the escape comes to the ship from, so that the two meet.
             bool[] homeward = [];
             bool placed = false;
-            if (_place.ContainsKey(World.MotherBrain) && !_world.Escape.Reached(Leads()))
+            _placed.Clear();
+            _strands.Clear();
+            bool[]? came = _place.ContainsKey(World.MotherBrain) ? _world.Escape.EndsReached(Leads()) : null;
+            if (came is not null && !came[_world.Escape.Ship])
             {
                 int[] leads = Leads();
                 homeward = _world.Escape.ToShip(leads);
-                bool[] came = _world.Escape.EndsReached(leads);
                 List<End> escaping = [.. every.Where(end => came[end.Exit.Id]).OrderBy(end => end.Exit.Ref != World.EscapeDoor)];
                 placed = LayOne(clusters, escaping, usable, wanted, homeward, homing: true);
             }
@@ -147,12 +166,23 @@ internal sealed class Layout
                 homeward = _world.Escape.ToShip(Leads());
             }
 
-            placed = placed || LayOne(clusters, OpenEnds(reachedOnly: true), usable, wanted, homeward) || LayOne(clusters, every, usable, wanted, homeward);
+            // A way through sand left open is met first: Map Rando's maps join every one (#4949). A map with one that no
+            // cluster still to be laid can meet never joins it: it is taken up again at once, not tried cluster by cluster.
+            List<End> sandOpen = [.. every.Where(end => end.Role != Role.Door)];
+            bool stranded = Stranded(clusters, null);
+            if (!stranded && !placed && sandOpen.Count > 0)
+                placed = LayOne(clusters, sandOpen, usable, wanted, homeward);
+            if (!stranded)
+                placed = placed || LayOne(clusters, OpenEnds(reachedOnly: true), usable, wanted, homeward) || LayOne(clusters, every, usable, wanted, homeward);
             if (!placed)
             {
                 // Taken up again where it was last kept, a kept place given up once it has failed twice.
                 if (takenUp >= TakenUp || kept.Count == 0)
+                {
+                    Failure = stranded ? "stranded sand" : "stuck";
                     return false;
+                }
+
                 takenUp++;
                 if (takenUp % 2 == 0 && kept.Count > 1)
                     kept.RemoveAt(kept.Count - 1);
@@ -161,6 +191,182 @@ internal sealed class Layout
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Whether laying <paramref name="members"/> moved by <paramref name="moved"/> would leave a way through sand open that
+    /// no cluster still to be laid can then meet: each open end of sand, the cluster's own among them, must have a cluster
+    /// of the rest that fits where it meets it, or the map can never join it (#4949). Laid and taken back, to look.
+    /// </summary>
+    private bool StrandsSand(List<List<string>> clusters, List<string> members, (int X, int Y) moved, int area)
+    {
+        if (_world.SandOf[members].Length == 0 && !AnyOpenSand())
+            return false;
+        // The map laid and taken back is the map before: its walk and its leads are kept, not worked out anew.
+        (Walk? walked, int[]? leads) = (_walked, _leads);
+        Undo undo = Put(members, moved, area);
+        bool stranded = Stranded(clusters, members);
+        TakeBack(undo);
+        (_walked, _leads) = (walked, leads);
+        return stranded;
+    }
+
+    /// <summary>Whether an end of sand laid is joined to none.</summary>
+    private bool AnyOpenSand()
+    {
+        foreach (End end in _sandLaid)
+        {
+            if (_joined[end.Exit.Id] < 0)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether the map as laid has a way through sand open that the clusters still to be laid, <paramref name="clusters"/>
+    /// less <paramref name="laid"/>, can never meet: more open ends of one kind than the ends left that meet them (two ends
+    /// already laid are never joined to each other), or one end that no cluster left fits at, shutting no sand and with an
+    /// area to take it (#4949). Fitting and shutting only grow harder as the map grows, and so does an area's room once
+    /// every area is begun.
+    /// </summary>
+    private bool Stranded(List<List<string>> clusters, List<string>? laid)
+    {
+        if (!AnyOpenSand())
+            return false;
+        var rest = new HashSet<List<string>>(clusters, ReferenceEqualityComparer.Instance);
+        if (laid is not null)
+            rest.Remove(laid);
+        var needed = new Dictionary<int, int>();
+        foreach (End end in _sandLaid)
+        {
+            if (_joined[end.Exit.Id] >= 0)
+                continue;
+            int wanted = needed[end.MeetingKey] = needed.GetValueOrDefault(end.MeetingKey) + 1;
+            int left = 0;
+            foreach (SandEnd partner in _world.SandByKey.GetValueOrDefault(end.MeetingKey, []))
+            {
+                if (rest.Contains(partner.Cluster))
+                    left++;
+            }
+
+            if (wanted > left)
+                return true;
+        }
+
+        foreach (End end in _sandLaid)
+        {
+            if (_joined[end.Exit.Id] >= 0)
+                continue;
+            (int X, int Y) beyond = Outward(end);
+            bool meetable = false;
+            foreach (SandEnd partner in _world.SandByKey.GetValueOrDefault(end.MeetingKey, []))
+            {
+                if (!rest.Contains(partner.Cluster))
+                    continue;
+                (int X, int Y) by = (beyond.X - partner.At.X, beyond.Y - partner.At.Y);
+                if (Fits(partner.Cluster, by) && !ShutsSand(partner.Cluster, by) && AreaCouldTake(partner.Cluster, by))
+                {
+                    meetable = true;
+                    break;
+                }
+            }
+
+            if (!meetable)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether some area could take <paramref name="members"/> moved by <paramref name="moved"/>, as <see cref="AreaFor"/>
+    /// judges an area's room, drawing nothing: its landmark's area, or while an area is not yet begun any, or a begun one
+    /// whose box and cells stay within Map Rando's.
+    /// </summary>
+    private bool AreaCouldTake(List<string> members, (int X, int Y) moved)
+    {
+        List<(int X, int Y)> cells = [.. members.SelectMany(scene => CellsOf(scene, moved))];
+        if (ToiletMoved(members, moved) is { } toilet)
+            cells.AddRange(CellsOf(World.Toilet, toilet));
+        List<int> landmarks = [.. members.Where(World.Landmarks.ContainsKey).Select(scene => AreaNumber(World.Landmarks[scene]))];
+        if (landmarks.Count == 0 && _begun.Count < World.Areas.Length)
+            return true;
+        IEnumerable<int> choices = landmarks.Count > 0 ? landmarks : _begun;
+        int minX = cells.Min(cell => cell.X), maxX = cells.Max(cell => cell.X), minY = cells.Min(cell => cell.Y), maxY = cells.Max(cell => cell.Y);
+        foreach (int area in choices)
+        {
+            (int X0, int Y0, int X1, int Y1) box = (minX, minY, maxX, maxY);
+            if (_sizes[area] > 0)
+            {
+                (int X0, int Y0, int X1, int Y1) old = _boxes[area];
+                box = (Math.Min(box.X0, old.X0), Math.Min(box.Y0, old.Y0), Math.Max(box.X1, old.X1), Math.Max(box.Y1, old.Y1));
+            }
+
+            if (box.X1 - box.X0 < Columns && box.Y1 - box.Y0 < Rows && _sizes[area] + cells.Count <= MostArea)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether every way through sand is joined, as on every map Map Rando patches (<see cref="ShutsSand"/>, #4949).</summary>
+    public bool JoinsEverySand() => !AnyOpenSand();
+
+    /// <summary>
+    /// Whether laying <paramref name="members"/> moved by <paramref name="moved"/> would shut a way through sand: an end of
+    /// sand of its own whose cell beyond is taken, by the map or by the cluster, by a room that does not meet it there, or an
+    /// open end of sand of the map whose cell beyond the cluster takes without meeting it. Map Rando walls up a door its map
+    /// joins to none (get_walls, randomize.rs), but has no wall for a door of sand (patch.rs: a wall down or up is chosen by
+    /// the door's offset, which no sand door has), so every map it patches joins every way through sand: one shut here
+    /// trapped Samus in its pit (#4949).
+    /// </summary>
+    private bool ShutsSand(List<string> members, (int X, int Y) moved)
+    {
+        SandEnd[] sand = _world.SandOf[members];
+        if (sand.Length == 0 && !AnyOpenSand())
+            return false;
+        HashSet<(int X, int Y)> cells = _world.CellsOf[members];
+        HashSet<(int X, int Y)>? toiletCells = ToiletMoved(members, moved) is { } toilet ? [.. CellsOf(World.Toilet, toilet)] : null;
+        bool Covers((int X, int Y) cell) => cells.Contains((cell.X - moved.X, cell.Y - moved.Y)) || (toiletCells?.Contains(cell) ?? false);
+
+        // Whether one of the cluster's ends of sand, where it would lie, meets an end at a cell facing it.
+        bool ClusterMeets(int key, (int X, int Y) at, (int X, int Y) beyond)
+        {
+            foreach (SandEnd other in sand)
+            {
+                (int X, int Y) otherAt = (other.At.X + moved.X, other.At.Y + moved.Y);
+                if (other.End.Key == key && otherAt == beyond && (otherAt.X + other.Out.X, otherAt.Y + other.Out.Y) == at)
+                    return true;
+            }
+
+            return false;
+        }
+
+        foreach (SandEnd own in sand)
+        {
+            (int X, int Y) at = (own.At.X + moved.X, own.At.Y + moved.Y);
+            (int X, int Y) beyond = (at.X + own.Out.X, at.Y + own.Out.Y);
+            if (!(Covers(beyond) || _occupied.ContainsKey(beyond) || _reserved.Contains(beyond)))
+                continue;
+            if (ClusterMeets(own.End.MeetingKey, at, beyond))
+                continue;
+            if (_occupied.TryGetValue(beyond, out string? room)
+                && _world.Ends[room].Any(other => _joined[other.Exit.Id] < 0 && other.Key == own.End.MeetingKey && At(other) == beyond && Outward(other) == at))
+                continue;
+            return true;
+        }
+
+        foreach (End end in _sandLaid)
+        {
+            if (_joined[end.Exit.Id] >= 0)
+                continue;
+            (int X, int Y) beyond = Outward(end);
+            if (Covers(beyond) && !ClusterMeets(end.MeetingKey, At(end), beyond))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -195,20 +401,21 @@ internal sealed class Layout
             (int X, int Y) beyond = Outward(end);
             Room room = _world.Rooms[other.Exit.Room];
             (int X, int Y) moved = (beyond.X - room.Cell.X - other.Cell.X, beyond.Y - room.Cell.Y - other.Cell.Y);
-            if (!Fits(members, moved))
+            if (!Fits(members, moved) || ShutsSand(members, moved))
                 continue;
             int area = AreaFor(members, moved, end.Exit.Room);
             if (area < 0)
                 continue;
-            State before = Save(clusters);
-            Put(members, moved, area);
+            (Walk? walked, int[]? leads) = (_walked, _leads);
+            Undo undo = Put(members, moved, area);
             if (_world.Logic.ReachesAnItemAndBack(Leads()))
             {
                 clusters.Remove(members);
                 return true;
             }
 
-            Restore(before);
+            TakeBack(undo);
+            (_walked, _leads) = (walked, leads);
         }
 
         return false;
@@ -401,8 +608,40 @@ internal sealed class Layout
         return maxX - minX < Grid && maxY - minY < Grid;
     }
 
-    private void Put(List<string> cluster, (int X, int Y) moved, int area)
+    /// <summary>
+    /// What one <see cref="Put"/> did, to be undone (<see cref="TakeBack"/>): the rooms it laid, the cells it took and set
+    /// aside, the exits it joined, and the extent, area and ends of sand laid as they were.
+    /// </summary>
+    private sealed record Undo(
+        List<string> Scenes, List<(int X, int Y)> Taken, List<(int X, int Y)> SetAside, List<int> Joined,
+        (int X0, int Y0, int X1, int Y1)? Extent, int Area, int Size, (long X, long Y) Sum, (int X0, int Y0, int X1, int Y1) Box,
+        int Begun, int SandLaid, int[]? Leads);
+
+    /// <summary>Takes back what <paramref name="undo"/>'s <see cref="Put"/> did, the rooms it laid in the reverse of the order they were laid.</summary>
+    private void TakeBack(Undo undo)
     {
+        for (int at = undo.Scenes.Count - 1; at >= 0; at--)
+        {
+            _place.Remove(undo.Scenes[at]);
+            _area.Remove(undo.Scenes[at]);
+        }
+
+        foreach ((int X, int Y) cell in undo.Taken)
+            _occupied.Remove(cell);
+        foreach ((int X, int Y) cell in undo.SetAside)
+            _reserved.Remove(cell);
+        foreach (int exit in undo.Joined)
+            _joined[exit] = -1;
+        _extent = undo.Extent;
+        (_sizes[undo.Area], _sums[undo.Area], _boxes[undo.Area]) = (undo.Size, undo.Sum, undo.Box);
+        _begun.RemoveRange(undo.Begun, _begun.Count - undo.Begun);
+        _sandLaid.RemoveRange(undo.SandLaid, _sandLaid.Count - undo.SandLaid);
+        _leads = undo.Leads;
+    }
+
+    private Undo Put(List<string> cluster, (int X, int Y) moved, int area)
+    {
+        var undo = new Undo([], [], [], [], _extent, area, _sizes[area], _sums[area], _boxes[area], _begun.Count, _sandLaid.Count, _leads);
         _leads = null;
         (int X, int Y)? toilet = ToiletMoved(cluster, moved);
         List<(string Scene, (int X, int Y) By)> laid = [.. cluster.Select(scene => (scene, moved))];
@@ -413,9 +652,17 @@ internal sealed class Layout
             Room room = _world.Rooms[scene];
             _place[scene] = (room.Cell.X + by.X, room.Cell.Y + by.Y);
             _area[scene] = area;
+            undo.Scenes.Add(scene);
+            foreach (End end in _world.Ends[scene])
+            {
+                if (end.Role != Role.Door)
+                    _sandLaid.Add(end);
+            }
+
             foreach ((int X, int Y) cell in CellsOf(scene, by))
             {
                 _occupied[cell] = scene;
+                undo.Taken.Add(cell);
                 (int X0, int Y0, int X1, int Y1) old = _extent ?? (cell.X, cell.Y, cell.X, cell.Y);
                 _extent = (Math.Min(old.X0, cell.X), Math.Min(old.Y0, cell.Y), Math.Max(old.X1, cell.X), Math.Max(old.Y1, cell.Y));
                 if (_sizes[area] == 0)
@@ -435,8 +682,8 @@ internal sealed class Layout
         {
             foreach ((int X, int Y) cell in GapsOf(gapsBy))
             {
-                if (!_occupied.ContainsKey(cell))
-                    _reserved.Add(cell);
+                if (!_occupied.ContainsKey(cell) && _reserved.Add(cell))
+                    undo.SetAside.Add(cell);
             }
         }
 
@@ -456,11 +703,15 @@ internal sealed class Layout
                     {
                         _joined[end.Exit.Id] = other.Exit.Id;
                         _joined[other.Exit.Id] = end.Exit.Id;
+                        undo.Joined.Add(end.Exit.Id);
+                        undo.Joined.Add(other.Exit.Id);
                         break;
                     }
                 }
             }
         }
+
+        return undo;
     }
 
     private State Save(List<List<string>> clusters) => new(
@@ -480,6 +731,7 @@ internal sealed class Layout
         _boxes = ((int, int, int, int)[])state.Boxes.Clone();
         _begun = [.. state.Begun];
         _extent = state.Extent;
+        _sandLaid = [.. _place.Keys.SelectMany(scene => _world.Ends[scene]).Where(end => end.Role != Role.Door)];
         // The map taken back reaches less: it is walked anew.
         _walked = null;
         _leads = null;
@@ -549,10 +801,20 @@ internal sealed class Layout
                 Room room = _world.Rooms[other.Exit.Room];
                 // The cluster is moved so that its end's cell lies beyond the open end's.
                 (int X, int Y) moved = (beyond.X - room.Cell.X - other.Cell.X, beyond.Y - room.Cell.Y - other.Cell.Y);
-                if (!Fits(members, moved))
+                if (!_placed.TryGetValue((members, moved.X, moved.Y), out (bool Fits, bool Shuts) placing))
+                {
+                    bool fits = Fits(members, moved);
+                    _placed[(members, moved.X, moved.Y)] = placing = (fits, fits && ShutsSand(members, moved));
+                }
+
+                if (!placing.Fits || placing.Shuts)
                     continue;
                 int area = AreaFor(members, moved, end.Exit.Room);
                 if (area < 0)
+                    continue;
+                if (!_strands.TryGetValue((members, moved.X, moved.Y, area), out bool strands))
+                    _strands[(members, moved.X, moved.Y, area)] = strands = StrandsSand(clusters, members, moved, area);
+                if (strands)
                     continue;
                 if (homing)
                 {

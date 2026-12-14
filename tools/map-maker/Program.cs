@@ -159,7 +159,9 @@ internal static partial class Program
     {
         var layout = new Layout(world, new Random(seed));
         if (!layout.Grow())
-            return ("grow", null);
+            return ("grow: " + layout.Failure, null);
+        if (!layout.JoinsEverySand())
+            return ("sand", null);
         if (!layout.AreasLargeEnough())
             return ("areas", null);
         int[] leads = layout.Leads();

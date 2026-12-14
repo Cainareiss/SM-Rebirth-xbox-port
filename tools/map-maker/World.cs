@@ -12,6 +12,12 @@ internal enum Role
 }
 
 /// <summary>An end of a room the map joins anew.</summary>
+/// <summary>
+/// An end of sand of a cluster: the cluster, the end, the cell it lies in where the cluster lies unmoved, and the way
+/// out of it to the cell it meets.
+/// </summary>
+internal sealed record SandEnd(List<string> Cluster, End End, (int X, int Y) At, (int X, int Y) Out);
+
 internal sealed record End(Exit Exit, Role Role)
 {
     /// <summary>What the end is, by its kind and the way it faces (<see cref="World.Key"/>).</summary>
@@ -398,7 +404,48 @@ internal sealed class World
             || Clusters[root].Any(scene => Ends[scene].Any(end => end.Role != Role.Door || Kind(end.Exit, end.Role).Name == "elevator")), StringComparer.Ordinal);
         foreach (List<string> members in Clusters.Values)
             RareOf[members] = Rare[ClusterOf[members[0]]];
+
+        // Each cluster's ends of sand and cells where they lie unmoved, and every end of sand by its key, cluster by
+        // cluster in the order of Clusters: worked out once, for the map's checks of its ways through sand (#4949).
+        SandOf = new Dictionary<List<string>, SandEnd[]>(ReferenceEqualityComparer.Instance);
+        CellsOf = new Dictionary<List<string>, HashSet<(int X, int Y)>>(ReferenceEqualityComparer.Instance);
+        var byKey = new Dictionary<int, List<SandEnd>>();
+        foreach (List<string> members in Clusters.Values)
+        {
+            var sand = new List<SandEnd>();
+            var cells = new HashSet<(int X, int Y)>();
+            foreach (string scene in members)
+            {
+                Room room = Rooms[scene];
+                foreach ((int x, int y) in room.Shape)
+                    cells.Add((room.Cell.X + x, room.Cell.Y + y));
+                foreach (End end in Ends[scene])
+                {
+                    if (end.Role == Role.Door)
+                        continue;
+                    var each = new SandEnd(members, end, (room.Cell.X + end.Cell.X, room.Cell.Y + end.Cell.Y), WayOut(end.Exit.Travel));
+                    sand.Add(each);
+                    if (!byKey.TryGetValue(end.Key, out List<SandEnd>? ofKey))
+                        byKey[end.Key] = ofKey = [];
+                    ofKey.Add(each);
+                }
+            }
+
+            SandOf[members] = [.. sand];
+            CellsOf[members] = cells;
+        }
+
+        SandByKey = byKey.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
     }
+
+    /// <summary>Each cluster's ends of sand, by the cluster.</summary>
+    public Dictionary<List<string>, SandEnd[]> SandOf { get; }
+
+    /// <summary>Each cluster's cells where its rooms lie unmoved, by the cluster.</summary>
+    public Dictionary<List<string>, HashSet<(int X, int Y)>> CellsOf { get; }
+
+    /// <summary>Every end of sand of the clusters, by its key.</summary>
+    public Dictionary<int, SandEnd[]> SandByKey { get; }
 
     public Scenes Scenes { get; }
 
