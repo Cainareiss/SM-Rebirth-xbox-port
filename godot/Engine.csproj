@@ -64,6 +64,8 @@
   <ItemGroup>
     <!-- The files the game reads and writes are JSON, written and read by the shared core's generated code (#4793). -->
     <ProjectReference Include="../core/Rebirth.Core/Rebirth.Core.csproj" />
+    <!-- The randomizer's logic, which the map maker (tools/map-maker) reckons with too, without Godot. -->
+    <ProjectReference Include="../core/Rebirth.Randomizer/Rebirth.Randomizer.csproj" />
     <ProjectReference Include="../core/Rebirth.Json.Generator/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>

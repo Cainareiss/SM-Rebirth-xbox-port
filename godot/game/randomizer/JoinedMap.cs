@@ -8,7 +8,7 @@ namespace Game.Randomizer;
 /// to show the world as one map (<see cref="WorldLayout.JoinedAt"/>). The pool's maps (<see cref="MapPool"/>) lay every
 /// room of Zebes on one map, part it into the six areas, and keep each area's rooms where they lie on its own area's map;
 /// where each area lay on the whole is found again from the doors joined across areas, as the maps are made
-/// (<c>tools/randomizer/make_maps.py</c>): two doors joined lead to each other, and each lies at the cell of the map one
+/// (the map maker, <c>tools/map-maker</c>): two doors joined lead to each other, and each lies at the cell of the map one
 /// step the way it leaves from the other's. A door's cell is the one its place in its room is in; an elevator's, the end
 /// of its room's shaft. Doors that do not lead to each other (a fall through sand, a doorway's further blocks) join
 /// nothing here.

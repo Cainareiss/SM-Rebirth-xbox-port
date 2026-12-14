@@ -20,10 +20,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import make_maps  # noqa: E402
+import rooms as room_scenes  # noqa: E402
 
-ROOT = make_maps.ROOT
-MOD = make_maps.MOD
+ROOT = room_scenes.ROOT
+MOD = room_scenes.MOD
 SHIP = 'ship'
 WAY = {'right': 0, 'left': 1, 'down': 2, 'up': 3}
 
@@ -49,7 +49,7 @@ def main() -> int:
     with open(os.path.join(MOD, 'logic.json'), encoding='utf-8') as file:
         logic = json.load(file)
     scene_of = {room['name']: scene for scene, room in logic['rooms'].items()}
-    world = make_maps.read_world()
+    world = room_scenes.read_world()
     problems = []
     rooms: dict[str, list[dict]] = {}
     start = None
@@ -96,10 +96,10 @@ def main() -> int:
         raise SystemExit('\n'.join(problems))
     out = os.path.join(MOD, 'escape.json')
     with open(out, 'w', encoding='utf-8', newline='\n') as file:
-        # Rooms named short, as the maps name them (make_maps.short).
-        json.dump({'start': {'room': make_maps.short(start['room']), 'exit': start['exit']},
-                   'ship': {'room': make_maps.short(scene_of['Landing Site']), 'exit': SHIP},
-                   'rooms': [{'room': make_maps.short(scene), 'ways': ways} for scene, ways in sorted(rooms.items())]},
+        # Rooms named short, as the maps name them (room_scenes.short).
+        json.dump({'start': {'room': room_scenes.short(start['room']), 'exit': start['exit']},
+                   'ship': {'room': room_scenes.short(scene_of['Landing Site']), 'exit': SHIP},
+                   'rooms': [{'room': room_scenes.short(scene), 'ways': ways} for scene, ways in sorted(rooms.items())]},
                   file, separators=(',', ':'), sort_keys=True)
         file.write('\n')
     print(f'{sum(len(ways) for ways in rooms.values())} timings of {len(rooms)} rooms written to {os.path.relpath(out, ROOT)}')

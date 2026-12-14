@@ -1,5 +1,3 @@
-using Engine.World.Objects;
-
 namespace Game.Randomizer;
 
 /// <summary>
@@ -8,6 +6,9 @@ namespace Game.Randomizer;
 /// </summary>
 public sealed class Holdings
 {
+    /// <summary>The amounts whose capacities are the player's energy and the reserves' (the game's <c>Data.Amounts</c>).</summary>
+    private const string Energy = "energy", ReserveEnergy = "reserve_energy";
+
     private readonly HashSet<string> _owned;
     private readonly Dictionary<string, int> _capacities;
 
@@ -24,12 +25,12 @@ public sealed class Holdings
     }
 
     /// <summary>These holdings with every item of <paramref name="types"/> taken besides.</summary>
-    public Holdings With(IEnumerable<ItemType> types)
+    public Holdings With(IEnumerable<ItemGrant> types)
     {
         ArgumentNullException.ThrowIfNull(types);
         var owned = new HashSet<string>(_owned, StringComparer.Ordinal);
         var capacities = new Dictionary<string, int>(_capacities, StringComparer.Ordinal);
-        foreach (ItemType type in types)
+        foreach (ItemGrant type in types)
         {
             if (type.GrantsEquipment.Length > 0)
                 owned.Add(type.GrantsEquipment);
@@ -47,5 +48,5 @@ public sealed class Holdings
     public int Capacity(string amount) => _capacities.GetValueOrDefault(amount);
 
     /// <summary>All the energy that can be carried, the reserves' with the player's own.</summary>
-    public int TotalEnergy => Capacity(Data.Amounts.Energy) + Capacity(Data.Amounts.ReserveEnergy);
+    public int TotalEnergy => Capacity(Energy) + Capacity(ReserveEnergy);
 }

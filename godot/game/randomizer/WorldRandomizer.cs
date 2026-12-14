@@ -21,7 +21,7 @@ public static class WorldRandomizer
     /// <param name="escape">The escape's timings a world of MAP is timed by.</param>
     public static Generation Generate(
         Features chosen, RandomizerSettings settings, Logic logic, WorldIndex index, IReadOnlyList<PoolMap> maps, EscapeTimes escape,
-        Func<string, ItemType> typeOf, int seed)
+        Func<string, ItemGrant> typeOf, int seed)
     {
         ArgumentNullException.ThrowIfNull(chosen);
         ArgumentNullException.ThrowIfNull(settings);
@@ -43,7 +43,7 @@ public static class WorldRandomizer
             if (budget.IsSpent)
                 return Generation.Failed;
             PoolMap? map = chosen.Rooms == RoomRandomizing.Map ? maps[random.Next(maps.Count)] : null;
-            IReadOnlyDictionary<ExitRef, ExitRef?> world = map?.LeadsIn(index) ?? index.Authored.Leads;
+            IReadOnlyDictionary<ExitRef, ExitRef?> world = map?.LeadsIn(index.Exits.Select(exit => exit.Ref)) ?? index.Authored.Leads;
             IReadOnlyDictionary<string, RoomPlace> places = map?.PlacesOf() ?? index.Authored.Places;
             IReadOnlyDictionary<ExitRef, ExitRef?> leads = chosen.Rooms == RoomRandomizing.Areas
                 ? AreaShuffle.Leads(logic, index, world, room => places[room].Area, settings, everything, random)
@@ -103,23 +103,6 @@ public sealed record Features(bool Items, RoomRandomizing Rooms)
 {
     /// <summary>Whether any is chosen.</summary>
     public bool Any => Items || Rooms != RoomRandomizing.None;
-}
-
-/// <summary>
-/// How a randomized world lays out its rooms (#4930): one way or none, as ROOM RANDOMIZE chooses. MAP and AREAS are not
-/// both had: AREAS shuffles the doors between areas, and on a map MAP drew those are the doors laid touching the room
-/// they lead to, so the map would no longer show where they lead.
-/// </summary>
-public enum RoomRandomizing
-{
-    /// <summary>The rooms and their doors as authored.</summary>
-    None,
-
-    /// <summary>The rooms laid out on a map drawn from the pool (<see cref="MapPool"/>).</summary>
-    Map,
-
-    /// <summary>The authored rooms, the doors between their areas shuffled (<see cref="AreaShuffle"/>).</summary>
-    Areas,
 }
 
 /// <summary>A world the randomizer made, with the items a player takes round by round to finish it; or none.</summary>

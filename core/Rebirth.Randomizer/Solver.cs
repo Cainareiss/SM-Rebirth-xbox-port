@@ -1,5 +1,3 @@
-using Engine.World;
-using Engine.World.Objects;
 
 namespace Game.Randomizer;
 
@@ -14,7 +12,7 @@ public static class Solver
     /// lie as <paramref name="items"/> says; null when the game cannot be finished.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<string>>? Rounds(
-        Logic logic, Func<ExitRef, ExitRef?> leadsTo, IReadOnlyDictionary<string, string> items, Func<string, ItemType> typeOf,
+        Logic logic, Func<ExitRef, ExitRef?> leadsTo, IReadOnlyDictionary<string, string> items, Func<string, ItemGrant> typeOf,
         RandomizerSettings settings)
     {
         ArgumentNullException.ThrowIfNull(logic);

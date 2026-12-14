@@ -1,5 +1,3 @@
-using Engine.Content;
-using Engine.World;
 using Rebirth.Json;
 
 namespace Game.Randomizer;
@@ -30,15 +28,16 @@ public sealed partial class EscapeTimes
 
     private Dictionary<string, List<EscapeWay>>? _byRoom;
 
-    /// <summary>The timings <paramref name="content"/> gives, its mods laid over it.</summary>
-    /// <exception cref="ContentException">No mod gives them, or they cannot be read.</exception>
-    public static EscapeTimes In(ContentLibrary content)
+    /// <summary>The timings the text of <see cref="RandomizerSettings.EscapeFile"/> <paramref name="text"/> gives.</summary>
+    /// <exception cref="JsonReadException">It cannot be read.</exception>
+    /// <exception cref="InvalidDataException">It gives no rooms' timings.</exception>
+    public static EscapeTimes Read(string text)
     {
-        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(text);
         var times = new EscapeTimes();
-        content.ReadData(RandomizerSettings.EscapeFile, times.Deserialize);
+        times.Deserialize(text);
         if (times.Rooms.Count == 0)
-            throw new ContentException(RandomizerSettings.EscapeFile, "gives no rooms' timings of the escape.", null);
+            throw new InvalidDataException("It gives no rooms' timings of the escape.");
         return times;
     }
 
@@ -46,7 +45,7 @@ public sealed partial class EscapeTimes
     /// How long the escape of the world whose exits lead as <paramref name="leadsTo"/> says lasts, in hundredths of a
     /// second, judged by <paramref name="settings"/>; null where the ship cannot be reached from Mother Brain's room.
     /// </summary>
-    /// <exception cref="ContentException">A timing asks for a condition this game does not know.</exception>
+    /// <exception cref="InvalidDataException">A timing asks for a condition this game does not know.</exception>
     public int? Hundredths(Func<ExitRef, ExitRef?> leadsTo, RandomizerSettings settings)
     {
         ArgumentNullException.ThrowIfNull(leadsTo);
@@ -104,7 +103,7 @@ public sealed partial class EscapeTimes
         "can_reverse_gate" => settings.Knows("canHyperGateShot"),
         "can_hero_shot" => settings.Knows("canHeroShot"),
         "can_one_tap_shortcharge" => settings.Runway <= 25,
-        _ => throw new ContentException(RandomizerSettings.EscapeFile, $"asks for the condition \"{requirement}\", which this game does not know.", null),
+        _ => throw new InvalidDataException($"{RandomizerSettings.EscapeFile} asks for the condition \"{requirement}\", which this game does not know."),
     };
 }
 

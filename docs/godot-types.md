@@ -552,19 +552,25 @@ a toggle, and ROOM RANDOMIZE, one choice of NONE, MAP and AREAS (`RoomRandomizin
 MAP lays touching the rooms they lead to, so the two are not both had), each saying what it does as it is chosen;
 START with nothing randomized begins the authored world, and with anything has
 `WorldRandomizer` make one on a worker while the page waits: the rooms laid out on a map drawn from the pool
-(`MapPool`, `randomizer/maps.json`: maps made ahead of time by `tools/randomizer/make_maps.py` by Map Rando's rules,
+(`MapPool`, `randomizer/maps.json`: maps made ahead of time by the map maker, `tools/map-maker`, by Map Rando's rules,
 each laying every room of Zebes on one map, a door joined only to one of its kind it meets there and the rest leading
 nowhere, the Toilet crossing one room, the map parted into the six areas each grown from its landmark, and each kept as
 Map Rando's randomizer keeps one, an item reached from the ship holding nothing and back, the escape's way there, and
-proven by the game's own logic as it is made, `game/tests/randomizer/map_judge.tscn`; the pool only grows, each run
-adding new maps after those it holds; #4886), its escape timed as Map Rando times it (`EscapeTimes`,
+proven by the game's own logic, fill and solver as it is made; the map grows from the Landing Site as from any other end,
+no room laid beside the ship for its item (#4929); the pool only grows within a version of the mod, each run adding new
+maps after those it holds, and a new version may begin it anew; #4886), its escape timed as Map Rando times it (`EscapeTimes`,
 `randomizer/escape.json`, Map Rando's timings made into this game's rooms by `tools/randomizer/convert_escape.py`: the
 shortest way from Mother Brain to the ship, kept in the game's layer as `Escape.WorldsZebesTime`), the doors between areas shuffled (`AreaShuffle`, each door
 between the areas of the world drawn joined anew to another of its kind facing the other way, the areas the settings
 keep left as they are, two pairs trading partners while a player holding everything misses a room, a door they can
 leave by taking one of a room not reached, since on a map MAP drew a pairing at random almost never reaches it all), the items
 placed by a forward fill (`ItemFiller`), and the world proven finishable from where play begins (`Solver`, by
-`Traversal`, which judges what a player holding what they hold reaches). It tries again within the settings' attempts
+`Traversal`, which judges what a player holding what they hold reaches). The randomizer's logic, fill, solver and
+files (`Logic`, `Requirement`, `Traversal`, `Holdings`, `ItemFiller`, `Solver`, `Budget`, `RandomizerSettings`,
+`EscapeTimes`, `MapPool`, `RoomRandomizing`) are a library of their own, `core/Rebirth.Randomizer`, without Godot, so
+that the map maker, a .NET program, judges its maps as the game will: it reads its files from their text, an item by
+what it gives (`ItemGrant`), and the game hands it its content's (`RandomizerFiles`, which also pictures a map's places
+as the engine's). It tries again within the settings' attempts
 and processor time, and says so on the page when it can make no world. The world made is given to the opening
 (`Intro`) and kept in the file as its layout. Its own random numbers are its own; it touches nothing of play.
 `RoomVersion` is one set of a room's settings (its layout file, which of the layout's patches are in place, its music) with the `Condition` it applies under. A version may show none of its blocks to an ability that reveals by sight (`HidesBlocksFromSight`, asked through `Room.ShowsBlocksToSight`), as this game's scope shows none in the statues' room, the glass tunnel, and a room one of five bosses is in. A version may say the room is a boss's (`HasBoss`, asked through `Room.HasBoss`): one of the things it places is a boss, beaten or not, which this game's generator writes from the cartridge's own list and its Samus asks before her footsteps are heard. Its music is a piece by name, silence, or keeping whatever plays; for a game whose music comes in sets it also names the set its music is of (`MusicSet`, empty for none) and says whether it asks for the theme of whatever set is loaded (`MusicIsTheme`), which the engine's own flow of sound does not read. A version may be chosen by the way the room is entered (`ConditionKind.EnteredAt`) to give a part of a room its own layout: Green Brinstar's main shaft, whose door at its foot leads into its own way down to the Etecoons, is played in a layout without the way down, and entered by the way down's ways in, in one without the shaft, each with the other filled with the level's solid black, and what stands in each is there only in its own (the generator's `LAYOUT_PARTS`, #4512). On the cartridge a door sits at the edge of the view and nothing past it is ever shown; a wider display shows only black or rock there, mended one reported door at a time (the owner's, 2026-12-04).
@@ -2536,7 +2542,9 @@ beside it: `ExtractorProgramAssets`.)
 **Values from files, one class for writer and reader.** A thing's values are a class of their own in the shared
 core, `core/Rebirth.Core`: `GunshipValues` for the gunship, `EnemyValues` and a class deriving it for each enemy
 that has values of its own. The extractor writes the thing's data file from that class; the thing reads the file
-into a new one and holds it (`Values`). The owner's decision, 2026-12-09: "Data classes in Core" (#4793).
+into a new one and holds it (`Values`). The owner's decision, 2026-12-09: "Data classes in Core" (#4793). An exit of
+the world by its room and name (`ExitRef`) is the core's too (`Rebirth.Shared`), since the randomizer's library beside
+it (`core/Rebirth.Randomizer`) names exits as the engine does.
 
 - A node that holds values has one setting: the data file its values come from (`DataFile`). The values are not
   properties of the node and are not exported, so nothing from the ROM is saved into a scene. A room object or a

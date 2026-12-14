@@ -1,4 +1,4 @@
-namespace Engine.World;
+namespace Rebirth.Shared;
 
 /// <summary>An exit of the world, by the scene of its room and its own name in that room.</summary>
 /// <param name="Room">The scene of the exit's room.</param>

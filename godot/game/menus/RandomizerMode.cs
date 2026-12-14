@@ -68,7 +68,7 @@ public partial class RandomizerMode : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
-        RandomizerSettings settings = RandomizerSettings.In(Session.Content);
+        RandomizerSettings settings = RandomizerFiles.Settings(Session.Content);
         (_items, _rooms) = (settings.Items, settings.RoomsAtFirst());
         OptionsMenuData data = _data = new OptionsMenuData();
         Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
@@ -177,13 +177,12 @@ public partial class RandomizerMode : GameMode
         }
 
         // Everything the worker reads is read here, on the game's own thread; the worker only reckons.
-        RandomizerSettings settings = RandomizerSettings.In(Session.Content);
-        Logic logic = Logic.In(Session.Content);
+        RandomizerSettings settings = RandomizerFiles.Settings(Session.Content);
+        Logic logic = RandomizerFiles.Logic(Session.Content);
         Engine.World.WorldIndex index = Session.WorldIndex;
-        IReadOnlyList<PoolMap> maps = chosen.Rooms == RoomRandomizing.Map ? MapPool.In(Session.Content).Maps : [];
-        EscapeTimes escape = EscapeTimes.In(Session.Content);
-        Dictionary<string, ItemType> types = index.ItemTypes.Values.Distinct(StringComparer.Ordinal)
-            .ToDictionary(file => file, file => ItemType.Read(Session.Content, file), StringComparer.Ordinal);
+        IReadOnlyList<PoolMap> maps = chosen.Rooms == RoomRandomizing.Map ? RandomizerFiles.Maps(Session.Content).Maps : [];
+        EscapeTimes escape = RandomizerFiles.Escape(Session.Content);
+        Dictionary<string, ItemGrant> types = RandomizerFiles.Grants(Session.Content, index);
         int seed = System.Random.Shared.Next();
         _making = Task.Run(() => WorldRandomizer.Generate(chosen, settings, logic, index, maps, escape, file => types[file], seed));
         Say("randomizer_making");

@@ -1,4 +1,3 @@
-using Engine.Content;
 using Rebirth.Json;
 
 namespace Game.Randomizer;
@@ -82,22 +81,16 @@ public sealed partial class RandomizerSettings
     /// <summary>Whether the logic counts on the player doing the strat <paramref name="notable"/>.</summary>
     public bool Allows(string notable) => (_notables ??= new HashSet<string>(Notables, StringComparer.Ordinal)).Contains(notable);
 
-    /// <summary>Whether <paramref name="content"/> holds the randomizer: whether a mod switched on gives its settings.</summary>
-    public static bool AreIn(ContentLibrary content)
+    /// <summary>The settings the text of <see cref="File"/> <paramref name="text"/> gives.</summary>
+    /// <exception cref="JsonReadException">It cannot be read.</exception>
+    /// <exception cref="InvalidDataException">It gives no attempts, seconds, share of energy or escape's multiplier.</exception>
+    public static RandomizerSettings Read(string text)
     {
-        ArgumentNullException.ThrowIfNull(content);
-        return content.Has(File);
-    }
-
-    /// <summary>The settings <paramref name="content"/> gives, its mods laid over it.</summary>
-    /// <exception cref="ContentException">No mod gives them, or they cannot be read.</exception>
-    public static RandomizerSettings In(ContentLibrary content)
-    {
-        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(text);
         var settings = new RandomizerSettings();
-        content.ReadData(File, settings.Deserialize);
+        settings.Deserialize(text);
         if (settings.Attempts < 1 || settings.Seconds <= 0 || settings.EnergyShare <= 0 || settings.EscapeTimerMultiplier <= 0)
-            throw new ContentException(File, "gives no attempts, no seconds, no share of energy or no escape's multiplier for the randomizer to work with.", null);
+            throw new InvalidDataException("It gives no attempts, no seconds, no share of energy or no escape's multiplier for the randomizer to work with.");
         return settings;
     }
 }

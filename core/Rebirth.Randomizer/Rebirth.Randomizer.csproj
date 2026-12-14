@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The randomizer's logic, without Godot: what the game's randomizer reckons with, and what the map maker
+       (tools/map-maker) makes and judges the pool of maps with. The game and the map maker reference it; it reads its
+       files from the text it is given, and the game gives it its content's. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>Game.Randomizer</RootNamespace>
+    <!-- A Godot release export builds the game, and what it references, as ExportRelease, which the SDK optimises only
+         under the name Release. -->
+    <Optimize Condition=" '$(Configuration)' == 'ExportRelease' ">true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Rebirth.Shared" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Rebirth.Core/Rebirth.Core.csproj" />
+    <ProjectReference Include="../Rebirth.Json.Generator/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

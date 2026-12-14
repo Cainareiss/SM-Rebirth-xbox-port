@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Makes the pool of maps the Randomizer's MAP draws from (#4886, #4929), by Map Rando's rules, and judges each by the
+       randomizer's own logic (core/Rebirth.Randomizer), as the game will. It runs on .NET alone: it reads the rooms from
+       their scenes' text and the randomizer's files from the Randomizer mod, and Godot has no part in it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The Windows no-dialog policy uses LibraryImport, whose generated stubs are unsafe. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>MapMaker</RootNamespace>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Rebirth.Shared" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/Rebirth.Randomizer/Rebirth.Randomizer.csproj" />
+    <ProjectReference Include="../../core/Rebirth.Core/Rebirth.Core.csproj" />
+  </ItemGroup>
+</Project>

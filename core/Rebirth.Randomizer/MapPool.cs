@@ -1,12 +1,10 @@
-using Engine.Content;
-using Engine.World;
 using Rebirth.Json;
 
 namespace Game.Randomizer;
 
 /// <summary>
 /// The maps MAP draws from (#4886), beside the settings (<see cref="RandomizerSettings.MapsFile"/>): made ahead of time
-/// by <c>tools/randomizer/make_maps.py</c>, as Map Rando makes its own, and given by the Randomizer mod. Each puts every
+/// by the map maker (<c>tools/map-maker</c>), as Map Rando makes its own, and given by the Randomizer mod. Each puts every
 /// room of the world on the map of an area, any area, and says where every exit leads; a door it joins to none leads
 /// nowhere, and the room walls it up.
 /// </summary>
@@ -17,15 +15,16 @@ public sealed partial class MapPool
     /// <summary>The maps.</summary>
     public List<PoolMap> Maps { get; set; } = [];
 
-    /// <summary>The maps <paramref name="content"/> gives, its mods laid over it.</summary>
-    /// <exception cref="ContentException">No mod gives them, they cannot be read, or there are none.</exception>
-    public static MapPool In(ContentLibrary content)
+    /// <summary>The maps the text of <see cref="RandomizerSettings.MapsFile"/> <paramref name="text"/> gives.</summary>
+    /// <exception cref="JsonReadException">It cannot be read.</exception>
+    /// <exception cref="InvalidDataException">It gives no maps.</exception>
+    public static MapPool Read(string text)
     {
-        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(text);
         var pool = new MapPool();
-        content.ReadData(RandomizerSettings.MapsFile, pool.Deserialize);
+        pool.Deserialize(text);
         if (pool.Maps.Count == 0)
-            throw new ContentException(RandomizerSettings.MapsFile, "gives no maps for MAP to draw from.", null);
+            throw new InvalidDataException("It gives no maps for MAP to draw from.");
         return pool;
     }
 }
@@ -45,7 +44,7 @@ public sealed partial class PoolMap
     /// <summary>The ending of a room's scene, which a map's names of rooms leave out.</summary>
     public const string SceneEnding = ".tscn";
 
-    /// <summary>Where every room lies, each as <see cref="RoomPlace.Written"/> writes it, by the room's name.</summary>
+    /// <summary>Where every room lies, each as the game's <c>RoomPlace.Written</c> writes it, by the room's name.</summary>
     public Dictionary<string, string> Places { get; set; } = [];
 
     /// <summary>
@@ -57,6 +56,16 @@ public sealed partial class PoolMap
     /// <summary>The scene of the room a map names <paramref name="room"/>.</summary>
     public static string SceneOf(string room) => RoomsFolder + room + SceneEnding;
 
+    /// <summary>The name a map gives the room of the scene <paramref name="scene"/>.</summary>
+    /// <exception cref="InvalidDataException">The scene is not one of <see cref="RoomsFolder"/>'s.</exception>
+    public static string NameOf(string scene)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        if (!scene.StartsWith(RoomsFolder, StringComparison.Ordinal) || !scene.EndsWith(SceneEnding, StringComparison.Ordinal))
+            throw new InvalidDataException($"{scene} is no room of the rooms' folder.");
+        return scene[RoomsFolder.Length..^SceneEnding.Length];
+    }
+
     /// <summary>The exit a map writes as <paramref name="written"/>.</summary>
     /// <exception cref="InvalidDataException">It is not written as an exit.</exception>
     private static ExitRef ExitOf(string written)
@@ -67,13 +76,13 @@ public sealed partial class PoolMap
         return new ExitRef(SceneOf(written[..bar]), written[(bar + 1)..]);
     }
 
-    /// <summary>Where every exit of <paramref name="index"/>'s world leads on this map, null for nowhere.</summary>
+    /// <summary>Where every exit of the world, whose exits are <paramref name="exits"/>, leads on this map, null for nowhere.</summary>
     /// <exception cref="InvalidDataException">An exit is not written as one.</exception>
     /// <exception cref="InvalidOperationException">The map names an exit the world has not.</exception>
-    public Dictionary<ExitRef, ExitRef?> LeadsIn(WorldIndex index)
+    public Dictionary<ExitRef, ExitRef?> LeadsIn(IEnumerable<ExitRef> exits)
     {
-        ArgumentNullException.ThrowIfNull(index);
-        Dictionary<ExitRef, ExitRef?> leads = index.Exits.ToDictionary(exit => exit.Ref, _ => (ExitRef?)null);
+        ArgumentNullException.ThrowIfNull(exits);
+        Dictionary<ExitRef, ExitRef?> leads = exits.ToDictionary(exit => exit, _ => (ExitRef?)null);
         foreach ((string from, string to) in Leads)
         {
             ExitRef exit = ExitOf(from);
@@ -84,9 +93,4 @@ public sealed partial class PoolMap
 
         return leads;
     }
-
-    /// <summary>Where every room lies on this map, by its scene.</summary>
-    /// <exception cref="InvalidDataException">A place is not written as one.</exception>
-    public Dictionary<string, RoomPlace> PlacesOf() =>
-        Places.ToDictionary(place => SceneOf(place.Key), place => RoomPlace.Read(place.Value), StringComparer.Ordinal);
 }

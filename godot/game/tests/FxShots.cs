@@ -180,7 +180,7 @@ public partial class FactThen(string fact, Func<GameMode> next) : GameMode
 /// For a probe: lays the world out as the Randomizer mod's map <paramref name="map"/> does (the authored world for a
 /// negative one), with every area's map revealed where asked, then hands over to the mode it is given.
 /// </summary>
-public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next, bool apart = false) : GameMode
+public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next, bool apart = false, string? everyItem = null) : GameMode
 {
     public MapWorldThen() : this(-1, false, () => throw new InvalidOperationException("No next mode.")) { }
 
@@ -189,13 +189,17 @@ public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next, 
         Engine.World.WorldIndex index = Session.WorldIndex;
         if (map >= 0)
         {
-            Game.Randomizer.PoolMap drawn = Game.Randomizer.MapPool.In(Session.Content).Maps[map];
-            IReadOnlyDictionary<Engine.World.ExitRef, Engine.World.ExitRef?> leads = drawn.LeadsIn(index);
-            IReadOnlyDictionary<string, Engine.World.RoomPlace> places = drawn.PlacesOf();
+            Game.Randomizer.PoolMap drawn = Game.Randomizer.RandomizerFiles.Maps(Session.Content).Maps[map];
+            IReadOnlyDictionary<ExitRef, ExitRef?> leads = drawn.LeadsIn(index.Exits.Select(exit => exit.Ref));
+            IReadOnlyDictionary<string, Engine.World.RoomPlace> places = Game.Randomizer.RandomizerFiles.PlacesOf(drawn);
             // Laid apart, each area keeps a map of its own, as before a world of MAP was shown as one map (#4928).
             Session.UseLayout(index.Laid(leads, index.Authored.Items, places,
                 apart ? new Dictionary<string, Vector2I>() : Game.Randomizer.JoinedMap.Offsets(index, leads, places)));
         }
+
+        if (everyItem is not null)
+            Session.UseLayout(index.Laid(index.Authored.Leads, index.Authored.Items.ToDictionary(item => item.Key, _ => everyItem), index.Authored.Places,
+                new Dictionary<string, Vector2I>()));
 
         if (revealAll)
         {
@@ -300,6 +304,12 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        // A super missile tank where a randomizer game may lay one: the Hi Jump Energy Tank Room (Upper Norfair's tiles) and
+        // the Wrecked Ship's energy tank room, its power off; and that room as it is, its tiles' looks unchanged (#4935).
+        ("hijumptank_everyitem-super_missile_tank", "res://game/rooms/norfair/hi_jump_energy_tank.tscn", "ToBusinessCenter", -1, -1, Facing.Left, false, 60),
+        ("wsenergytank_everyitem-super_missile_tank", "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn", "ToElectricDeath", -1, -1, Facing.Left, false, 60),
+        ("wsenergytank", "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn", "ToElectricDeath", -1, -1, Facing.Left, false, 60),
+        ("attic", "res://game/rooms/wrecked_ship/attic.tscn", "ToWestOcean", -1, -1, Facing.Left, false, 60),
         // The Filter page from the home screen, libretro's slang pack imported: every preset listed, then narrowed to those
         // whose place holds ROYALE (#4927).
         ("optionsmenuhome_filterlist_shaderimport_pagenamed-menu_filter", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
@@ -464,6 +474,10 @@ public partial class FxShots : Node
                 if (System.Text.RegularExpressions.Regex.Match(room.Name, "_mapworld([0-9]+)") is { Success: true } mapWorld)
                     return new MapWorldThen(int.Parse(mapWorld.Groups[1].Value), room.Name.Contains("_revealall", StringComparison.Ordinal), play,
                         apart: room.Name.Contains("_apart", StringComparison.Ordinal));
+                // A row "_everyitem-<type>" plays in the authored world with every item one of items/<type>.json, as a
+                // randomizer game may lay any item at any place (#4935).
+                if (System.Text.RegularExpressions.Regex.Match(room.Name, "_everyitem-([a-z_]+)") is { Success: true } everyItem)
+                    return new MapWorldThen(-1, false, play, everyItem: $"items/{everyItem.Groups[1].Value}.json");
                 if (room.Name.Contains("_revealall", StringComparison.Ordinal))
                     return new MapWorldThen(-1, true, play);
                 // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.

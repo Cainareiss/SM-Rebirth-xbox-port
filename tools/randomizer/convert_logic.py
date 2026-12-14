@@ -1,9 +1,9 @@
 """
-Makes the randomizer's logic (Mods/randomizer/1.1.0/randomizer/logic.json) from sm-json-data, in this game's names.
+Makes the randomizer's logic (Mods/randomizer/<version>/randomizer/logic.json, the newest version's) from sm-json-data, in this game's names.
 
 Usage:
     python tools/randomizer/convert_logic.py --smjson DIR --geometry room_geometry.json --vanilla-map vanilla_map.json
-        --rom "Super Metroid.smc" [--out Mods/randomizer/1.1.0/randomizer/logic.json]
+        --rom "Super Metroid.smc" [--out Mods/randomizer/1.2.0/randomizer/logic.json]
 
 sm-json-data (https://github.com/vg-json-data/sm-json-data, CC BY 4.0) describes every room as nodes (doors, items,
 junctions) and strats: ways from one node to another, each with what it requires. Map Rando's room geometry
@@ -501,7 +501,7 @@ def main():
     parser.add_argument('--geometry', required=True)
     parser.add_argument('--vanilla-map', required=True)
     parser.add_argument('--rom', required=True)
-    parser.add_argument('--out', default=os.path.join(REPO, 'Mods', 'randomizer', '1.1.0', 'randomizer', 'logic.json'))
+    parser.add_argument('--out', default=os.path.join(REPO, 'Mods', 'randomizer', '1.2.0', 'randomizer', 'logic.json'))
     args = parser.parse_args()
 
     converter = Converter(args.smjson)

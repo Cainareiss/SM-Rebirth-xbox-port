@@ -1,5 +1,3 @@
-using Engine.Content;
-using Engine.World;
 using Rebirth.Json;
 
 namespace Game.Randomizer;
@@ -39,14 +37,13 @@ public sealed class Logic
     /// <summary>The place of every item the logic knows, by the name it is remembered by.</summary>
     public IEnumerable<string> ItemPlaces => Rooms.SelectMany(room => room.Items.Values);
 
-    /// <summary>The logic <paramref name="content"/> gives, its mods laid over it.</summary>
-    /// <exception cref="ContentException">It cannot be read, or names a room or node it does not give.</exception>
-    public static Logic In(ContentLibrary content)
+    /// <summary>The logic the text of <see cref="RandomizerSettings.LogicFile"/> <paramref name="text"/> gives.</summary>
+    /// <exception cref="JsonReadException">It cannot be read.</exception>
+    /// <exception cref="InvalidDataException">It names a room or node it does not give.</exception>
+    public static Logic Read(string text)
     {
-        ArgumentNullException.ThrowIfNull(content);
-        Logic? read = null;
-        content.ReadData(RandomizerSettings.LogicFile, text => read = Read(new JsonReader(text)));
-        return read ?? throw new ContentException(RandomizerSettings.LogicFile, "gives no logic.", null);
+        ArgumentNullException.ThrowIfNull(text);
+        return Read(new JsonReader(text));
     }
 
     private static Logic Read(JsonReader reader)

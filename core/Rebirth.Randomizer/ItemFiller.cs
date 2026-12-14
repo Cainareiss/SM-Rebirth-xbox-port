@@ -1,5 +1,3 @@
-using Engine.World;
-using Engine.World.Objects;
 
 namespace Game.Randomizer;
 
@@ -18,11 +16,12 @@ public static class ItemFiller
 
     /// <summary>
     /// Where each item lies, by the name its place is remembered by, the items of <paramref name="authored"/> placed
-    /// about the world whose exits lead as <paramref name="leadsTo"/> says; null when the fill shut itself in, or the
-    /// budget ran out first.
+    /// about the world whose exits lead as <paramref name="leadsTo"/> says; null when the fill shut itself in, when more of
+    /// the places lie where no player reaches than there are items that are no equipment to put there (a world of MAP may
+    /// leave most of its rooms out of reach), or when the budget ran out first.
     /// </summary>
     public static Dictionary<string, string>? Fill(
-        Logic logic, Func<ExitRef, ExitRef?> leadsTo, IReadOnlyDictionary<string, string> authored, Func<string, ItemType> typeOf,
+        Logic logic, Func<ExitRef, ExitRef?> leadsTo, IReadOnlyDictionary<string, string> authored, Func<string, ItemGrant> typeOf,
         RandomizerSettings settings, Random random, Budget budget)
     {
         ArgumentNullException.ThrowIfNull(logic);
@@ -40,8 +39,9 @@ public static class ItemFiller
         IReadOnlySet<string> everywhere = Traversal.Of(logic, leadsTo, starting.With(pool.Select(typeOf)), settings).Places;
         foreach (string place in places.Where(place => !everywhere.Contains(place)))
         {
-            string amount = pool.FirstOrDefault(item => typeOf(item).GrantsEquipment.Length == 0)
-                ?? throw new InvalidOperationException("Every item of the world is a piece of equipment: none can go where no player reaches.");
+            string? amount = pool.FirstOrDefault(item => typeOf(item).GrantsEquipment.Length == 0);
+            if (amount is null)
+                return null;
             placed.Add(place, amount);
             pool.Remove(amount);
         }
