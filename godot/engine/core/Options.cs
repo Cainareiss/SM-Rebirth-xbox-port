@@ -41,7 +41,16 @@ public sealed partial class Options
     /// The control each action is on, by the action's name, for the actions a game puts on a control other than
     /// their own.
     /// </summary>
-    public Dictionary<string, string> Controls { get; set; } = [];
+    [JsonIgnore]
+    public Dictionary<string, string> Controls
+    {
+        get => KeptControls ??= [];
+        set => KeptControls = value;
+    }
+
+    /// <summary>The controls as the file keeps them: missing from a file RecompLauncher wrote, which holds its settings alone (#4876).</summary>
+    [JsonName("Controls")]
+    private Dictionary<string, string>? KeptControls { get; set; }
 
     /// <summary>
     /// The buttons bound to each control, by the control's name. A keyboard key is written "key:" and its name, such
@@ -55,7 +64,11 @@ public sealed partial class Options
     /// the number Godot gave it (<see cref="IsOldFaceButton"/>): it is read as it was, never written again, and shown
     /// as nothing until the player binds that control again.
     /// </summary>
-    public Dictionary<string, List<string>> Bindings { get; set; } = [];
+    public Dictionary<string, List<string>> Bindings => KeptBindings ??= [];
+
+    /// <summary>The bindings as the file keeps them: missing from a file RecompLauncher wrote, which holds its settings alone (#4876).</summary>
+    [JsonName("Bindings")]
+    private Dictionary<string, List<string>>? KeptBindings { get; set; }
 
     /// <summary>
     /// The layouts the player made for controllers that report their controls wrongly (#4753), each by the id of the
