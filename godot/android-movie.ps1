@@ -185,8 +185,9 @@ try {
         $appdata = Join-Path $work 'appdata'
         $editor = Join-Path $appdata 'Godot'
         New-Item -ItemType Directory -Force $editor | Out-Null
-        # Its own Android build template, made from the installed one, with the game's own engine swapped in as the
-        # release swaps it (tools/release.py prepare-android-template, #4818): the movie runs on the engine players get.
+        # The Android build template the presets name (.rebirth-engine/android_source.zip), made from the installed one
+        # with the game's own engine swapped in as the release makes it (tools/release.py prepare-android-template,
+        # #4818): the movie runs on the engine players get.
         $templates = Join-Path $editor 'export_templates'
         $installed = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Godot\export_templates'
         $versions = @(Get-ChildItem $installed -Directory -Filter "$version.*.mono" -ErrorAction Stop)
@@ -194,8 +195,8 @@ try {
         if ((Test-Path $templates) -and (Get-Item $templates).LinkType) { [IO.Directory]::Delete($templates) }
         $ownTemplate = Join-Path $templates $versions[0].Name
         New-Item -ItemType Directory -Force $ownTemplate | Out-Null
-        foreach ($file in 'version.txt', 'android_source.zip') { Copy-Item (Join-Path $versions[0].FullName $file) $ownTemplate -Force }
-        & python (Join-Path $root 'tools\release.py') prepare-android-template (Join-Path $ownTemplate 'android_source.zip') (Join-Path $build 'engine')
+        Copy-Item (Join-Path $versions[0].FullName 'version.txt') $ownTemplate -Force
+        & python (Join-Path $root 'tools\release.py') prepare-android-template (Join-Path $versions[0].FullName 'android_source.zip') (Join-Path $build 'engine') (Join-Path $PSScriptRoot '.rebirth-engine\android_source.zip')
         if ($LASTEXITCODE -ne 0) { throw "The game's Android engine could not be put in the build template ($LASTEXITCODE)." }
         Set-Content -Encoding utf8 (Join-Path $editor "editor_settings-$version.tres") @"
 [gd_resource type="EditorSettings" format=3]

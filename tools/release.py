@@ -195,23 +195,19 @@ WINDOWS_TEMPLATE_FOLDER = Path(__file__).resolve().parent / "windows-template"
 WINDOWS_TEMPLATE = "windows_release_x86_64.exe"
 
 
-def install_windows_template(templates):
-    # Downloads the template, checks it against the sum the repository keeps, and puts it in the installed export
-    # templates (`templates`, the folder of Godot's version) in place of Godot's own.
-    templates = Path(templates)
-    if not (templates / WINDOWS_TEMPLATE).is_file():
-        raise ValueError(f"{templates} holds no {WINDOWS_TEMPLATE} to put ours in place of.")
-    fetched = templates / "rebirth-windows-template"
-    fetched.mkdir(exist_ok=True)
+def fetch_windows_template(folder):
+    # Downloads the template into `folder`, the game's godot/.rebirth-engine, whose file the Windows preset names as its
+    # release template (export_presets.cfg), and checks it against the sum the repository keeps. Without it the Windows
+    # export fails: it is never built on Godot's own template.
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
     gh("release", "download", WINDOWS_TEMPLATE_RELEASE, "--repo", ANDROID_ENGINE_REPO, "--pattern", WINDOWS_TEMPLATE,
-       "--dir", str(fetched), "--clobber")
+       "--dir", str(folder), "--clobber")
     expected = (WINDOWS_TEMPLATE_FOLDER / "template.sha256").read_text(encoding="utf-8").split()[0]
-    digest = hashlib.sha256((fetched / WINDOWS_TEMPLATE).read_bytes()).hexdigest()
+    digest = hashlib.sha256((folder / WINDOWS_TEMPLATE).read_bytes()).hexdigest()
     if digest != expected:
         raise ValueError(f"{WINDOWS_TEMPLATE_RELEASE}'s {WINDOWS_TEMPLATE} has the SHA-256 {digest}, not the {expected} that template.sha256 keeps.")
-    shutil.copyfile(fetched / WINDOWS_TEMPLATE, templates / WINDOWS_TEMPLATE)
-    shutil.rmtree(fetched)
-    print(f"Windows template {WINDOWS_TEMPLATE_RELEASE} fetched, checked and installed: {WINDOWS_TEMPLATE}")
+    print(f"Windows template {WINDOWS_TEMPLATE_RELEASE} fetched and checked: {folder / WINDOWS_TEMPLATE}")
 
 
 # The Android game's Gradle build runs offline, from every dependency its export uses and Gradle's own distribution, as
@@ -302,9 +298,15 @@ def swap_android_engine(template, engine):
     print(f"Android engine swapped into {template.name}: {', '.join(ANDROID_ENGINE_LIBRARIES)}")
 
 
-def prepare_android_template(template, folder):
+def prepare_android_template(source, folder, out):
+    # Godot's Android build template `source` with our engine in it, written to `out`, the game's
+    # godot/.rebirth-engine/android_source.zip, which the Android presets name as their source template
+    # (export_presets.cfg). Without it the Android export fails: it is never built on Godot's own engine.
     fetch_android_engine(folder)
-    swap_android_engine(template, folder)
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, out)
+    swap_android_engine(out, folder)
 
 
 def stamp_android(presets, version_name, code):
@@ -561,8 +563,8 @@ def main():
         stamp_windows(*sys.argv[2:])
     elif command == "prepare-android-template":
         prepare_android_template(*sys.argv[2:])
-    elif command == "install-windows-template":
-        install_windows_template(*sys.argv[2:])
+    elif command == "fetch-windows-template":
+        fetch_windows_template(*sys.argv[2:])
     elif command == "install-android-gradle":
         install_android_gradle(*sys.argv[2:])
     elif command == "sign-android":

@@ -70,8 +70,10 @@ nor Direct3D 12), so the workflow fetches each as Godot's own CI does, and a fet
 it on a Windows runner and publishes it with its SHA-256 as the tag's release.
 
 **How the game uses it.** `tools/release.py` names the release (`WINDOWS_TEMPLATE_RELEASE`), and
-`install-windows-template` fetches it, checks it against `tools/windows-template/template.sha256`, and puts it in the
-installed export templates in place of Godot's before the Windows export. A new template: tag the fork, then name the
+`fetch-windows-template` fetches it into `godot/.rebirth-engine` and checks it against
+`tools/windows-template/template.sha256`. The Windows preset names that file as its release template
+(`custom_template/release` in `export_presets.cfg`), so a Windows export without it fails: it is never built on
+Godot's own template. Its debug template names a file the fork does not publish, so a debug export fails too. A new template: tag the fork, then name the
 release in `release.py` and put its sum in `template.sha256`.
 
 ### The Android build's Gradle dependencies
@@ -120,11 +122,13 @@ are left out.
 - `tools/release.py` names the release (`ANDROID_ENGINE_RELEASE`) and `prepare-android-template` fetches it.
 - It checks each file against `tools/android-engine/engine.sha256`, and requires the release's profile to be
   byte for byte the repository's `tools/android-engine/rebirth.gdbuild`.
-- It then swaps the two libraries into the export templates' `android_source.zip`, before the Android export
-  installs it as the build template.
-- The release workflow does this before its Android export. `godot/android-movie.ps1` does it on a copy of the
-  template it keeps for itself, so the movie plays on the engine players get. The installed templates are not
-  touched.
+- It then swaps the two libraries into a copy of the export templates' `android_source.zip`, written to
+  `godot/.rebirth-engine/android_source.zip`. The Android presets name that file as their source template
+  (`gradle_build/android_source_template` in `export_presets.cfg`); Godot installs the build template from it and
+  refuses to export from a build template installed from anything else, so an Android export without it fails: it
+  is never built on Godot's own engine.
+- The release workflow does this before its Android export, and `godot/android-movie.ps1` before the movie's, so the
+  movie plays on the engine players get. The installed templates are not touched.
 
 **The APK compresses its native libraries** (`gradle_build/compress_native_libraries` in `export_presets.cfg`,
 #4823): the game's and the engine's libraries are stored deflated, 126 MB of APK down to 48 MB, and Android unpacks
