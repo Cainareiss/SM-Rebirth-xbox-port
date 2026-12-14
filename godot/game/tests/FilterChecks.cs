@@ -193,6 +193,20 @@ public sealed class FilterChecks
     }
 
     [Check]
+    public void AnArrayOfNumbersPassedBetweenTheStagesIsCarriedFourToAVaryingAndGodotCompilesIt()
+    {
+        // koko-aio's colortools_and_ntsc_pass passes 21 weights of its NTSC filter, which Godot gave 21 of its 32 varyings.
+        string code = ReadShader("weights.slang", StockSlang
+            .Replace("layout(location = 0) out vec2 vTexCoord;", "layout(location = 0) out vec2 vTexCoord;\nlayout(location = 1) flat out float vWeights[21];", StringComparison.Ordinal)
+            .Replace("vTexCoord = TexCoord;", "vTexCoord = TexCoord;\nfor (int i = 0; i < 21; i++) vWeights[i] = float(i);", StringComparison.Ordinal)
+            .Replace("layout(location = 0) in vec2 vTexCoord;", "layout(location = 0) in vec2 vTexCoord;\nlayout(location = 1) flat in float vWeights[21];", StringComparison.Ordinal)
+            .Replace("* params.BRIGHT", "* vWeights[20]", StringComparison.Ordinal)).Write(_ => Plain).Code;
+        Expect.True(code.Contains("varying flat vec4 v_loc1[6];", StringComparison.Ordinal), code);
+        Expect.True(code.Contains("v_loc1[5].x", StringComparison.Ordinal), code);
+        Expect.True(new Godot.Shader { Code = code }.GetShaderUniformList().Count > 0, code);
+    }
+
+    [Check]
     public void AChoiceStandingAsAStatementThatAssignsInItsBranchesIsWrittenAsAnIf()
     {
         // #4725: crt-pocket's way.

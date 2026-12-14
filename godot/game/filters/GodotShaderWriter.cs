@@ -248,7 +248,8 @@ public sealed class GodotShaderWriter
         [
             .. order.SelectMany(key => _varyingParts[key]).Select(part =>
             {
-                (GlslType type, bool flat) = declared[part.Key];
+                (GlslType written, bool flat) = declared[part.Key];
+                GlslType type = Carried(written);
                 string array = type.ArrayLength is { } length ? $"[{length}]" : "";
                 return $"varying {(flat ? "flat " : "")}{type.Name} {part.Key}{array};\n";
             }),
@@ -272,11 +273,39 @@ public sealed class GodotShaderWriter
 
     /// <summary>Lines that set each part of the varying <paramref name="key"/> from <paramref name="value"/>, a variable of its type, or to nought.</summary>
     private IEnumerable<string> PassVarying(string key, string? value) =>
-        _varyingParts[key].Select(part => $"    {part.Key} = {(value is null ? Zero(part.Type) : value + part.Path)};\n");
+        _varyingParts[key].Select(part => $"    {part.Key} = {(value is null ? Zero(Carried(part.Type)) : Packed(value + part.Path, part.Type))};\n");
 
     /// <summary>Lines that set each part of <paramref name="local"/>, a variable of the varying <paramref name="key"/>'s type, from the varying.</summary>
     private IEnumerable<string> TakeVarying(string key, string local) =>
-        _varyingParts[key].Where(part => part.Path.Length > 0).Select(part => $"    {local}{part.Path} = {part.Key};\n");
+        _varyingParts[key].Where(part => part.Path.Length > 0).Select(part => $"    {local}{part.Path} = {Unpacked(part.Key, part.Type)};\n");
+
+    /// <summary>
+    /// The type a varying part of <paramref name="type"/> is carried between the stages as: an array of numbers four to an
+    /// element of an array of vectors, since Godot's shaders give each element of an array its own varying, of which a
+    /// pass has few (koko-aio's 21 weights of its NTSC filter took 21 of Godot's 32); anything else as it is.
+    /// </summary>
+    private static GlslType Carried(GlslType type) => IsPackedVarying(type)
+        ? GlslType.Of(type.Scalar, 4) with { ArrayLength = (type.HeldLength!.Value + 3) / 4 }
+        : type;
+
+    private static bool IsPackedVarying(GlslType type) => type.HeldLength > 1 && type.Innermost.Shape == GlslShape.Scalar;
+
+    /// <summary><paramref name="value"/>, a varying part of <paramref name="type"/>, as it is carried between the stages.</summary>
+    private static string Packed(string value, GlslType type)
+    {
+        if (!IsPackedVarying(type))
+            return value;
+        GlslType carried = Carried(type);
+        int length = type.HeldLength!.Value;
+        IEnumerable<string> vectors = Enumerable.Range(0, carried.ArrayLength!.Value).Select(vector =>
+            $"{carried.Name}({string.Join(", ", Enumerable.Range(vector * 4, 4).Select(at => at < length ? $"{value}[{at}]" : ScalarZero(type.Scalar)))})");
+        return $"{carried.Name}[{carried.ArrayLength}]({string.Join(", ", vectors)})";
+    }
+
+    /// <summary>The varying part <paramref name="key"/>, of <paramref name="type"/>, as the value it carries.</summary>
+    private static string Unpacked(string key, GlslType type) => IsPackedVarying(type)
+        ? $"{TypeName(type.Innermost)}[{type.HeldLength}]({string.Join(", ", Enumerable.Range(0, type.HeldLength!.Value).Select(at => $"{key}[{at / 4}].{"xyzw"[at % 4]}"))})"
+        : key;
 
     /// <summary>Names everything of <paramref name="program"/> for Godot's shader under <paramref name="prefix"/>, and works out what each function is passed.</summary>
     private void Name(GlslProgram program, string prefix)
@@ -459,7 +488,7 @@ public sealed class GodotShaderWriter
         {
             string value = variable.Storage switch
             {
-                GlslStorage.Varying when variable.Type.Shape != GlslShape.Struct => _varyings[variable],
+                GlslStorage.Varying when variable.Type.Shape != GlslShape.Struct => Unpacked(_varyings[variable], variable.Type),
                 GlslStorage.Builtin when variable.Name == "gl_FragCoord" => $"vec4({Place(PlaceVarying)} * {OutputPixelsUniform}, 0.0, 1.0)",
                 GlslStorage.Builtin when variable.Name == "gl_FrontFacing" => "true",
                 GlslStorage.Global when variable.Initial is { } initial => Start(initial),
