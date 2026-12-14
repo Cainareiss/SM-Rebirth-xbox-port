@@ -28,23 +28,20 @@ namespace MapMaker;
 /// <para>A map is kept as Map Rando's randomizer keeps one: a player holding nothing but what the settings begin with
 /// reaches a place an item lies from the ship, and comes back to it (an initially bireachable item location); the
 /// escape's way from Mother Brain's room to the ship is there (escape.json); and the randomizer's own logic judges it
-/// (<see cref="Judge"/>). The map grows from the Landing Site and is judged as a whole for the item from the ship, as Map
-/// Rando judges its maps: no room is laid beside the ship for its item (#4929).</para>
+/// (<see cref="Judge"/>). As in make_maps.py, a cluster by which that item is reached is laid beside the Landing Site
+/// first, as Map Rando's generator is made to give its maps one.</para>
 /// <para>A loose judgement of its own sets aside first what cannot pass (<see cref="LooseLogic"/>): it walks the logic as
 /// the game does, the flags of the world reached on the way, the doors' locks and the obstacles each room's ways clear
 /// with them, every requirement but a technique, a named strat, a runway, a flag, an obstacle or "never" taken as met.</para>
 /// <para>The pool only grows within a version of the mod, since the maps already shipped stay in it: a run adds --count
 /// new maps after those the file holds, never one it holds already. Its seed is by default the number of maps held, so
-/// each run makes new ones. A new version of the mod may begin its pool anew: 1.2.0 did (#4929).</para>
+/// each run makes new ones. A new version of the mod may begin its pool anew: 1.2.0 did.</para>
 /// <code>dotnet run --project tools/map-maker -c Release -- [--count 50] [--seed N] [--workers N]</code>
 /// </remarks>
 internal static partial class Program
 {
-    /// <summary>
-    /// The most maps begun for each map asked for, before the run gives up: about 4800 are begun for each map made, with no
-    /// room laid beside the ship first for its item.
-    /// </summary>
-    private const int Tries = 10000;
+    /// <summary>The most maps begun for each map asked for, before the run gives up.</summary>
+    private const int Tries = 3000;
 
     /// <summary>The most maps a round of judging is made for.</summary>
     private const int Round = 25;

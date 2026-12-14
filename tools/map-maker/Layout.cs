@@ -43,6 +43,9 @@ internal sealed class Layout
     /// </summary>
     private const int KeepEvery = 10, TakenUp = 40;
 
+    /// <summary>The most clusters tried beside the Landing Site for one by which an item is reached holding nothing.</summary>
+    private const int StartTried = 400;
+
     /// <summary>The most clusters tried at the ends the escape comes to, for one by which it reaches the ship.</summary>
     private const int HomingTried = 40;
 
@@ -97,8 +100,8 @@ internal sealed class Layout
     /// Lays every cluster of Zebes on the map, each joined by an end to one already laid, at random: but a cluster with an
     /// end of a rare kind (sand, an elevator), the Toilet or a landmark first, whenever it can be laid, so that it is laid
     /// while an end it meets is open. Each cluster is given an area as it is laid, as Map Rando's generator gives one
-    /// (<see cref="AreaFor"/>). The map grows from the Landing Site, at random as from any other end, no room laid beside it
-    /// first for its item (#4929). Whether every one is laid.
+    /// (<see cref="AreaFor"/>). The map grows from the Landing Site, a cluster laid beside it first by which a player holding
+    /// nothing reaches an item and comes back (<see cref="LayStart"/>). Whether every one is laid.
     /// </summary>
     public bool Grow()
     {
@@ -107,6 +110,8 @@ internal sealed class Layout
         List<string> first = clusters.First(members => members.Contains(World.LandingSite));
         clusters.Remove(first);
         Put(first, (0, 0), AreaNumber(World.Landmarks[World.LandingSite]));
+        if (!LayStart(clusters))
+            return false;
         var kept = new List<(int Count, State State)>();
         int takenUp = 0;
         while (clusters.Count > 0)
@@ -156,6 +161,57 @@ internal sealed class Layout
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Lays a cluster beside the Landing Site by which a player holding nothing but what the settings begin with reaches a
+    /// place an item lies from the ship and comes back, as Map Rando's generator is made to give its maps one (its reward
+    /// for an initial item); whether one is laid.
+    /// </summary>
+    private bool LayStart(List<List<string>> clusters)
+    {
+        // A cluster with an end beyond the one it is joined by, so that the Landing Site is not shut in behind it.
+        var options = new List<(End End, List<string> Members, End Other)>();
+        foreach (End end in OpenEnds(reachedOnly: false))
+        {
+            foreach (List<string> members in clusters)
+            {
+                if (members.Sum(scene => _world.Ends[scene].Count) <= 1)
+                    continue;
+                foreach (string scene in members)
+                {
+                    foreach (End other in _world.Ends[scene])
+                    {
+                        if (end.MeetingKey == other.Key)
+                            options.Add((end, members, other));
+                    }
+                }
+            }
+        }
+
+        Shuffle(options);
+        foreach ((End end, List<string> members, End other) in options.Take(StartTried))
+        {
+            (int X, int Y) beyond = Outward(end);
+            Room room = _world.Rooms[other.Exit.Room];
+            (int X, int Y) moved = (beyond.X - room.Cell.X - other.Cell.X, beyond.Y - room.Cell.Y - other.Cell.Y);
+            if (!Fits(members, moved))
+                continue;
+            int area = AreaFor(members, moved, end.Exit.Room);
+            if (area < 0)
+                continue;
+            State before = Save(clusters);
+            Put(members, moved, area);
+            if (_world.Logic.ReachesAnItemAndBack(Leads()))
+            {
+                clusters.Remove(members);
+                return true;
+            }
+
+            Restore(before);
+        }
+
+        return false;
     }
 
     /// <summary>Whether every area is begun and holds Map Rando's fewest cells.</summary>
@@ -325,7 +381,13 @@ internal sealed class Layout
             var gapSet = gaps.ToHashSet();
             if (cells.Any(cell => gapSet.Contains(cell) && !crossed.Contains(cell)))
                 return false;
-            cells.AddRange(CellsOf(World.Toilet, toilet));
+            // Its own cells clear of the cluster's too: the room it crosses may move with another (the Pants Room with the
+            // East Pants Room), which make_maps.py let it lie over.
+            List<(int X, int Y)> own = CellsOf(World.Toilet, toilet);
+            var clusterCells = cells.ToHashSet();
+            if (own.Any(clusterCells.Contains))
+                return false;
+            cells.AddRange(own);
         }
 
         if (cells.Any(cell => _occupied.ContainsKey(cell) || _reserved.Contains(cell)))
