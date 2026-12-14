@@ -381,7 +381,13 @@ internal sealed class Layout
             var gapSet = gaps.ToHashSet();
             if (cells.Any(cell => gapSet.Contains(cell) && !crossed.Contains(cell)))
                 return false;
-            cells.AddRange(CellsOf(World.Toilet, toilet));
+            // Its own cells clear of the cluster's too: the room it crosses may move with another (the Pants Room with the
+            // East Pants Room), which make_maps.py let it lie over, giving a map the game cannot draw (#4939).
+            List<(int X, int Y)> own = CellsOf(World.Toilet, toilet);
+            var clusterCells = cells.ToHashSet();
+            if (own.Any(clusterCells.Contains))
+                return false;
+            cells.AddRange(own);
         }
 
         if (cells.Any(cell => _occupied.ContainsKey(cell) || _reserved.Contains(cell)))
