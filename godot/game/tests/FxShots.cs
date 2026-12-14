@@ -308,6 +308,7 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("ending_t4945_atrest_lang-spanish", "-", "-", -1, -1, Facing.Right, false, 40000),
         // Frog Speedway's ceiling over Samus, its top-row tiles from column 64 read halfway through by a beam on update 30, as a
         // Wave shot's scan past the ceiling reads them: each shows the respawning shot block's breaking (#4388).
         ("frog_t4388_halfway", "res://game/rooms/norfair/frog_speedway.tscn", "ToFrogSave", 1080, 160, Facing.Right, false, 34),
@@ -1864,7 +1865,9 @@ public partial class FxShots : Node
             else if (_frames < Rooms[_index].Frames && System.Text.RegularExpressions.Regex.Match(name, "_from([0-9]+)") is { Success: true } shotsFrom
                 && _frames >= int.Parse(shotsFrom.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))
                 SaveShot($"{name}_f{_frames:00000}");
-            if (_frames < Rooms[_index].Frames)
+            // A row "_atrest" is shot as soon as the ending's last words are typed whole, whatever frame that is (#4945).
+            bool endingAtRest = name.Contains("_atrest", StringComparison.Ordinal) && _loop.Session.Mode is Game.Cinematics.Ending { IsAtRest: true };
+            if (_frames < Rooms[_index].Frames && !endingAtRest)
                 return;
 
             // What is on the display as the shot is taken: every thing of the room with a picture shown within it.
