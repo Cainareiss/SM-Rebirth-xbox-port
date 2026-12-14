@@ -840,8 +840,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// the block the layout says such a read finds there (<see cref="TerrainLayout.Halfway"/>), if any, and if the hit
     /// breaks it. Each such hit sets off a reaction of its own, whatever the ones before it are doing, as the read finds
     /// the same block every time: a block made for it, which takes one of the room's object places and lives out its
-    /// breaking and regrowing holding it, and changes nothing of the tile itself. With no place free nothing comes of
-    /// the hit. A cartridge's Wave scan past the room's ceiling reads so (#4123).
+    /// breaking and regrowing holding it. The tile where the read starts shows its pictures while it lives, the latest
+    /// reaction's where several do, as the cartridge's block there shows the reaction's (#4388); nothing else of the tile
+    /// changes. With no place free nothing comes of the hit. A cartridge's Wave scan past the room's ceiling reads so (#4123).
     /// </summary>
     public void TakeHitHalfway(Hit hit, int column, int row)
     {
@@ -859,6 +860,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         reaction.Break(standsYet: true);
         NoteBroken(reaction, hit);
         _halfwayReactions.Add(reaction);
+        _changedSinceShown.UnionWith(TilesOf(reaction.Rect));
     }
 
     /// <summary>Tells the terrain something stands with its feet along <paramref name="feet"/>'s bottom edge.</summary>
@@ -1020,12 +1022,14 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         {
             if (reaction.IsReacting)
             {
-                reaction.Step();
+                if (reaction.Step())
+                    _changedSinceShown.UnionWith(TilesOf(reaction.Rect));
                 continue;
             }
 
             Places.Free(reaction);
             _halfwayReactions.Remove(reaction);
+            _changedSinceShown.UnionWith(TilesOf(reaction.Rect));
         }
     }
 
@@ -2157,6 +2161,14 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             int size = TileSize;
             int part = (row - block.Rect.Top / size) * (block.Rect.Width / size) + column - block.Rect.Left / size;
             picture = block.PictureNow(picture, part);
+        }
+
+        // Over it, the latest reaction a read halfway through the tile set off and that lives yet (#4388).
+        for (int at = _halfwayReactions.Count - 1; at >= 0; at--)
+        {
+            Block reaction = _halfwayReactions[at];
+            if (reaction.Rect.Left / TileSize == column && reaction.Rect.Top / TileSize == row && reaction.IsReacting)
+                return reaction.PictureNow(picture, 0);
         }
 
         return picture;

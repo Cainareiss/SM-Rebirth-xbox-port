@@ -308,6 +308,9 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        // Frog Speedway's ceiling over Samus, its top-row tiles from column 64 read halfway through by a beam on update 30, as a
+        // Wave shot's scan past the ceiling reads them: each shows the respawning shot block's breaking (#4388).
+        ("frog_t4388_halfway", "res://game/rooms/norfair/frog_speedway.tscn", "ToFrogSave", 1080, 160, Facing.Right, false, 34),
         // The choice of saved game with IMPORT on EXIT's row; IMPORT's page as it opens, with the fixture's cartridge memory
         // read (its saved game A on FROM, then TO), and with a file of no saved game (#4944).
         ("fileselect_t4944", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
@@ -1685,6 +1688,14 @@ public partial class FxShots : Node
             // A row "_ask-<message>" asks that question on its 20th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_ask-([a-z_]+?)(?=_at[0-9]|$)") is { Success: true } question && _frames == 20)
                 _loop.Session.RequestQuestion(question.Groups[1].Value, _ => { });
+
+            // A row "..._halfway" has a beam read halfway through the room's top-row tiles from column 64 to 72 on its 30th update (#4388).
+            if (name.Contains("_halfway", StringComparison.Ordinal) && _frames == 30)
+            {
+                Engine.World.Room halfwayRoom = Everything(_loop).OfType<Engine.World.Room>().First();
+                for (int column = 64; column <= 72; column++)
+                    halfwayRoom.Terrain.TakeHitHalfway(new Hit(1, HitSide.Player, new HitKind(Game.Data.HitKinds.Beam)), column, 1);
+            }
 
             // A row "importsave..._srm-<file>" has IMPORT's page read the issue-307 fixture's cartridge memory ("smsrm", its
             // Super Metroid.srm) or a file of no saved game ("notasave", a picture) on its 20th update, and "_row<N>" puts
