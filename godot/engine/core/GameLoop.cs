@@ -195,7 +195,8 @@ public partial class GameLoop : Node
             if (_choosesRenderer)
             {
                 _machineRenderer = Renderer.ForMachine();
-                if (SetRenderer(definition, new LayeredSettings(options.Settings)) && Renderer.StartsAsChosen
+                // A diagnostic run is not: its host would lose the game it started (#4907).
+                if (SetRenderer(definition, new LayeredSettings(options.Settings)) && Renderer.StartsAsChosen && !diagnosing
                     && _rendererSet?.Renderer is { } chosen && chosen != Renderer.Running)
                 {
                     GD.Print($"Starting again with the renderer chosen, {chosen}, in place of {Renderer.Running}.");
@@ -230,7 +231,7 @@ public partial class GameLoop : Node
                 // controls take none.
                 Picture.Shown.SetProcessInput(false);
                 GetWindow().GuiDisableInput = true;
-                _frameTimes = new FrameTimes(Session);
+                _frameTimes = new FrameTimes(Session, DiagnosticHost.IsAsked(arguments) ? new DiagnosticHost() : null);
                 AddChild(_frameTimes);
             }
         }
@@ -301,6 +302,9 @@ public partial class GameLoop : Node
             return;
         try
         {
+            // A host's diagnostic run plays nothing until the host has begun it.
+            if (_frameTimes is { Waits: true })
+                return;
             ulong began = Time.GetTicksUsec();
             Step();
             _frameTimes?.Updated(Time.GetTicksUsec() - began);
@@ -308,13 +312,12 @@ public partial class GameLoop : Node
             if (_choosesRenderer)
                 SetRenderer(Session.Definition, Session.Settings);
 
-            // A diagnostic run that has played all it plays is written, and the program ends.
+            // A diagnostic run that has played all it plays is written, and nothing more of it is played.
             if (_frameTimes is { } times && Session.Definition.HasDiagnosed(Session))
             {
                 _frameTimes = null;
-                times.Finish();
                 SetPhysicsProcess(false);
-                GetTree().Quit(0);
+                times.Finish();
             }
         }
         catch (Exception exception)
