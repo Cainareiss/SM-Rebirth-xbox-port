@@ -308,41 +308,17 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // A super missile tank where a randomizer game may lay one: the Hi Jump Energy Tank Room (Upper Norfair's tiles) and
-        // the Wrecked Ship's energy tank room, its power off; and that room as it is, its tiles' looks unchanged (#4935).
-        // The Pit Room before Zebes wakes, Old Tourian's tiles: its tank lies there only in a randomizer game, whose items lie
-        // in every state of their room (#4935).
-        // The Morph Ball Room with a super missile tank at the Morph Ball's place, as the owner's randomizer game laid it
-        // (#4935): the tank is drawn, not the Morph Ball's 3D model; and that room as it is, the Morph Ball in 3D.
-        ("morphball_everyitem-super_missile_tank", "res://game/rooms/brinstar/morph_ball.tscn", "ToElevatorToBlueBrinstar", 1150, 650, Facing.Left, false, 60),
-        ("morphball", "res://game/rooms/brinstar/morph_ball.tscn", "ToElevatorToBlueBrinstar", 1150, 650, Facing.Left, false, 60),
-        ("pit_everyitem-super_missile_tank", "res://game/rooms/crateria/pit.tscn", "ToClimb", 140, 400, Facing.Left, false, 60),
-        // A Morph Ball laid elsewhere lies as its 3D model there too (#4935).
-        ("pit_everyitem-morph_ball", "res://game/rooms/crateria/pit.tscn", "ToClimb", 140, 400, Facing.Left, false, 60),
-        ("hijumptank_everyitem-super_missile_tank", "res://game/rooms/norfair/hi_jump_energy_tank.tscn", "ToBusinessCenter", -1, -1, Facing.Left, false, 60),
-        ("wsenergytank_everyitem-super_missile_tank", "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn", "ToElectricDeath", -1, -1, Facing.Left, false, 60),
-        ("wsenergytank", "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn", "ToElectricDeath", -1, -1, Facing.Left, false, 60),
-        ("attic", "res://game/rooms/wrecked_ship/attic.tscn", "ToWestOcean", -1, -1, Facing.Left, false, 60),
-        // The Filter page from the home screen, libretro's slang pack imported: every preset listed, then narrowed to those
-        // whose place holds ROYALE (#4927).
-        ("optionsmenuhome_filterlist_shaderimport_pagenamed-menu_filter", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
-        ("optionsmenuhome_filtersearch_shaderimport_search-royale_pick_pagenamed-menu_filter", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
-        // The MODS page installing the Randomizer from BROWSE, a shot every ten updates: the bar under WORKING fills as its
-        // files download (#4926).
-        ("titlemods_progress_then_dcwddcwdc_every10", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 950),
-        // The pause map of a world of MAP, the Randomizer mod's map 0, every map revealed: each area apart, as it was, and the
-        // whole world as one map (#4928).
-        ("pausemap_randomizer_mapworld0_revealall_apart", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 150),
-        ("pausemap_randomizer_mapworld0_revealall", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 150),
-        // The pause map and the minimap of the Randomizer mod's map 7 laid apart, as the owner's game of #4933 was, at the
-        // Landing Site, whose door to Crateria Power Bombs the map walls up: the walled door's look on both maps.
-        ("pausemap_randomizer_mapworld7_revealall_apart_walled", "res://game/rooms/crateria/landing_site.tscn", "AtGunship", -1, -1, Facing.Right, false, 150),
-        ("walled_randomizer_mapworld7_revealall_apart", "res://game/rooms/crateria/landing_site.tscn", "AtGunship", 2230, 390, Facing.Right, false, 60),
-        // The RANDOMIZER page, ROOM RANDOMIZE chosen and stepped to MAP, then to AREAS, each saying what it does (#4930).
-        ("randomizer_randomizer_rooms1", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
-        ("randomizer_randomizer_rooms2", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
-        // A new game begun at the gunship, as a randomizer game's is: Samus comes up out of it (#4925).
-        ("gunshipstart", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 400),
+        // The choice of saved game in Spanish and Brazilian Portuguese: TIEMPO's and TEMPO's P and O in the tiny lettering's
+        // own look, white with its blue shadow below, as T, I, M and E are (#4902).
+        ("fileselect_t4902_lang-spanish", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
+        ("fileselect_t4902_lang-brazilian_portuguese", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
+        // The Gameplay page from the home screen, TAS SYNC among its rows; and the page TAS SYNC asks on before it is
+        // switched on, saying what it does and why (#4828).
+        ("optionsmenuhome_t4828_gameplay_pagenamed-menu_gameplay", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("optionsmenuhome_t4828_asks_pagenamed-menu_tas_sync", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("optionsmenuhome_t4828_asks_lang-spanish_pagenamed-menu_tas_sync", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("optionsmenuhome_t4828_asks_lang-brazilian_portuguese_pagenamed-menu_tas_sync", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("optionsmenuhome_t4828_asks_lang-brazilian_portuguese_pagenamed-menu_tas_sync", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
     ];
 
     private int _index = -1;
@@ -526,7 +502,7 @@ public partial class FxShots : Node
         }
 
         // A row "_lang-<language>" has its words in that language from its first update.
-        if (System.Text.RegularExpressions.Regex.Match(room.Name, "_lang-([a-z_]+?)(?=_at|_every|_msg-|_ask-|_set-|_optpage-|_filepage-|_startseq-|$)") is { Success: true } words)
+        if (System.Text.RegularExpressions.Regex.Match(room.Name, "_lang-([a-z_]+?)(?=_at|_every|_msg-|_ask-|_set-|_optpage-|_filepage-|_startseq-|_pagenamed-|$)") is { Success: true } words)
             probe.Words = words.Groups[1].Value;
 
         string temp = Path.Combine(Path.GetTempPath(), "fx-shots", Guid.NewGuid().ToString("N"));

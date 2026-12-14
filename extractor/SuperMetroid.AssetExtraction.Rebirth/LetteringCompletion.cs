@@ -313,6 +313,12 @@ internal static class LetteringCompletion
         private readonly Dictionary<int, RgbaPixel> _shapeColours = [];
         private readonly Dictionary<int, RgbaPixel> _outlineColours = [];
         private readonly List<(int X, int Y)> _outline = [];
+
+        /// <summary>
+        /// How many pixels of its characters the outline, its shapes moved its ways, gets wrong: drawn where none is, none
+        /// where one is, or moved off the cell.
+        /// </summary>
+        private int _outlineMisses;
         private readonly Dictionary<string, (LetteringStyle Style, int Across, int Down)> _matches = [];
 
         private Look(Lettering lettering, Func<RgbaPixel, bool> isShape)
@@ -464,24 +470,33 @@ internal static class LetteringCompletion
                 }
             }
 
-            // A lettering no style matches draws its shapes in the colour that lies most within its letters, least beside
-            // the clear around them: an outline lies all along the clear, the letter inside it. Of colours as much within
-            // as each other, the commonest.
-            Func<RgbaPixel, bool> isShape;
-            if (best is { } matched)
-                isShape = matched.Rule;
-            else if (colours.Length == 0)
-                isShape = pixel => pixel.A != 0;
+            // A lettering no style matches draws its shapes in the colour that, moved a pixel some ways, best makes the
+            // rest: the letters, whose outline or shadow the other colours are. The tiny lettering's shadow lies below
+            // its letters and is enclosed by them in places, so lying beside the clear alone does not tell it (#4902).
+            // Of colours that make the rest as well, the one that lies most within its letters, least beside the clear
+            // around them: an outline lies all along the clear, the letter inside it; and of those, the commonest.
+            Look look;
+            if (best is not null || colours.Length == 0)
+            {
+                look = new Look(lettering, best?.Rule ?? (pixel => pixel.A != 0));
+                look.Read(characters);
+            }
             else
             {
-                RgbaPixel inside = colours.OrderBy(colour => BesideClear(lettering, characters, colour)).First();
-                isShape = pixel => pixel.A != 0 && pixel == inside;
+                Look? fitted = null;
+                foreach (RgbaPixel inside in colours.OrderBy(colour => BesideClear(lettering, characters, colour)))
+                {
+                    var probe = new Look(lettering, pixel => pixel.A != 0 && pixel == inside);
+                    probe.Read(characters);
+                    if (fitted is null || probe._outlineMisses < fitted._outlineMisses)
+                        fitted = probe;
+                }
+
+                look = fitted!;
             }
 
-            var look = new Look(lettering, isShape);
             foreach ((string kind, (LetteringStyle, int, int) match) in matches)
                 look._matches[kind] = match;
-            look.Read(characters);
             return look;
         }
 
@@ -585,6 +600,22 @@ internal static class LetteringCompletion
                         break;
                     _outline.Add(chosen);
                 }
+
+                // An outline moved off the cell is one no character could show: as wrong as one drawn where none is.
+                int offCell = 0;
+                foreach ((bool[,] shape, _) in glyphs)
+                {
+                    for (int y = 0; y < height; y++)
+                    {
+                        for (int x = 0; x < width; x++)
+                        {
+                            if (shape[y, x])
+                                offCell += _outline.Count(way => x + way.X < 0 || x + way.X >= width || y + way.Y < 0 || y + way.Y >= height);
+                        }
+                    }
+                }
+
+                _outlineMisses = wrongNow + offCell;
             }
 
             // Where the letters lie and how big they are, as most of them do.
