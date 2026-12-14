@@ -155,19 +155,16 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         on.DrawTextureRectRegion(texture, shown, new Rect2(from.Position + (shown.Position - to.Position), shown.Size));
     }
 
-    /// <summary>Loads the layer's picture.</summary>
-    internal virtual void Setup(ContentLibrary content, Vector2I roomSize)
+    /// <summary>
+    /// Loads the layer's pictures, its emission maps and its moving pictures with them: as it is set up, and ahead of
+    /// that, as its room is made ready (<see cref="Room.Prepare"/>, #4938), when its setup finds them loaded.
+    /// </summary>
+    internal void LoadPictures(ContentLibrary content)
     {
-        _roomSize = roomSize;
-
-        // One that darkens its room is drawn taking its picture from what is under it; a change of its colours keeps
-        // that blend (Ui.Recolouring).
-        if (DarkensRoom)
-            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Sub };
         _texture = Picture.Length > 0 ? content.LoadTexture(Picture) : null;
         _textureInFront = Picture.Length > 0 && !DarkensRoom ? content.LoadFrontOf(Picture) : null;
         _pictureNamed = Picture.Length > 0 ? content.Named(Picture) : "";
-        (_moving, _updates) = ([], 0);
+        _moving = [];
         _maps = Picture.Length > 0 ? [content.LoadMapOf(Picture, ContentLibrary.EmissionMap)] : [];
         if (MovingFile.Length > 0)
         {
@@ -182,6 +179,19 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         }
 
         _map = _maps.Length > 0 ? _maps[0] : null;
+    }
+
+    /// <summary>Loads the layer's picture.</summary>
+    internal virtual void Setup(ContentLibrary content, Vector2I roomSize)
+    {
+        _roomSize = roomSize;
+
+        // One that darkens its room is drawn taking its picture from what is under it; a change of its colours keeps
+        // that blend (Ui.Recolouring).
+        if (DarkensRoom)
+            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Sub };
+        LoadPictures(content);
+        _updates = 0;
         if (_maps.Any(map => map is not null) && _glow is null)
         {
             _glow = new BackdropGlow { Name = "Glow", Of = this, ShowBehindParent = false };

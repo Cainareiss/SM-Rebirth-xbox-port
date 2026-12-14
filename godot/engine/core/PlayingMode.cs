@@ -20,6 +20,12 @@ public partial class PlayingMode : GameMode, IRoomPlay
     private Room? _room;
     private string _roomScene = "";
 
+    /// <summary>
+    /// The room made ready ahead of its entering (<see cref="PrepareRoom"/>), by its scene: a child of the mode, hidden and
+    /// still, until it is entered or another is made ready; none while none is.
+    /// </summary>
+    private (string Scene, Room Room)? _prepared;
+
     /// <summary>Play starting in the game definition's first room.</summary>
     public PlayingMode()
     {
@@ -75,7 +81,39 @@ public partial class PlayingMode : GameMode, IRoomPlay
         ChangeRoom(room, _firstEntry ?? new RoomEntry(entryPoint, PixelVelocity.Zero, Facing.Right));
     }
 
-    /// <summary>Leaves the room being played, if any, and sets up the room at <paramref name="scene"/> for the player's arrival.</summary>
+    /// <summary>
+    /// Begins making the room at <paramref name="scene"/>, to be arrived in at <paramref name="entryPoint"/>, ready ahead
+    /// of <see cref="ChangeRoom"/> to it, as a door's passage begins (#4938): it is made, and put in the tree hidden and
+    /// still, and the rest of its preparation is taken a step an update (<see cref="PrepareMore"/>), so that its tiles are
+    /// drawn and lit then, not all on the update the room is entered. Nothing of play changes: the room is set up, and
+    /// entered, on the same update as ever, and one whose version comes out other by then loads its terrain again as it
+    /// is set up.
+    /// </summary>
+    public void PrepareRoom(string scene, string entryPoint)
+    {
+        DropPrepared();
+        Room room = Session.Definition.CreateRoom(scene, Session.Content);
+        room.Visible = false;
+        room.ProcessMode = ProcessModeEnum.Disabled;
+        AddChild(room);
+        _prepared = (scene, room);
+        room.BeginPreparing(Session, Session.Player, entryPoint);
+    }
+
+    /// <summary>Takes the next step of making the room ready ahead (<see cref="PrepareRoom"/>), if one is being made ready and a step is left.</summary>
+    public void PrepareMore() => _prepared?.Room.PrepareNext();
+
+    /// <summary>Lets go of the room made ready, if one is.</summary>
+    private void DropPrepared()
+    {
+        if (_prepared is not { } prepared)
+            return;
+        _prepared = null;
+        RemoveChild(prepared.Room);
+        prepared.Room.Free();
+    }
+
+    /// <summary>Leaves the room being played, if any, and sets up the room at <paramref name="scene"/> for the player's arrival: the one made ready for it, if one is.</summary>
     public void ChangeRoom(string scene, RoomEntry entry)
     {
         if (_room is not null)
@@ -85,17 +123,29 @@ public partial class PlayingMode : GameMode, IRoomPlay
             _room.Free();
         }
 
-        _room = Session.Definition.CreateRoom(scene, Session.Content);
+        if (_prepared is { } prepared && prepared.Scene == scene)
+        {
+            _prepared = null;
+            _room = prepared.Room;
+            _room.ProcessMode = ProcessModeEnum.Inherit;
+            _room.Visible = true;
+        }
+        else
+        {
+            DropPrepared();
+            _room = Session.Definition.CreateRoom(scene, Session.Content);
+            AddChild(_room);
+        }
+
         _roomScene = scene;
-        AddChild(_room);
         _room.Setup(Session, Session.Player, entry, asksForMusic: true);
         _hud?.Refresh(Session, _room);
 
         // What the room left drew is let go of, and so is what its C# objects made and held: those are freed only as
         // the collector reaches them, which on a device that makes little garbage can be never, so they are collected
-        // here, as play changes rooms (#4103).
+        // here, as play changes rooms (#4103), in the background, not stopping the update it is asked on (#4938).
         Session.Content.LetGoOfUnusedPictures();
-        GC.Collect();
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false);
     }
 
     /// <summary>The input of the update that was suspended for a message, which the rest of it is played with.</summary>

@@ -147,6 +147,34 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>Every block, in reading order.</summary>
     public IReadOnlyList<Block> Blocks => _blocks;
 
+    /// <summary>
+    /// Loads it as <see cref="Load"/> does, for a room made ready ahead of its entering (#4938): its shadows built whole
+    /// on a worker thread, and its light on its tiles following them once it is settled (<see cref="Settle"/>).
+    /// </summary>
+    public void LoadAhead(ContentLibrary content)
+    {
+        _lightsLater = true;
+        Load(content);
+    }
+
+    /// <summary>
+    /// Settles a terrain loaded ahead (<see cref="LoadAhead"/>), as its room is entered: its shadows finished, and its
+    /// light on its tiles following them. A terrain loaded otherwise is settled already.
+    /// </summary>
+    public void Settle()
+    {
+        if (!_lightsLater)
+            return;
+        _lightsLater = false;
+        if (_shadows is null)
+            return;
+        _shadows.Finish();
+        LightFollowsShadows();
+    }
+
+    /// <summary>Whether its shadows are built whole on a worker thread, as it was loaded ahead (<see cref="LoadAhead"/>), until it is settled.</summary>
+    private bool _lightsLater;
+
     /// <summary>Loads the layout this terrain names and puts every tile and block in its starting state.</summary>
     public void Load(ContentLibrary content)
     {
@@ -1367,8 +1395,14 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     {
         if (_shadows is null)
             return;
-        _shadows.Follow(only);
-        if (_shadows.Depth is not { } depth)
+        _shadows.Follow(only, later: _lightsLater);
+        LightFollowsShadows();
+    }
+
+    /// <summary>Has the light on its tiles read how deep in rock each pixel lies, as its shadows have measured it: none before they are built.</summary>
+    private void LightFollowsShadows()
+    {
+        if (_shadows?.Depth is not { } depth)
             return;
         var size = new Vector2(Columns * TileSize, Rows * TileSize);
         _light?.Follow(depth, size);
