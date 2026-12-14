@@ -28,7 +28,7 @@ public partial class Arrival : GameMode
     private static readonly PlayTerms BeneathTheFade = new() { PlayerMayDie = false, PlayerMayBeSaved = false, MayPause = false, ServicesMayTakeOver = false };
 
     private readonly PlayingMode _playing;
-    private readonly bool _savesFirstArrival;
+    private readonly (string Room, string EntryPoint)? _savesAt;
     private readonly bool _samusAppears;
     private int _waitsLeft;
     private int _faded;
@@ -37,17 +37,17 @@ public partial class Arrival : GameMode
 
     /// <summary>
     /// The arrival into <paramref name="playing"/>, the black held for <paramref name="waits"/> updates first.
-    /// <paramref name="savesFirstArrival"/> says the game is saved as play is made, to resume in the game's first room
-    /// at its first entry point, as a new game's arrival on Ceres is. <paramref name="samusAppears"/> says Samus
+    /// <paramref name="savesAt"/> says the game is saved as play is made, to resume in that room at that entry point, as
+    /// a new game's arrival is: on Ceres, or in the gunship for a randomizer game. <paramref name="samusAppears"/> says Samus
     /// appears where play begins, as where a saved game is taken up: she is set appearing before play's first update.
     /// </summary>
-    public Arrival(PlayingMode playing, int waits, bool savesFirstArrival = false, bool samusAppears = false)
+    public Arrival(PlayingMode playing, int waits, (string Room, string EntryPoint)? savesAt = null, bool samusAppears = false)
     {
         ArgumentNullException.ThrowIfNull(playing);
         ArgumentOutOfRangeException.ThrowIfNegative(waits);
         _playing = playing;
         _waitsLeft = waits;
-        _savesFirstArrival = savesFirstArrival;
+        _savesAt = savesAt;
         _samusAppears = samusAppears;
     }
 
@@ -70,12 +70,12 @@ public partial class Arrival : GameMode
         // Play, made beneath this, has its room and its player set up by now: the game is saved as it stands.
         // Saving stores the live explored map the cartridge keeps as the area's, with whatever the game before left in
         // it and the cell Samus starts in, which the cartridge marks as it sets her up.
-        if (_savesFirstArrival)
+        if (_savesAt is { } at)
         {
             Compatibility.KeptExploredMaps maps = Compatibility.KeptExploredMaps.Of(Session);
             maps.MarkWhereSamusIs(Session);
             maps.Store(_playing.Room.Place.Area);
-            Session.Saves.Write(Session.Slot, SaveData.Capture(Session, Session.Definition.FirstRoom, Session.Definition.FirstEntryPoint));
+            Session.Saves.Write(Session.Slot, SaveData.Capture(Session, at.Room, at.EntryPoint));
         }
 
         // Her appearance begins before play's first update, which is its first: the black's waits are none of it.

@@ -29,9 +29,6 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <summary>The settings the game the opening begins starts its own layer with: the difficulty chosen for it (#3038).</summary>
     private readonly Dictionary<string, string> _newGameLayer;
 
-    /// <summary>How the world of the game the opening begins is put together; null for the world as the rooms' scenes give it.</summary>
-    private readonly Engine.World.WorldLayout? _newGameLayout;
-
     /// <summary>
     /// The opening of a new game whose own layer of settings begins as <paramref name="newGameLayer"/> has it, played in
     /// the world as the rooms' scenes give it.
@@ -40,17 +37,6 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     {
         ArgumentNullException.ThrowIfNull(newGameLayer);
         _newGameLayer = new Dictionary<string, string>(newGameLayer);
-    }
-
-    /// <summary>
-    /// The opening of a new game whose own layer of settings begins as <paramref name="newGameLayer"/> has it, played in
-    /// the world <paramref name="newGameLayout"/> lays out.
-    /// </summary>
-    public Intro(IReadOnlyDictionary<string, string> newGameLayer, Engine.World.WorldLayout newGameLayout)
-        : this(newGameLayer)
-    {
-        ArgumentNullException.ThrowIfNull(newGameLayout);
-        _newGameLayout = newGameLayout;
     }
 
     /// <summary>The data file of what it shows.</summary>
@@ -452,7 +438,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         // forgotten there, and the game begins with her as she starts. A flashback skipped part way lets go of the
         // cartridge's look it was shown in.
         Session.Light.ShowsCartridgeOnly = false;
-        return Menus.GameLoad.OfNewGame(_newGameLayer, _newGameLayout ?? Session.WorldIndex.Authored);
+        return Menus.GameLoad.OfNewGame(_newGameLayer, Session.WorldIndex.Authored);
     }
 
     /// <summary>Starts a page: its words begin to be typed from the top.</summary>

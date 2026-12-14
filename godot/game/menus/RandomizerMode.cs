@@ -14,9 +14,10 @@ namespace Game.Menus;
 /// The page a new game opens on after its difficulty while the Randomizer mod gives the randomizer
 /// (<see cref="RandomizerSettings.AreIn"/>): RANDOMIZER, a toggle for each feature, ITEMS and AREAS, each beginning as
 /// the settings have it, then START and BACK, in the look of the page of difficulties. Confirm flips a toggle; START
-/// with every one off begins the game in the world as its scenes give it, and with any on makes a world of those
-/// features first (<see cref="WorldRandomizer"/>), on a worker of its own while the page says it is making it, and
-/// begins the game in it. A world that cannot be made is said so, and the page stays for the toggles to be changed or
+/// with every one off begins the game in the world as its scenes give it, with its opening, and with any on makes a
+/// world of those features first (<see cref="WorldRandomizer"/>), on a worker of its own while the page says it is
+/// making it, and begins the game in it at Samus's gunship, with no opening and no Ceres (#4925). A world that cannot be
+/// made is said so, and the page stays for the toggles to be changed or
 /// BACK, which goes to the difficulties. Beneath the rows, a few lines in the small lettering say what the feature the
 /// cursor is on does.
 /// </summary>
@@ -101,7 +102,7 @@ public partial class RandomizerMode : GameMode
                 // A world of MAP keeps the time of its own escape in the game's layer, which goes with the game.
                 if (made.EscapeTime is { } escapeTime)
                     Escape.WorldsZebesTime.Set(_newGameLayer, escapeTime);
-                FadeOutTo(() => new Intro(_newGameLayer, layout));
+                FadeOutTo(() => GameLoad.OfNewGameAtGunship(_newGameLayer, layout));
                 return this;
             }
 
@@ -153,7 +154,7 @@ public partial class RandomizerMode : GameMode
         }
     }
 
-    /// <summary>Begins the game: as authored with every feature off, or once a world of those on is made.</summary>
+    /// <summary>Begins the game: as authored, with its opening, with every feature off; or once a world of those on is made, at the gunship.</summary>
     private void Begin()
     {
         var chosen = new Features(_items, _areas, _map);

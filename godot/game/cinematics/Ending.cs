@@ -152,8 +152,6 @@ public partial class Ending : Cinematic
     /// <summary>The circle that fills as shoot or start is held to skip the credits.</summary>
     private HoldToSkip? _skip;
 
-    /// <summary>The room and the entry point of a game saved in her gunship, where the save made at the end resumes.</summary>
-    private const string ShipRoom = "res://game/rooms/crateria/landing_site.tscn", ShipEntryPoint = "AtGunship";
     private CanvasLayer? _picture;
     private ColorRect? _backdrop;
     private TurningFloor? _floor;
@@ -319,11 +317,11 @@ public partial class Ending : Cinematic
     private void SaveAtShip()
     {
         SaveData saved = Session.Saves.Read(Session.Slot);
-        saved.Room = ShipRoom;
-        saved.EntryPoint = ShipEntryPoint;
+        saved.Room = Gunship.Room;
+        saved.EntryPoint = Gunship.EntryPoint;
         foreach ((string amount, int most) in saved.Capacities)
             saved.Amounts[amount] = most;
-        saved.Facts = [.. saved.Facts.Union([SaveData.SavedAtFact(ShipEntryPoint), StoryEvents.GameCompleted]).Order(StringComparer.Ordinal)];
+        saved.Facts = [.. saved.Facts.Union([SaveData.SavedAtFact(Gunship.EntryPoint), StoryEvents.GameCompleted]).Order(StringComparer.Ordinal)];
         Session.Saves.Write(Session.Slot, saved);
     }
 

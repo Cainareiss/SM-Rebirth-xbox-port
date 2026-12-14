@@ -116,17 +116,39 @@ public partial class GameLoad : GameMode
     {
         ArgumentNullException.ThrowIfNull(layer);
         ArgumentNullException.ThrowIfNull(layout);
-        return OfNewGameWith(new Dictionary<string, string>(layer), layout);
+        return OfNewGameWith(new Dictionary<string, string>(layer), layout,
+            static session => (new PlayingMode(), session.Definition.FirstRoom, session.Definition.FirstEntryPoint));
     }
 
-    private static GameLoad OfNewGameWith(Dictionary<string, string> layer, Engine.World.WorldLayout layout) => new(session =>
+    /// <summary>
+    /// A new game, as <see cref="OfNewGame"/>, begun in Samus's gunship (<see cref="Data.Gunship"/>) with no opening and
+    /// no Ceres: a randomizer game's (#4925). It is a game saved in the gunship: she comes up out of it, the game is saved
+    /// there and remembers being saved there (so the save stations' map names Crateria), and the live map is loaded from
+    /// the Landing Site's area's, as at the landing on Zebes.
+    /// </summary>
+    public static GameLoad OfNewGameAtGunship(IReadOnlyDictionary<string, string> layer, Engine.World.WorldLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layer);
+        ArgumentNullException.ThrowIfNull(layout);
+        return OfNewGameWith(new Dictionary<string, string>(layer), layout, static session =>
+        {
+            KeptExploredMaps.Of(session).LoadLive(session.Layout.PlaceOf(Data.Gunship.Room).Area);
+            session.Progress.Record(SaveData.SavedAtFact(Data.Gunship.EntryPoint));
+            return (new PlayingMode(Data.Gunship.Room, Data.Gunship.EntryPoint), Data.Gunship.Room, Data.Gunship.EntryPoint);
+        });
+    }
+
+    /// <summary>A new game whose play <paramref name="begins"/> gives, with the room and entry point its arrival is saved at.</summary>
+    private static GameLoad OfNewGameWith(Dictionary<string, string> layer, Engine.World.WorldLayout layout,
+        Func<GameSession, (PlayingMode Playing, string Room, string EntryPoint)> begins) => new(session =>
     {
         session.BeginAgain();
         session.UseLayout(layout);
         foreach ((string name, string value) in layer)
             session.GameLayer[name] = value;
         Assists.TesterAssists.Of(session).AfterNewGame(session);
-        return new Arrival(new PlayingMode(), Arrival.OrdinaryWaits, savesFirstArrival: true);
+        (PlayingMode playing, string room, string entryPoint) = begins(session);
+        return new Arrival(playing, Arrival.OrdinaryWaits, savesAt: (room, entryPoint));
     });
 
     /// <summary>
