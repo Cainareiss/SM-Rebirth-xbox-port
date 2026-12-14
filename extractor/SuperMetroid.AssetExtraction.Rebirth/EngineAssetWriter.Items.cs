@@ -9,10 +9,9 @@ using SuperMetroid.Core.Rooms.RoomObjects;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
-/// The items: what each grants, its message, and its two looks, which it shows by turns. A tank is drawn of the blocks
-/// the sets of graphics share; anything else has a picture of its own, which is on the sheets of the sets of graphics of
-/// the rooms the cartridge places it in. Each look is one picture, the same in every room whatever set it is drawn with
-/// (#4923): the randomizer places any item in any room. And the shell some items are held in, which any weapon bursts.
+/// The items: what each grants, its message, and its two looks, which it shows by turns. A tank looks as the room's
+/// own blocks draw it; anything else has a picture of its own, which is on the sheets of the sets of graphics of the
+/// rooms that hold it. And the shell some items are held in, which any weapon bursts.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -58,7 +57,7 @@ public sealed partial class EngineAssetWriter
                     ? visible.Look
                     : throw new InvalidDataException("An item lying in the open shows something that is not one of its looks.");
                 return item.Picture == CollectiblePictureSource.SharedTankBlocks
-                    ? RoomObjects.OnePicture(directory, Frame(CollectibleObjectDraws.TankFrame(kind, look).Frame), "items")
+                    ? RoomObjects.Picture(directory, Frame(CollectibleObjectDraws.TankFrame(kind, look).Frame), "items")
                     : RoomObjects.SheetPicture(RoomBlockPictureNames.OfCollectible(new CollectiblePicture(kind, look)), "items", $"{name}_{look}");
             }
 

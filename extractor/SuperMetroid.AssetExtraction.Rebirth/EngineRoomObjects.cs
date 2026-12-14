@@ -11,8 +11,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// The pictures of the things the old game draws into a room with the room's own blocks: door caps, gates, stations.
 /// The assets keep each as cells of blocks, so the same thing looks as the room's set of graphics draws those
 /// blocks. A picture is therefore written once for every set of graphics, into a folder named for the set, and named
-/// by one path that has the Godot game's placeholder for the room's set in it. An item's looks are not of the room
-/// (#4923): each is written once, in one look (<see cref="SheetPicture"/>, <see cref="OnePicture"/>).
+/// by one path that has the Godot game's placeholder for the room's set in it.
 /// </summary>
 internal sealed partial class EngineRoomObjects
 {
@@ -161,22 +160,19 @@ internal sealed partial class EngineRoomObjects
     internal static string BlockFrame(int block) => $"block {block}";
 
     /// <summary>
-    /// Writes one named picture of the sets of graphics, a block in size, once, as <paramref name="folder"/>/<paramref name="name"/>,
-    /// and returns its path: the same picture wherever it is shown, whatever set the room is drawn with (#4923). Not every
-    /// set has every such picture (an item's own is only in the sets of the rooms the cartridge places it in), and the sets
-    /// that have it may colour it apart: it is the look most of them draw (<see cref="MostDrawn"/>).
+    /// Writes one named picture of the sets of graphics, a block in size, for every set that has it, under
+    /// <paramref name="folder"/>, and returns the one path that names them all. Not every set has every such picture:
+    /// an item's own is only in the sets of the rooms that hold the item.
     /// </summary>
     /// <param name="picture">The picture's name on the sets' sheets.</param>
-    /// <param name="folder">The folder of the asset tree it goes in.</param>
+    /// <param name="folder">The folder of the asset tree its pictures go under.</param>
     /// <param name="name">The name of the picture's file.</param>
     /// <exception cref="InvalidDataException">No set of graphics has the picture.</exception>
     internal string SheetPicture(string picture, string folder, string name)
     {
         const string family = AssetFamilyNames.RoomBlockSheetDirectoryName;
-        string path = $"{folder}/{EngineSheets.FileName(name)}.png";
-        if (_tree.Holds(path))
-            return path;
-        var drawn = new List<(string GraphicsSet, RgbaPixel[] Pixels)>();
+        name = EngineSheets.FileName(name);
+        bool written = false;
         foreach (string graphicsSet in _graphicsSets)
         {
             RgbaPixel[]? behind = _sheets.FramePixels(family, graphicsSet, picture, Block, Block);
@@ -186,61 +182,15 @@ internal sealed partial class EngineRoomObjects
             var pixels = new RgbaPixel[Block * Block];
             for (int index = 0; index < pixels.Length; index++)
                 pixels[index] = front is not null && front[index].A != 0 ? front[index] : behind is not null ? behind[index] : default;
-            drawn.Add((graphicsSet, pixels));
+            string path = $"{folder}/{GraphicsName(graphicsSet)}/{name}.png";
+            if (!_tree.Holds(path))
+                _tree.WritePicture(path, Block, Block, pixels, PictureSource.Cut(family, graphicsSet, picture));
+            written = true;
         }
 
-        if (drawn.Count == 0)
-            throw new InvalidDataException($"No set of graphics has the picture {picture}.");
-        (string set, RgbaPixel[] chosen) = MostDrawn(drawn, each => each.Pixels);
-        _tree.WritePicture(path, Block, Block, chosen, PictureSource.Cut(family, set, picture));
-        return path;
-    }
-
-    /// <summary>
-    /// Of the looks <paramref name="drawn"/> gives of one picture, a set of graphics each, the one the most sets draw alike,
-    /// by <paramref name="pixelsOf"/>; of looks drawn by as many, the first set's, in the sets' order.
-    /// </summary>
-    private static T MostDrawn<T>(IReadOnlyList<T> drawn, Func<T, RgbaPixel[]> pixelsOf) =>
-        drawn.GroupBy(each => Convert.ToHexString(System.Runtime.InteropServices.MemoryMarshal.AsBytes(pixelsOf(each).AsSpan())), StringComparer.Ordinal)
-            .MaxBy(alike => alike.Count())!.First();
-
-    /// <summary>
-    /// Writes the picture of one frame once, as <paramref name="folder"/>/<paramref name="frame"/>, with the part drawn in
-    /// front beside it where there is one, and returns its path: the same picture wherever it is shown, whatever set the
-    /// room is drawn with (#4923). The frame is drawn from each set's blocks, which colour it apart: it is the look most
-    /// sets that draw any of it draw (<see cref="MostDrawn"/>). Its top-left corner is that of the frame's leftmost and
-    /// topmost cell.
-    /// </summary>
-    /// <param name="directory">Where the assets keep the frame.</param>
-    /// <param name="frame">The frame.</param>
-    /// <param name="folder">The folder of the asset tree it goes in.</param>
-    /// <exception cref="InvalidDataException">No set of graphics draws any of the frame.</exception>
-    internal string OnePicture(string directory, string frame, string folder)
-    {
-        string path = $"{folder}/{EngineSheets.FileName(frame)}.png";
-        if (_tree.Holds(path))
-            return path;
-        IReadOnlyDictionary<Offset16<RoomBlocks>, RoomBlockAppearance> cells = Cells(directory, frame);
-        (int firstColumn, int firstRow, int columns, int rows) = Bounds(directory, frame);
-        int length = columns * Block * rows * Block;
-        var drawn = new List<(RgbaPixel[] Canvas, RgbaPixel[] Front, bool HasFront, RgbaPixel[] Both)>();
-        foreach (string graphicsSet in _graphicsSets)
-        {
-            var canvas = new RgbaPixel[length];
-            var front = new RgbaPixel[length];
-            bool hasFront = DrawBlocks(cells, frame, graphicsSet, null, firstColumn, firstRow, columns, canvas, front);
-            if (Array.TrueForAll(canvas, pixel => pixel.A == 0))
-                continue;
-            drawn.Add((canvas, front, hasFront, [.. canvas, .. front]));
-        }
-
-        if (drawn.Count == 0)
-            throw new InvalidDataException($"No set of graphics draws any of the room object frame {frame}.");
-        (RgbaPixel[] chosen, RgbaPixel[] chosenFront, bool chosenHasFront, _) = MostDrawn(drawn, each => each.Both);
-        _tree.WritePicture(path, columns * Block, rows * Block, chosen, PictureSource.Made("a room object laid from its blocks, in the look most sets of graphics draw it"));
-        if (chosenHasFront && chosenFront.Any(pixel => pixel.A != 0))
-            _tree.WriteMap(EngineAssetTree.FrontPath(path), columns * Block, rows * Block, chosenFront, PictureSource.Made("the front part of a room object, laid from its blocks' front parts"));
-        return path;
+        return written
+            ? $"{folder}/{GraphicsPlaceholder}/{name}.png"
+            : throw new InvalidDataException($"No set of graphics has the picture {picture}.");
     }
 
     /// <summary>The cells of the frame named <paramref name="frame"/> among those kept under <paramref name="directory"/>.</summary>

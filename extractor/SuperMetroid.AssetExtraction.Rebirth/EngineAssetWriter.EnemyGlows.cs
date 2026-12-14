@@ -239,8 +239,8 @@ public sealed partial class EngineAssetWriter
             Only: [("save_lit", 0, 11, 31, 84)]),
         // The energy tank and the power bomb tank waiting to be taken, their yellows and oranges, lighting the room; the
         // item orb a Chozo statue holds, its yellow sections pulsing.
-        new("items", [0xbd7300, 0xffb500], Named: "energy_tank_"),
-        new("items", [0x632900, 0xbd7300, 0xffb500], Named: "power_bomb_tank_"),
+        new("items", [0xbd7300, 0xffb500], InSets: true, Named: "energy_tank_"),
+        new("items", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "power_bomb_tank_"),
         // Draygon's brood, the mini Draygons that dance before him and bury him: each one's eye, its red and purple, and
         // its stomach, the yellows of his, by the map they shine by, lighting nothing (#4414).
         new("bosses/draygon/evir_facing_left", [0x942131, 0xde00b5], AlsoColours: [0x523100, 0x7b6300, 0xa59400, 0xcec600], Map: "shine"),
@@ -248,15 +248,15 @@ public sealed partial class EngineAssetWriter
         // A Chozo statue's ear, its yellow light, in the Wrecked Ship and in Lower Norfair: glowing, lighting nothing (#4410).
         new("enemies/chozo_statue_wrecked_ship_own", ChozoStatueEar), new("enemies/chozo_statue_lower_norfair_own", ChozoStatueEar),
         // The Space Jump, as the power bomb tank (#4415): its oranges and yellows as they flash, not its purple.
-        new("items", [0x632900, 0xbd7300, 0xde3994, 0xffb500], Named: "space_jump_"),
+        new("items", [0x632900, 0xbd7300, 0xde3994, 0xffb500], InSets: true, Named: "space_jump_"),
         new("objects/item_shell", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "chozo_orb_"),
         // The Spring Ball, as the power bomb tank (#4607): the orb on its top, its oranges and yellows and its white
         // middle, lighting the room; not the white of its springs below, nor the purple of its sides.
-        new("items", [0x632900, 0xbd7300, 0xffb500, 0xffffff], Named: "spring_ball_",
+        new("items", [0x632900, 0xbd7300, 0xffb500, 0xffffff], InSets: true, Named: "spring_ball_",
             Only: [("spring_ball_primary", 3, 0, 11, 7), ("spring_ball_primary", 4, 8, 10, 8),
                 ("spring_ball_alternate", 3, 0, 11, 7), ("spring_ball_alternate", 4, 8, 10, 8)]),
         // The Varia Suit waiting to be taken, all through by the map it shines by, lighting nothing (#4272).
-        new("items", null, Named: "varia_suit_", Map: "shine"),
+        new("items", null, InSets: true, Named: "varia_suit_", Map: "shine"),
         // The bombs Mother Brain spits, lit as the orb a statue holds is: their glowing sections, red to yellow, lighting
         // the room (#4278); the fire they leave, fire all through (#4279); and her purple breath, all through by the map
         // it shines by, lighting nothing (#4282).
@@ -353,8 +353,8 @@ public sealed partial class EngineAssetWriter
         // Draygon's stomach, its four yellows to reds in each of his health's looks, lighting nothing (#4332).
         .. DraygonStomachs.Select(look => new GlowingEnemy(look.Folder, look.Colours, Named: "draygon_body_")),
         // The Missile and Super Missile tanks' tips, pink and green, by the map an item shines by, lighting nothing (#4325).
-        new("items", [0xde3994, 0xbd7300, 0xffb500], Named: "missile_tank_", Map: "shine", Graded: false),
-        new("items", [0x8cef10], Named: "super_missile_tank_", Map: "shine", Graded: false),
+        new("items", [0xde3994, 0xbd7300, 0xffb500], InSets: true, Named: "missile_tank_", Map: "shine", Graded: false),
+        new("items", [0x8cef10], InSets: true, Named: "super_missile_tank_", Map: "shine", Graded: false),
         // The flames that race along the floor from Mother Brain's bombs, as from Ridley's fireballs: fire all through,
         // lighting the room (#4340).
         new("bosses/ridley/flame", null), new("bosses/ridley/flame_final", null),
