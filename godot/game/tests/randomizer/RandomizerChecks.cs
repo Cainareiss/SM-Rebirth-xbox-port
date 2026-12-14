@@ -79,13 +79,13 @@ public sealed class RandomizerChecks
     }
 
     /// <summary>
-    /// A drop the world's layout joins to another than its scenes do puts Samus where the drop she arrives by puts her,
-    /// across (#4948): Botwoon's right quicksand, joined to East Sand Hole's sand fall as a randomizer map joins them,
-    /// lets her through 80 pixels into its screen, where East Sand Hole has rock between its shafts; she arrives in the sand fall
-    /// and falls to its floor, not stuck in the rock beside it, out of sight.
+    /// A world of MAP clamps Samus's place within her screen arriving through a sand entry, as Map Rando does (#4948):
+    /// Botwoon's right quicksand, joined to East Sand Hole's sand fall as a randomizer map joins them, lets her through 80
+    /// pixels into its screen, where East Sand Hole has rock between its shafts; she arrives at 101, the least of Map
+    /// Rando's range for the entry, in the sand fall, and falls to its floor, not stuck in the rock beside it, out of sight.
     /// </summary>
     [Check]
-    public void ADropJoinedAnewPutsSamusWhereTheDropSheArrivesByPutsHer()
+    public void AWorldOfMapClampsSamusArrivingThroughASandEntry()
     {
         const string tank = "res://game/rooms/maridia/botwoon_energy_tank.tscn", hole = "res://game/rooms/maridia/east_sand_hole.tscn";
         using var play = new Glitches.GlitchPlay(tank, PixelPosition.FromWhole(848, 200), Facing.Right);
@@ -94,7 +94,8 @@ public sealed class RandomizerChecks
         {
             [new ExitRef(tank, "ToBotwoonQuicksandRight")] = new ExitRef(hole, "FromEastAqueductQuicksandToEastSandHole"),
         };
-        play.Session.UseLayout(index.Laid(leads, index.Authored.Items, index.Authored.Places, new Dictionary<string, Vector2I>()));
+        var oneMap = new Dictionary<string, Vector2I> { [index.Authored.Places[hole].Area] = Vector2I.Zero };
+        play.Session.UseLayout(index.Laid(leads, index.Authored.Items, index.Authored.Places, oneMap));
 
         int? arrivedAcross = null;
         for (int update = 0; update < 1500 && arrivedAcross is null; update++)
@@ -105,7 +106,7 @@ public sealed class RandomizerChecks
         }
 
         Expect.True(arrivedAcross is not null, "she comes into East Sand Hole through Botwoon's right quicksand");
-        Expect.True(Math.Abs(arrivedAcross!.Value - 128) <= 8, $"she arrives in the sand fall, about 128 across, not at {arrivedAcross}");
+        Expect.Equal(0x65, arrivedAcross!.Value);
         play.Steps(200);
         Expect.True(play.Samus.Position.Y.Whole > 400, $"she falls to the floor of East Sand Hole, not held at {play.Samus.Position}");
     }
