@@ -2660,7 +2660,14 @@ public sealed class MovementChecks
                     elevator.TurnsWithEnemies = true;
                     // The blocks it rests on are hers to stand on, or another's, far off, which she does not.
                     elevator.RestsOn = touches ? new Rect2I(128, 256, 16, 16) : new Rect2I(512, 256, 16, 16);
-                    return [elevator];
+                    // Its shaft's door over it, at the room's top or foot, as every elevator has: one whose shaft has no
+                    // door takes no ride (#4941).
+                    var shaft = new Game.Door
+                    {
+                        Name = "Shaft", Travel = goesDown ? Game.Door.Way.Down : Game.Door.Way.Up, Size = new Vector2I(32, 16),
+                        Position = new Vector2(120, goesDown ? 496 : 0),
+                    };
+                    return [elevator, shaft];
                 },
             };
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(136, 235), fields[right] == "1" ? Facing.Right : Facing.Left, assets: assets);

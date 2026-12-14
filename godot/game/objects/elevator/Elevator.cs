@@ -14,7 +14,9 @@ namespace Game;
 /// An elevator, update for update as the cartridge's. Samus arms it by standing on the blocks it rests on; a press
 /// of its way on its next turn starts the ride. It then moves each turn with Samus held above it until her own step
 /// down meets the door of its shaft. In the room the ride reaches, the elevator there starts from where rides arrive,
-/// with Samus on it, and comes back to rest before she is let go, still facing forward.
+/// with Samus on it, and comes back to rest before she is let go, still facing forward. One whose door the world's
+/// layout leads nowhere, which the room walls up as it comes in, takes no ride: it would carry her into a shaft no door
+/// leaves (#4941).
 /// </summary>
 /// <remarks>
 /// It takes its turn among the enemies, and holds still through a door's passage. The ride itself is the session's
@@ -52,6 +54,9 @@ public partial class Elevator : RoomObject
 
     private int _restY;
 
+    /// <summary>Whether its shaft has a door its way over it: none where the world's layout leads its door nowhere.</summary>
+    private bool _shaftLeads;
+
     /// <summary>The updates of leaving since the door's passage got under way, none before (<see cref="ElevatorPace"/>).</summary>
     private int _updatesIntoDoor;
     private TimelineSet _timelines = TimelineSet.None;
@@ -72,6 +77,10 @@ public partial class Elevator : RoomObject
     {
         _restY = Position.Y.Whole;
         _showing = null;
+        // The room has taken out by now every door its layout leads nowhere, walled up (Room.WallUpExitsLeadingNowhere).
+        Door.Way way = GoesDown ? Door.Way.Down : Door.Way.Up;
+        int x = Position.X.Whole;
+        _shaftLeads = Room.GetChildren().OfType<Door>().Any(door => door.Travel == way && door.Area.Left <= x && x < door.Area.Right);
         ElevatorJourney journey = ElevatorJourney.Of(Room.Session);
         if (journey.Status == ElevatorJourney.Stage.Arriving)
         {
@@ -125,7 +134,10 @@ public partial class Elevator : RoomObject
         switch (journey.Status)
         {
             case ElevatorJourney.Stage.None:
-                WaitForPress(journey, samus);
+                if (_shaftLeads)
+                    WaitForPress(journey, samus);
+                else
+                    journey.Disarm();
                 break;
 
             case ElevatorJourney.Stage.Leaving:

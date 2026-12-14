@@ -112,6 +112,37 @@ public sealed class RandomizerChecks
     }
 
     /// <summary>
+    /// An elevator whose door the world's layout leads nowhere stays at rest (#4941): in the Morph Ball Room, its shaft's
+    /// door walled up, Samus stands on the elevator and presses up, as the owner did, and is not carried up into the
+    /// walled shaft, where no door would ever take her out.
+    /// </summary>
+    [Check]
+    public void AnElevatorWhoseDoorTheLayoutLeadsNowhereStaysAtRest()
+    {
+        const string room = "res://game/rooms/brinstar/morph_ball.tscn";
+        using var play = new Glitches.GlitchPlay(room, PixelPosition.FromWhole(1360, 680), Facing.Right);
+        WorldIndex index = play.Session.WorldIndex;
+        var shaft = new ExitRef(room, "ToElevatorToBlueBrinstar");
+        ExitRef above = index.Exit(shaft).LeadsTo ?? throw new CheckFailedException("The Morph Ball Room's elevator leads nowhere as authored.");
+        var leads = new Dictionary<ExitRef, ExitRef?>(index.Authored.Leads) { [shaft] = null, [above] = null };
+        play.Session.UseLayout(index.Laid(leads, index.Authored.Items, index.Authored.Places, new Dictionary<string, Vector2I>()));
+        int restingY = play.RestingY(1408, 40);
+        play.Restart(PixelPosition.FromWhole(1408, restingY), Facing.Right);
+        play.Steps(20);
+        for (int press = 0; press < 10; press++)
+        {
+            play.Step(GameAction.Up);
+            play.Steps(5);
+        }
+
+        play.Steps(300);
+        Samus samus = play.Samus;
+        Expect.Equal(room, play.Room.SceneFilePath);
+        Expect.False(samus.State is RidingElevatorState, $"she rides no elevator, in {samus.State.GetType().Name}");
+        Expect.Equal(restingY, samus.Position.Y.Whole);
+    }
+
+    /// <summary>
     /// Every map of the pool fits the world, every room of it placed and every exit it names one of the world's, and is
     /// one Map Rando's randomizer would keep: on it a player holding every item reaches what finishes the game; holding
     /// nothing, they reach a place an item lies from the ship; and its escape is timed, the ship reached from Mother
