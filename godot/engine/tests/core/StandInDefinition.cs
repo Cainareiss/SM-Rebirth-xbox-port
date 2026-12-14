@@ -37,6 +37,11 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game is shown in a window of the standard screen's size.</summary>
     public override (Godot.Vector2I Size, bool FullScreen) DisplayWindow(GameSession session) => (GameSession.StandardScreen, false);
 
+    /// <summary>The stand-in game's window is always the one of the standard screen's size.</summary>
+    public override void SwitchFullScreen(GameSession session)
+    {
+    }
+
     /// <summary>The stand-in game's picture is shown as it is.</summary>
     public override PictureFilter? FiltersPicture(GameSession session) => null;
 

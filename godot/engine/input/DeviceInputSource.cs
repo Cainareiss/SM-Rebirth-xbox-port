@@ -31,6 +31,9 @@ public partial class DeviceInputSource : Node, IInputSource
     /// <summary>The buttons that went down since they were last taken, in order.</summary>
     private readonly List<string> _buttonsSinceTaken = [];
 
+    /// <summary>The keys the window has taken from play (<see cref="WindowShortcut"/>), until they are let go.</summary>
+    private readonly HashSet<Key> _takenByWindow = [];
+
     /// <summary>For each controller, what was down on it as it was last read: as a press is taken, and as an action is held.</summary>
     private readonly Dictionary<int, HashSet<string>> _shown = [], _held = [];
 
@@ -161,6 +164,22 @@ public partial class DeviceInputSource : Node, IInputSource
             return;
         }
 
+        if (@event is InputEventKey keyEvent)
+        {
+            // F11, and Enter held with Alt, are the window's where it can be switched (#4920): taken from play from
+            // their press until they are let go.
+            if (!keyEvent.Pressed)
+            {
+                _takenByWindow.Remove(keyEvent.Keycode);
+            }
+            else if (WindowShortcut is not null && IsWindowShortcut(keyEvent))
+            {
+                if (_takenByWindow.Add(keyEvent.Keycode))
+                    WindowShortcut();
+                return;
+            }
+        }
+
         if (@event is InputEventKey { Pressed: true })
             Play(null);
 
@@ -211,13 +230,27 @@ public partial class DeviceInputSource : Node, IInputSource
             Godot.Input.StartJoyVibration(controller, heavy ? 0 : 1, heavy ? 1 : 0, (float)seconds);
     }
 
+    /// <summary>
+    /// F11 or Alt+Enter was pressed, which switch between filling the screen and a window: heard by whoever sets the
+    /// window (<see cref="Core.GameLoop"/>). With none listening the keys are play's as any other.
+    /// </summary>
+    public event Action? WindowShortcut;
+
+    /// <summary>Whether <paramref name="key"/> is pressed as F11, or as Enter with Alt held.</summary>
+    private static bool IsWindowShortcut(InputEventKey key) =>
+        key.Keycode == Key.F11 || key.AltPressed && key.Keycode is Key.Enter or Key.KpEnter;
+
+    /// <summary>Whether <paramref name="action"/> is bound to a key the window has taken and that is held yet (<see cref="WindowShortcut"/>).</summary>
+    private bool HeldForWindow(GameAction action) =>
+        _takenByWindow.Count > 0 && InputMap.ActionGetEvents(action.Name).Any(bound => bound is InputEventKey key && _takenByWindow.Contains(key.Keycode));
+
     /// <inheritdoc/>
     public IReadOnlySet<GameAction> TakeActionsDown()
     {
         var down = new HashSet<GameAction>(_pressedSinceTaken);
         foreach (GameAction action in _actions)
         {
-            if (Godot.Input.IsActionPressed(action.Name))
+            if (Godot.Input.IsActionPressed(action.Name) && !HeldForWindow(action))
                 down.Add(action);
         }
 

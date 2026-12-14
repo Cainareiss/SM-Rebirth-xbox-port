@@ -131,6 +131,13 @@ public partial class SuperMetroid : GameDefinition
             : Settings.PlayerSettings.WindowSize(session.Settings), full);
     }
 
+    /// <summary>F11 and Alt+Enter turn the player's FULL SCREEN over, as the options menu does, and keep it.</summary>
+    public override void SwitchFullScreen(GameSession session)
+    {
+        Settings.PlayerSettings.FullScreen.Set(session.Options.Settings, !Settings.PlayerSettings.FullScreen.In(session.Settings));
+        session.Options.Save();
+    }
+
     /// <summary>The game is drawn with the player's RENDERER, or the computer's own for AUTO.</summary>
     public override Renderer? ChosenRenderer(LayeredSettings settings) => Settings.PlayerSettings.ChosenRenderer(settings);
 

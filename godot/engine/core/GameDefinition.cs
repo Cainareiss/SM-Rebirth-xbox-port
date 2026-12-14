@@ -209,6 +209,12 @@ public abstract partial class GameDefinition : Resource
     public abstract (Vector2I Size, bool FullScreen) DisplayWindow(GameSession session);
 
     /// <summary>
+    /// Switches between filling the screen and a window, as the player asks by F11 or Alt+Enter on a computer (#4920):
+    /// <see cref="DisplayWindow"/> then answers the other, kept for the next start.
+    /// </summary>
+    public abstract void SwitchFullScreen(GameSession session);
+
+    /// <summary>
     /// The renderer the game is drawn with on a computer, as <paramref name="settings"/> choose it: one of
     /// <see cref="Renderer.Offered"/>, or none for the computer's own (<see cref="Renderer.ForMachine"/>). Asked by the
     /// game's own start alone, where the renderer is chosen in the game (<see cref="Renderer.AreChosen"/>): as it starts,

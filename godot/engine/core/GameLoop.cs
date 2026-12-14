@@ -272,6 +272,11 @@ public partial class GameLoop : Node
             FitToWindow();
             _setsWindow = WindowIsSettable;
             SetWindow();
+
+            // F11 and Alt+Enter switch between filling the screen and a window where the loop sets the window, the keys
+            // reaching nothing of play (#4920).
+            if (_setsWindow && source is DeviceInputSource devices)
+                devices.WindowShortcut += () => Session.Definition.SwitchFullScreen(Session);
             if (diagnosing)
             {
                 // Nothing the player presses reaches a diagnostic run: no devices are watched (its input is
