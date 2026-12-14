@@ -289,10 +289,9 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // Every preset of libretro's slang pack, imported as IMPORT makes it, drawn in turn over the Landing Site.
-        ("filtersweep_shaderimport_sweepfilters", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 30 + 2700 * SweepFrames),
-        ("filtershots_shaderimport_shootfilters", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 30 + 40 * ShootFrames),
-        ("filterpasses_shaderimport_shootfilters_passpictures", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 30 + 40 * ShootFrames),
+        // The Hi Jump energy tank room's lower left, arrived at from the Hi Jump Boots room, the screen beside it closed:
+        // the display keeps the room's left edge, the door, at its own (#4924).
+        ("hijump_etank_lower_left", "res://game/rooms/norfair/hi_jump_energy_tank.tscn", "ToHiJumpBoots", -1, -1, Facing.Right, false, 90),
     ];
 
     private int _index = -1;

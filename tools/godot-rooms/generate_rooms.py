@@ -294,9 +294,12 @@ SCREENS_CLOSED_TO_DISPLAY = {
 # screen and at the room's edge by turns as the view took in the row below, switching as Samus jumped (#4611). The
 # Three Musketeers' room's two screens right of its shaft from the bottom row to its top left door: the display stood
 # about the shaft's one screen as Samus climbed it, between the room's edge below and above (#4612). Kraid's room's
-# screen right of its door from the Kraid eye door room, closed until Kraid has grown (#4779).
+# screen right of its door from the Kraid eye door room, closed until Kraid has grown (#4779). The Hi Jump energy tank
+# room's screen right of its lower left, at its door from the Hi Jump Boots room, closed while Samus is on that floor
+# (#4924).
 SCREENS_SHOWN_TO_DISPLAY = {
     'Kraid': [(1, 1)],
+    'HiJumpEnergyTank': [(1, 1)],
     'WateringHole': [(1, 1), (1, 2)],
     'Springball': [(1, 0)],
     'NorthwestMaridiaBug': [(1, 0), (1, 1)],

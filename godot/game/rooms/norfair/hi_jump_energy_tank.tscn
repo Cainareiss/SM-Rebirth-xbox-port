@@ -1,18 +1,19 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
 [ext_resource type="Script" path="res://engine/world/Terrain.cs" id="3"]
-[ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="4"]
-[ext_resource type="Script" path="res://engine/world/Condition.cs" id="5"]
-[ext_resource type="PackedScene" path="res://game/enemies/crawler/crawler.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="7"]
-[ext_resource type="Script" path="res://game/rooms/RoomWatch.cs" id="8"]
-[ext_resource type="PackedScene" path="res://game/objects/item/item.tscn" id="9"]
-[ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="10"]
-[ext_resource type="Script" path="res://engine/world/Trigger.cs" id="11"]
-[ext_resource type="Script" path="res://engine/world/Liquid.cs" id="12"]
-[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="13"]
+[ext_resource type="Script" path="res://engine/world/ScreenShownToDisplay.cs" id="4"]
+[ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="5"]
+[ext_resource type="Script" path="res://engine/world/Condition.cs" id="6"]
+[ext_resource type="PackedScene" path="res://game/enemies/crawler/crawler.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="8"]
+[ext_resource type="Script" path="res://game/rooms/RoomWatch.cs" id="9"]
+[ext_resource type="PackedScene" path="res://game/objects/item/item.tscn" id="10"]
+[ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="11"]
+[ext_resource type="Script" path="res://engine/world/Trigger.cs" id="12"]
+[ext_resource type="Script" path="res://engine/world/Liquid.cs" id="13"]
+[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="14"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -23,14 +24,14 @@ Music = "upper_norfair"
 MusicIsTheme = true
 
 [sub_resource type="Resource" id="r2"]
-script = ExtResource("5")
+script = ExtResource("6")
 Kind = 8
 About = "1"
 
 [sub_resource type="Resource" id="r3"]
-script = ExtResource("5")
+script = ExtResource("6")
 Kind = 4
-Parts = Array[ExtResource("5")]([])
+Parts = Array[ExtResource("6")]([])
 
 [node name="HiJumpEnergyTank" type="Node2D"]
 script = ExtResource("2")
@@ -47,8 +48,12 @@ StatusUpdates = Dictionary[String, int]({"frozen": 300})
 script = ExtResource("3")
 LayoutFile = "rooms/norfair/hi_jump_energy_tank_in_unheated_norfair.json"
 
-[node name="ToBusinessCenter" type="Node2D" parent="."]
+[node name="ShownToDisplay1x1" type="Node2D" parent="."]
 script = ExtResource("4")
+position = Vector2(256, 256)
+
+[node name="ToBusinessCenter" type="Node2D" parent="."]
+script = ExtResource("5")
 position = Vector2(496, 96)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/norfair/business_center.tscn"
@@ -58,7 +63,7 @@ Travel = 0
 SamusStep = 0.78125
 
 [node name="ToHiJumpBoots" type="Node2D" parent="."]
-script = ExtResource("4")
+script = ExtResource("5")
 position = Vector2(0, 352)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/norfair/hi_jump_boots.tscn"
@@ -67,7 +72,7 @@ ArrivalOffset = Vector2i(40, 40)
 Travel = 1
 SamusStep = 0.78125
 
-[node name="Sova" parent="." instance=ExtResource("6")]
+[node name="Sova" parent="." instance=ExtResource("7")]
 position = Vector2(375, 181)
 DataFile = "enemies/sova.json"
 StartsOn = 2
@@ -76,7 +81,7 @@ PressesUp = false
 CrawlSpeed = 1.25
 AlwaysActive = true
 
-[node name="GreyCap" parent="." instance=ExtResource("7")]
+[node name="GreyCap" parent="." instance=ExtResource("8")]
 position = Vector2(480, 96)
 DataFile = "objects/door_cap_grey_left.json"
 HeldShutBy = SubResource("r2")
@@ -85,43 +90,43 @@ Remembered = 1
 ClosesBehindEntry = "ToBusinessCenter"
 
 [node name="ZebesWakes" type="Node" parent="."]
-script = ExtResource("8")
+script = ExtResource("9")
 StartsWhen = SubResource("r3")
 Until = SubResource("r2")
 Records = PackedStringArray("zebes_awake")
 
-[node name="MissileTank" parent="." instance=ExtResource("9")]
+[node name="MissileTank" parent="." instance=ExtResource("10")]
 position = Vector2(152, 104)
 TypeFile = "items/missile_tank.json"
 RememberedAs = "hi_jump_energy_tank_exposed_missile_tank"
 
-[node name="EnergyTank" parent="." instance=ExtResource("9")]
+[node name="EnergyTank" parent="." instance=ExtResource("10")]
 position = Vector2(376, 136)
 TypeFile = "items/energy_tank.json"
 RememberedAs = "hi_jump_energy_tank_exposed_energy_tank"
 
-[node name="BlueCap" parent="." instance=ExtResource("7")]
+[node name="BlueCap" parent="." instance=ExtResource("8")]
 position = Vector2(16, 352)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToHiJumpBoots"
 
 [node name="Screen0x0" type="Node2D" parent="."]
-script = ExtResource("10")
+script = ExtResource("11")
 position = Vector2(0, 0)
 OpensTo = 1
 
 [node name="Screen0x1" type="Node2D" parent="."]
-script = ExtResource("10")
+script = ExtResource("11")
 position = Vector2(0, 256)
 OpensTo = 1
 
 [node name="Screen1x1" type="Node2D" parent="."]
-script = ExtResource("10")
+script = ExtResource("11")
 position = Vector2(256, 256)
 OpensTo = 1
 
 [node name="Scroll" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(256, 192)
 Size = Vector2i(16, 16)
 What = "open_fully"
@@ -130,7 +135,7 @@ ActsByRoomObject = true
 Target = NodePath("../Screen0x0")
 
 [node name="Scroll2" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(256, 192)
 Size = Vector2i(16, 16)
 What = "open_fully"
@@ -139,7 +144,7 @@ ActsByRoomObject = true
 Target = NodePath("../Screen0x1")
 
 [node name="Scroll3" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(256, 192)
 Size = Vector2i(16, 16)
 What = "open_fully"
@@ -148,7 +153,7 @@ ActsByRoomObject = true
 Target = NodePath("../Screen1x1")
 
 [node name="Scroll4" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(240, 80)
 Size = Vector2i(16, 16)
 What = "open_fully"
@@ -157,7 +162,7 @@ ActsByRoomObject = true
 Target = NodePath("../Screen0x0")
 
 [node name="Scroll5" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(240, 80)
 Size = Vector2i(16, 16)
 What = "open_fully"
@@ -166,7 +171,7 @@ ActsByRoomObject = true
 Target = NodePath("../Screen0x1")
 
 [node name="Scroll6" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(128, 448)
 Size = Vector2i(16, 16)
 What = "close"
@@ -175,7 +180,7 @@ ActsByRoomObject = true
 Target = NodePath("../Screen1x1")
 
 [node name="Scroll7" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(176, 288)
 Size = Vector2i(16, 16)
 What = "open_fully"
@@ -184,27 +189,27 @@ ActsByRoomObject = true
 Target = NodePath("../Screen1x1")
 
 [node name="Arriving" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(0, 0)
 AtEntry = "ToHiJumpBoots"
 What = "open_fully"
 Target = NodePath("../Screen0x0")
 
 [node name="Arriving2" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(0, 0)
 AtEntry = "ToHiJumpBoots"
 What = "open_fully"
 Target = NodePath("../Screen0x1")
 
 [node name="Liquid" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(0, 0)
 TypeFile = "liquids/lava.json"
 LiesBelowRoom = true
 
 [node name="Backdrop" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("14")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/level_hi_jump_energy_tank.png"
 ScrollShare = Vector2(0.75, 1)
