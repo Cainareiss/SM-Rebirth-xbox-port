@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -40,6 +40,16 @@ Music = "elevator"
 script = ExtResource("1")
 Kind = 6
 Parts = Array[ExtResource("1")]([SubResource("r1")])
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("1")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r5")])
 
 [node name="WreckedShipEnergyTank" type="Node2D"]
 script = ExtResource("3")
@@ -133,7 +143,7 @@ PresentWhen = SubResource("r1")
 position = Vector2(56, 104)
 TypeFile = "items/energy_tank.json"
 RememberedAs = "wrecked_ship_energy_tank_exposed_energy_tank"
-PresentWhen = SubResource("r1")
+PresentWhen = SubResource("r6")
 
 [node name="Liquid" type="Node2D" parent="."]
 script = ExtResource("12")

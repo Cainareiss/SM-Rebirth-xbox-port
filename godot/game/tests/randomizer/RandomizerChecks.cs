@@ -46,7 +46,7 @@ public sealed class RandomizerChecks
     public void AWorldOfItemsPlacedAnewIsFinishableAndHoldsTheWorldsOwnItems()
     {
         (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
-        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: false, Map: false), settings, logic, index, [], EscapeTimes.In(RandomizerContent()), typeOf, seed: 1);
+        Generation made = WorldRandomizer.Generate(new Features(Items: true, Rooms: RoomRandomizing.None), settings, logic, index, [], EscapeTimes.In(RandomizerContent()), typeOf, seed: 1);
         WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of items placed anew was made.");
         Expect.Equal(string.Join(",", index.ItemTypes.Values.Order(StringComparer.Ordinal)), string.Join(",", layout.Items.Values.Order(StringComparer.Ordinal)));
         Expect.True(layout.Items.Any(item => index.ItemTypes[item.Key] != item.Value), "some item lies elsewhere");
@@ -63,7 +63,7 @@ public sealed class RandomizerChecks
     public void AWorldOfAreasJoinsEachDoorBetweenAreasToAnotherOfItsKindBothWays()
     {
         (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
-        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: true, Map: false), settings, logic, index, [], EscapeTimes.In(RandomizerContent()), typeOf, seed: 2);
+        Generation made = WorldRandomizer.Generate(new Features(Items: true, Rooms: RoomRandomizing.Areas), settings, logic, index, [], EscapeTimes.In(RandomizerContent()), typeOf, seed: 2);
         WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of shuffled areas was made.");
         List<AuthoredDoor> moved = [.. index.Exits.OfType<AuthoredDoor>().Where(door => layout.LeadsTo(door.Ref) != door.LeadsTo && door.LeadsTo is { } to && index.Exit(to).LeadsTo == door.Ref)];
         Expect.True(moved.Count > 0, "some door between areas leads elsewhere");
@@ -155,7 +155,7 @@ public sealed class RandomizerChecks
     {
         (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
         IReadOnlyList<PoolMap> maps = MapPool.In(RandomizerContent()).Maps;
-        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: false, Map: true), settings, logic, index, maps, EscapeTimes.In(RandomizerContent()), typeOf, seed: 3);
+        Generation made = WorldRandomizer.Generate(new Features(Items: true, Rooms: RoomRandomizing.Map), settings, logic, index, maps, EscapeTimes.In(RandomizerContent()), typeOf, seed: 3);
         WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of MAP was made.");
         Expect.True(maps.Any(map => map.PlacesOf().All(place => layout.PlaceOf(place.Key) == place.Value)), "the rooms lie as a map of the pool puts them");
         Expect.True(index.Rooms.Any(room => layout.PlaceOf(room).Area != index.PlaceOf(room).Area), "some room lies on another area's map");
@@ -191,24 +191,51 @@ public sealed class RandomizerChecks
         }
     }
 
-    /// <summary>The areas of Zebes, by name, in order: all but Ceres.</summary>
-    private static string[] ZebesAreas() => [.. Data.Areas.All.Where(area => area != Data.Areas.Ceres).Order(StringComparer.Ordinal)];
-
     /// <summary>
-    /// A world of all three features, the rooms laid out on a map of the pool, the doors between its areas shuffled and
-    /// the items placed anew, is made, and is finishable.
+    /// Every item the cartridge's room states hold only under a state of the world (the Wrecked Ship's seven once
+    /// Phantoon is defeated, the Final Missile and the Morph Ball Room's power bombs once Zebes is awake, the Pit Room's
+    /// missiles once Samus has the Morph Ball and missiles) lies in every state in a randomizer game, as Map Rando's All
+    /// Items Spawn patch has it and the logic counts on (#4931, #4932): its room's condition for it holds once the
+    /// randomizer's fact is recorded, and the logic takes it with no lock; and the Morph Ball lies in every state.
     /// </summary>
     [Check]
-    public void AWorldOfItemsAreasAndMapIsMadeAndIsFinishable()
+    public void AnItemTheCartridgeHoldsOnlyUnderAStateLiesInEveryStateInARandomizerGame()
     {
-        (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemType> typeOf) = Randomizer();
-        IReadOnlyList<PoolMap> maps = MapPool.In(RandomizerContent()).Maps;
-        Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: true, Map: true), settings, logic, index, maps, EscapeTimes.In(RandomizerContent()), typeOf, seed: 4);
-        WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of ITEMS, AREAS and MAP was made.");
-        Expect.True(Solver.Rounds(logic, layout.LeadsTo, layout.Items, typeOf, settings) is not null, "the world is finishable");
-        // Its doors between areas shuffled, its areas are joined only by those, and each keeps a map apart (#4928).
-        Expect.Equal(0, layout.JoinedAt.Count);
+        (_, Logic logic, _, _) = Randomizer();
+        ContentLibrary content = RandomizerContent();
+        var spawned = new List<string>();
+        foreach (LogicRoom room in logic.Rooms.Where(room => room.Items.Count > 0))
+        {
+            Room made = ProjectDefinition.Loaded.CreateRoom(room.Scene, content);
+            try
+            {
+                foreach (Item item in ItemsIn(made))
+                {
+                    if (item.RememberedAs == "morph_ball_exposed_morph_ball")
+                        Expect.True(item.PresentWhen is null, "the Morph Ball lies in every state of its room");
+                    if (item.PresentWhen is not { Kind: ConditionKind.Any } any
+                        || !any.Parts.Any(part => part is { Kind: ConditionKind.FactRecorded } && part.About == Data.StoryEvents.AllItemsSpawn))
+                        continue;
+                    int node = room.Items.Single(place => place.Value == item.RememberedAs).Key;
+                    Expect.False(room.Locks.ContainsKey(node), $"{item.RememberedAs} is taken in the logic with no lock");
+                    spawned.Add(item.RememberedAs);
+                }
+            }
+            finally
+            {
+                made.Free();
+            }
+        }
+
+        Expect.Equal(10, spawned.Count, $"the items there in every state in a randomizer game: {string.Join(", ", spawned)}");
     }
+
+    /// <summary>Every item in <paramref name="node"/>, however deep.</summary>
+    private static IEnumerable<Item> ItemsIn(Node node) =>
+        node.GetChildren().SelectMany(child => child is Item item ? [item] : ItemsIn(child));
+
+    /// <summary>The areas of Zebes, by name, in order: all but Ceres.</summary>
+    private static string[] ZebesAreas() => [.. Data.Areas.All.Where(area => area != Data.Areas.Ceres).Order(StringComparer.Ordinal)];
 
     /// <summary>
     /// A world of MAP's maps are made of its rooms' pieces: each looks' map of each area has a moved room's own cells

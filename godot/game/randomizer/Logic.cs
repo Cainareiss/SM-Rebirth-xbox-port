@@ -120,7 +120,7 @@ public sealed class LogicRoom
     /// <summary>Each item's place, by the name it is remembered by, by its node.</summary>
     public Dictionary<int, string> Items { get; } = [];
 
-    /// <summary>What leaving by each locked door requires, by its node.</summary>
+    /// <summary>What leaving by each locked door, or taking each locked item, requires, by its node (#4931).</summary>
     public Dictionary<int, Requirement> Locks { get; } = [];
 
     /// <summary>The flags reaching each node that gives any gives.</summary>

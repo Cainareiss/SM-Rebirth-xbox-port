@@ -508,6 +508,27 @@ def music_of(state: legacy.State, nearby_set: str) -> dict[str, str]:
     raise ValueError(f'The state {state.name} asks for music this does not know: {state.music}')
 
 
+# Items there in every version of their room though the cartridge puts them in some alone, as Map Rando and VARIA both
+# put them (#4931): the Morph Ball, which the cartridge's Morph Ball Room holds only while Zebes is asleep, is there with
+# Zebes awake too, so that a randomizer game that wakes Zebes before Samus has taken it does not lose it. On the
+# cartridge Zebes never wakes before she has it, and play is the same. By the name each item is remembered by.
+EVERY_VERSION_ITEMS = {'morph_ball_exposed_morph_ball'}
+
+# Items the cartridge's room states hold only under a state of the world that a randomizer game holds in every state
+# (#4931), as Map Rando's All Items Spawn patch does, on in its default settings, and as the randomizer's logic counts
+# on: each is there under its own condition or once the fact of a randomizer game is recorded (StoryEvents.AllItemsSpawn,
+# which no game but a randomizer's records). The Wrecked Ship's seven, there only once Phantoon is defeated; the Final
+# Missile and the Morph Ball Room's power bombs, only once Zebes is awake; the Pit Room's missiles, only once Samus has
+# the Morph Ball and missiles. By the name each item is remembered by.
+ALL_ITEMS_SPAWN = {
+    'assembly_line_exposed_missile_tank', 'bowling_alley_chozo_reserve_tank', 'bowling_alley_exposed_missile_tank',
+    'gravity_suit_chozo_gravity_suit', 'wrecked_ship_east_super_exposed_super_missile_tank',
+    'wrecked_ship_energy_tank_exposed_energy_tank', 'wrecked_ship_west_super_exposed_super_missile_tank',
+    'final_missile_exposed_missile_tank', 'morph_ball_exposed_power_bomb_tank', 'pit_exposed_missile_tank',
+}
+ALL_ITEMS_SPAWN_FACT = 'all_items_spawn'
+
+
 # The enemies whose fights keep the room's background: while one is in the room the X-ray scope shows none of the
 # room's blocks (the old `AreaBossDefinition.XrayKeepsBackground`, by the definitions that name those bosses).
 SIGHT_HIDING_ENEMIES = {'Kraid', 'Crocomire', 'CrocomireTongue', 'PhantoonBody', 'DraygonBody', 'MotherBrainHead'}
@@ -1179,7 +1200,8 @@ class Generator:
                     properties[name] = 'Array[NodePath]([' + ', '.join(f'NodePath("../{names[one]}")' for one in target) + '])'
                 else:
                     properties[name] = f'NodePath("../{names[target]}")'
-            present = None if placed.every_version else self.present_when(scene, room, key, present_in)
+            every_version = placed.every_version or placed.properties.get('RememberedAs', '').strip('"') in EVERY_VERSION_ITEMS
+            present = None if every_version else self.present_when(scene, room, key, present_in)
             if present is not None and placed.only_when is not None:
                 present = scene.resource(CONDITION, {'Kind': '4', 'Parts': scene.listed(CONDITION, [present, placed.only_when])})
             present = present or placed.only_when
@@ -1196,6 +1218,11 @@ class Generator:
                 side_kind = '5' if inside else '6'
                 side = scene.resource(CONDITION, {'Kind': side_kind, 'Parts': scene.listed(CONDITION, ways_in)})
                 present = side if present is None else scene.resource(CONDITION, {'Kind': '4', 'Parts': scene.listed(CONDITION, [present, side])})
+            if placed.properties.get('RememberedAs', '').strip('"') in ALL_ITEMS_SPAWN:
+                if present is None:
+                    raise ValueError(f'{room.name}\'s {placed.name} is listed in ALL_ITEMS_SPAWN and is there in every state already')
+                spawned = scene.resource(CONDITION, {'Kind': '0', 'About': quoted(ALL_ITEMS_SPAWN_FACT)})
+                present = scene.resource(CONDITION, {'Kind': '5', 'Parts': scene.listed(CONDITION, [present, spawned])})
             if present is not None:
                 properties['PresentWhen'] = present
             if placed.scene == enemies.ELEVATOR:

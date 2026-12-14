@@ -311,6 +311,13 @@ public partial class FxShots : Node
         // whole world as one map (#4928).
         ("pausemap_randomizer_mapworld0_revealall_apart", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 150),
         ("pausemap_randomizer_mapworld0_revealall", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 150),
+        // The pause map and the minimap of the Randomizer mod's map 7 laid apart, as the owner's game of #4933 was, at the
+        // Landing Site, whose door to Crateria Power Bombs the map walls up: the walled door's look on both maps.
+        ("pausemap_randomizer_mapworld7_revealall_apart_walled", "res://game/rooms/crateria/landing_site.tscn", "AtGunship", -1, -1, Facing.Right, false, 150),
+        ("walled_randomizer_mapworld7_revealall_apart", "res://game/rooms/crateria/landing_site.tscn", "AtGunship", 2230, 390, Facing.Right, false, 60),
+        // The RANDOMIZER page, ROOM RANDOMIZE chosen and stepped to MAP, then to AREAS, each saying what it does (#4930).
+        ("randomizer_randomizer_rooms1", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("randomizer_randomizer_rooms2", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
         // A new game begun at the gunship, as a randomizer game's is: Samus comes up out of it (#4925).
         ("gunshipstart", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 400),
     ];
@@ -1675,6 +1682,16 @@ public partial class FxShots : Node
                 Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
                 int row = page.Groups[3].Success ? int.Parse(page.Groups[3].Value) - 1 : 0;
                 typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [int.Parse(page.Groups[2].Value), row]);
+            }
+
+            // A row "randomizer..._rooms<N>" puts the cursor on ROOM RANDOMIZE on its 30th update and steps its choice N times
+            // (#4930).
+            if (System.Text.RegularExpressions.Regex.Match(name, "^randomizer.*_rooms([0-9]+)") is { Success: true } rooms && _frames == 30)
+            {
+                Game.Menus.RandomizerMode features = Everything(_loop).OfType<Game.Menus.RandomizerMode>().First();
+                typeof(Game.Menus.RandomizerMode).GetMethod("MoveTo", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(features, [1]);
+                for (int step = 0; step < int.Parse(rooms.Groups[1].Value); step++)
+                    typeof(Game.Menus.RandomizerMode).GetMethod("StepRooms", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(features, [1]);
             }
 
             // A row "optionsmenu..._pagenamed-<page>" opens the options menu's page of that name on its first update (#4927).

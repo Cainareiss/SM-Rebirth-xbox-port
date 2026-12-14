@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -56,6 +56,16 @@ About = "3"
 script = ExtResource("1")
 Kind = 6
 Parts = Array[ExtResource("1")]([SubResource("r1")])
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("1")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r7")])
 
 [node name="MorphBall" type="Node2D"]
 script = ExtResource("3")
@@ -159,7 +169,6 @@ PresentWhen = SubResource("r6")
 position = Vector2(1112, 664)
 TypeFile = "items/morph_ball.json"
 RememberedAs = "morph_ball_exposed_morph_ball"
-PresentWhen = SubResource("r6")
 
 [node name="Model" type="Node2D" parent="MorphBall"]
 script = ExtResource("12")
@@ -377,7 +386,7 @@ PresentWhen = SubResource("r1")
 position = Vector2(648, 680)
 TypeFile = "items/power_bomb_tank.json"
 RememberedAs = "morph_ball_exposed_power_bomb_tank"
-PresentWhen = SubResource("r1")
+PresentWhen = SubResource("r8")
 
 [node name="AtMorphBallElevator" type="Marker2D" parent="."]
 script = ExtResource("19")

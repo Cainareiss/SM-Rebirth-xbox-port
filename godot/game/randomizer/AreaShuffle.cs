@@ -5,15 +5,15 @@ namespace Game.Randomizer;
 /// <summary>
 /// Shuffles the doors between areas, as VARIA's area randomizer does: every pair of doors that joins two areas and
 /// leads both ways is parted, and each door is joined anew to another of its kind, a door Samus leaves by going right
-/// to one she leaves by going left, one up to one down, an elevator to an elevator. It shuffles the world it is given:
-/// the authored one, or one MAP drew, whose areas are those its rooms are placed in. The doors of the areas the
+/// to one she leaves by going left, one up to one down, an elevator to an elevator. It shuffles the authored world, as
+/// ROOM RANDOMIZE's AREAS; never a world of MAP, whose doors between areas are those laid touching the room they lead
+/// to (#4930). The doors of the areas the
 /// settings keep as they are (<see cref="RandomizerSettings.KeptAreas"/>), and every door within an area, stay as
 /// they were; a further block of a door's own doorway follows the door.
 /// <para>
 /// While a player holding everything does not reach every room, two pairs of a kind trade partners, a door reached
-/// taking one that is not, as the maps of the pool are repaired as they are made: on a map MAP drew the doors between
-/// areas are often all that hold the world together, many of them passable one way alone, and a pairing at random
-/// almost never reaches it all.
+/// taking one that is not, as the maps of the pool are repaired as they are made: many doors between areas are passable
+/// one way alone, and a pairing at random may leave rooms no player reaches.
 /// </para>
 /// </summary>
 public static class AreaShuffle

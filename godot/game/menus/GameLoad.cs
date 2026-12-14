@@ -124,7 +124,8 @@ public partial class GameLoad : GameMode
     /// A new game, as <see cref="OfNewGame"/>, begun in Samus's gunship (<see cref="Data.Gunship"/>) with no opening and
     /// no Ceres: a randomizer game's (#4925). It is a game saved in the gunship: she comes up out of it, the game is saved
     /// there and remembers being saved there (so the save stations' map names Crateria), and the live map is loaded from
-    /// the Landing Site's area's, as at the landing on Zebes.
+    /// the Landing Site's area's, as at the landing on Zebes. Every item lies in every state of its room
+    /// (<see cref="Data.StoryEvents.AllItemsSpawn"/>, #4931), as the randomizer's logic counts on.
     /// </summary>
     public static GameLoad OfNewGameAtGunship(IReadOnlyDictionary<string, string> layer, Engine.World.WorldLayout layout)
     {
@@ -134,6 +135,7 @@ public partial class GameLoad : GameMode
         {
             KeptExploredMaps.Of(session).LoadLive(session.Layout.PlaceOf(Data.Gunship.Room).Area);
             session.Progress.Record(SaveData.SavedAtFact(Data.Gunship.EntryPoint));
+            session.Progress.Record(Data.StoryEvents.AllItemsSpawn);
             return (new PlayingMode(Data.Gunship.Room, Data.Gunship.EntryPoint), Data.Gunship.Room, Data.Gunship.EntryPoint);
         });
     }

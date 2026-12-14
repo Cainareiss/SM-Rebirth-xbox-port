@@ -199,12 +199,15 @@ public sealed partial class EngineAssetWriter
         // what each feature does, and what it says as it makes a world and when it cannot.
         ["randomizer_heading"] = "RANDOMIZER",
         ["randomizer_items"] = "ITEMS",
+        // ROOM RANDOMIZE is one choice of NONE, MAP and AREAS, each saying what it does as it is chosen (#4930).
+        ["randomizer_rooms"] = "ROOM RANDOMIZE",
         ["randomizer_areas"] = "AREAS",
         ["randomizer_map"] = "MAP",
         ["randomizer_start"] = "START",
         ["randomizer_items_description"] = "THE ITEMS LIE\nIN NEW PLACES",
         ["randomizer_areas_description"] = "THE DOORS BETWEEN AREAS\nLEAD TO NEW PLACES",
         ["randomizer_map_description"] = "THE ROOMS LIE\nON A NEW MAP",
+        ["randomizer_rooms_none_description"] = "THE ROOMS AND DOORS\nLIE AS THEY ALWAYS DO",
         ["randomizer_making"] = "MAKING THE GAME...",
         ["randomizer_failed"] = "NO GAME COULD BE MADE\nWITH THESE FEATURES",
 

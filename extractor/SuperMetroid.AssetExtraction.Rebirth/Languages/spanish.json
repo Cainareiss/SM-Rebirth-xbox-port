@@ -527,6 +527,8 @@
   "randomizer_making": "CREANDO LA PARTIDA...",
   "randomizer_map": "MAPA",
   "randomizer_map_description": "LAS SALAS ESTÁN\nEN UN MAPA NUEVO",
+  "randomizer_rooms": "SALAS AL AZAR",
+  "randomizer_rooms_none_description": "LAS SALAS Y PUERTAS\nESTÁN COMO SIEMPRE",
   "randomizer_start": "EMPEZAR",
   "reserve_tank_controls": "LLEVA EL CURSOR AL TANQUE DE RESERVA EN LA PANTALLA DE SAMUS Y PULSA {confirm} PARA EMPEZAR A SUMINISTRAR ENERGÍA.",
   "reserve_tank_description": "LOS TANQUES DE RESERVA SON LA FUENTE DE ENERGÍA DE EMERGENCIA DE SAMUS. ESTÁN VACÍOS CUANDO LOS RECOGES.",

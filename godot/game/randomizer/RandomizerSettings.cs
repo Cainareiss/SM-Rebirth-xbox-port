@@ -27,11 +27,21 @@ public sealed partial class RandomizerSettings
     /// <summary>Whether the page of features begins with items randomized.</summary>
     public bool Items { get; set; } = true;
 
-    /// <summary>Whether the page of features begins with the doors between areas shuffled.</summary>
+    /// <summary>Whether the page of features begins with the doors between areas shuffled; not with <see cref="Map"/> (<see cref="RoomsAtFirst"/>).</summary>
     public bool Areas { get; set; }
 
-    /// <summary>Whether the page of features begins with the rooms laid out on a map drawn from the pool.</summary>
+    /// <summary>Whether the page of features begins with the rooms laid out on a map drawn from the pool; not with <see cref="Areas"/>.</summary>
     public bool Map { get; set; }
+
+    /// <summary>How the page of features begins laying out the rooms (#4930): on a map, with the doors between areas shuffled, or as authored.</summary>
+    /// <exception cref="InvalidDataException">The settings begin with both, which are not both had (<see cref="RoomRandomizing"/>).</exception>
+    public RoomRandomizing RoomsAtFirst() => (Map, Areas) switch
+    {
+        (true, true) => throw new InvalidDataException($"The randomizer's settings ({File}) begin with both MAP and AREAS, which are one choice."),
+        (true, false) => RoomRandomizing.Map,
+        (false, true) => RoomRandomizing.Areas,
+        _ => RoomRandomizing.None,
+    };
 
     /// <summary>The areas whose doors the shuffle of doors between areas keeps as they are, by the names rooms give them.</summary>
     public List<string> KeptAreas { get; set; } = [];

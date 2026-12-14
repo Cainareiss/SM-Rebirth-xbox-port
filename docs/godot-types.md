@@ -541,8 +541,16 @@ part of play, and play never knows a world was made by it. It is switched on by 
 (`Mods/randomizer/`) lays over them, with the logic beside it (`randomizer/logic.json`, `Logic`): every room as nodes
 and the ways between them, each with what it requires (`Requirement`: an item of equipment, a technique the settings
 count on, a flag of the world, an obstacle of the room, a capacity, energy, a runway), made from sm-json-data by
-`tools/randomizer/convert_logic.py`. While the flag is there, a page after the difficulty (`RandomizerMode`) holds a
-toggle for each feature, ITEMS, AREAS and MAP; START with all off begins the authored world, and with any on has
+`tools/randomizer/convert_logic.py`; an item is taken only where its lock holds, as Map Rando takes it. The items the
+cartridge's room states hold only under a state of the world (the Wrecked Ship's once Phantoon is defeated, the Final
+Missile's and the Morph Ball Room's power bombs once Zebes is awake, the Pit Room's once Samus has the Morph Ball and
+missiles) lie in every state in a randomizer game, as Map Rando's All Items Spawn patch has them in its default settings:
+the rooms' scenes hold each under its own condition or the randomizer's fact (`StoryEvents.AllItemsSpawn`, recorded as a
+randomizer game begins), the Morph Ball lies in every state as Map Rando and VARIA both have it, and their locks hold
+(#4931). While the flag is there, a page after the difficulty (`RandomizerMode`) holds ITEMS,
+a toggle, and ROOM RANDOMIZE, one choice of NONE, MAP and AREAS (`RoomRandomizing`, #4930: AREAS shuffles the very doors
+MAP lays touching the rooms they lead to, so the two are not both had), each saying what it does as it is chosen;
+START with nothing randomized begins the authored world, and with anything has
 `WorldRandomizer` make one on a worker while the page waits: the rooms laid out on a map drawn from the pool
 (`MapPool`, `randomizer/maps.json`: maps made ahead of time by `tools/randomizer/make_maps.py` by Map Rando's rules,
 each laying every room of Zebes on one map, a door joined only to one of its kind it meets there and the rest leading
@@ -751,7 +759,8 @@ player's position into a cell of its place; `Progress` records it; `MapView` dra
 through `AreaMaps` (`game/maps/`): the area files as they are for the authored world, and for any other each area's
 map made of the pieces of the rooms the layout puts on it, each room's own cells as its own area's file draws them,
 in that area's sheets (`AreaSheet`, `Area.Composed`), with the markers on them and the labels nearest them; a half of
-a door the layout walls up comes off (`AreaMarker.Edge`), and a label that names the area a way leads to names where
+a door the layout walls up comes off (`AreaMarker.Edge`) and its gap in the cell's wall is drawn closed (`AreaCell.Walled`,
+the wall's pixel before the gap drawn over it where the area file says a way's gap lies, `AreaSheet.Doorway`, #4933), and a label that names the area a way leads to names where
 it leads now, or is not drawn. A save station's map (`SaveMapMode`) shows the area the station's room lies in, the
 station where its room lies. Where the world lies on one map (`WorldLayout.JoinedAt`), the pause screen and the HUD
 show that one map (`AreaMaps.Shown`, `ShownCell`): every area's map joined where it lies (`Area.Joined`), without the

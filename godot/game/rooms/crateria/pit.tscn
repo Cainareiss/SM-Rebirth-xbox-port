@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -68,6 +68,16 @@ Parts = Array[ExtResource("1")]([])
 script = ExtResource("1")
 Kind = 6
 Parts = Array[ExtResource("1")]([SubResource("r3")])
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("1")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r3"), SubResource("r10")])
 
 [node name="Pit" type="Node2D"]
 script = ExtResource("3")
@@ -381,4 +391,4 @@ PresentWhen = SubResource("r3")
 position = Vector2(88, 424)
 TypeFile = "items/missile_tank.json"
 RememberedAs = "pit_exposed_missile_tank"
-PresentWhen = SubResource("r3")
+PresentWhen = SubResource("r11")

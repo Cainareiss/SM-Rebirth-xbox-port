@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -48,6 +48,16 @@ Kind = 6
 Parts = Array[ExtResource("1")]([SubResource("r1")])
 
 [sub_resource type="Resource" id="r7"]
+script = ExtResource("1")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r7")])
+
+[sub_resource type="Resource" id="r9"]
 script = ExtResource("1")
 Kind = 4
 Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r5")])
@@ -114,11 +124,11 @@ ScrollShare = Vector2(0, 0)
 position = Vector2(120, 152)
 TypeFile = "items/gravity_suit.json"
 RememberedAs = "gravity_suit_chozo_gravity_suit"
-PresentWhen = SubResource("r1")
+PresentWhen = SubResource("r8")
 
 [node name="ItemShell" parent="." instance=ExtResource("10")]
 position = Vector2(112, 144)
-PresentWhen = SubResource("r7")
+PresentWhen = SubResource("r9")
 
 [node name="WreckedShipGreenLights" type="Node2D" parent="."]
 script = ExtResource("11")

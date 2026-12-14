@@ -55,6 +55,12 @@ NEVER = {'BlueBooster', 'SparkBooster'}
 ALWAYS |= {'i_ammoRefill', 'i_energyStationRefill', 'i_ShinesparksCostEnergy', 'i_enemyDrops',
            'i_MotherBrainBarrier1Clear', 'i_MotherBrainBarrier2Clear', 'i_MotherBrainBarrier3Clear',
            'i_MotherBrainBarrier4Clear'}
+# Map Rando's All Items Spawn patch, on in its default settings, puts the items the cartridge's room states hold only
+# under a state of the world (the Wrecked Ship's once Phantoon is defeated, the Final Missile's and the Morph Ball Room's
+# power bombs once Zebes is awake, the Pit Room's once Samus has the Morph Ball and missiles) in every state: a
+# randomizer game of this one does so too (#4931, the rooms' scenes, generate_rooms.py's ALL_ITEMS_SPAWN), and each
+# item's lock holds by it.
+ALWAYS |= {'i_AllItemsSpawn'}
 NEVER |= {'i_ammoRefillAll', 'i_AcidChozoWithoutSpaceJump', 'i_ClimbWithoutLava', 'i_CrocomireCameraFix',
           'i_KraidCameraFix', 'i_LowerNorfairElevatorUpwardFrames', 'i_MainHallElevatorFrames',
           'i_blueGateGlitchLeniency', 'i_heatedBlueGateGlitchLeniency',
@@ -466,7 +472,10 @@ class RoomLogic:
         self.nodes = {node['id']: node for node in sm['nodes']}
 
     def unlock(self, node_id):
-        """What leaving the room through the door at `node_id` requires: opening its lock or its coloured cap."""
+        """
+        What leaving the room through the door at `node_id` requires, opening its lock or its coloured cap; or, for an
+        item's node, what taking the item requires: its lock, as Map Rando takes an item only through its lock (#4931).
+        """
         node = self.nodes[node_id]
         parts = []
         for lock in node.get('locks', []):
@@ -604,7 +613,7 @@ def main():
                 converter.flags_set.update(strat['setsFlags'])
             links.append(link)
         locks = {}
-        for node_id in doors:
+        for node_id in [*doors, *items]:
             needs = logic.unlock(int(node_id))
             if needs is not True:
                 locks[node_id] = 'never' if needs is False else needs

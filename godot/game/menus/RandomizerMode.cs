@@ -12,21 +12,30 @@ namespace Game.Menus;
 
 /// <summary>
 /// The page a new game opens on after its difficulty while the Randomizer mod gives the randomizer
-/// (<see cref="RandomizerSettings.AreIn"/>): RANDOMIZER, a toggle for each feature, ITEMS and AREAS, each beginning as
-/// the settings have it, then START and BACK, in the look of the page of difficulties. Confirm flips a toggle; START
-/// with every one off begins the game in the world as its scenes give it, with its opening, and with any on makes a
+/// (<see cref="RandomizerSettings.AreIn"/>): RANDOMIZER, ITEMS, a toggle, and ROOM RANDOMIZE, a choice of NONE, MAP and
+/// AREAS (#4930), each beginning as the settings have it, then START and BACK, in the look of the page of difficulties.
+/// Confirm flips the toggle and steps the choice on, left and right step the choice back and on; START with nothing
+/// randomized begins the game in the world as its scenes give it, with its opening, and with anything makes a
 /// world of those features first (<see cref="WorldRandomizer"/>), on a worker of its own while the page says it is
 /// making it, and begins the game in it at Samus's gunship, with no opening and no Ceres (#4925). A world that cannot be
 /// made is said so, and the page stays for the toggles to be changed or
 /// BACK, which goes to the difficulties. Beneath the rows, a few lines in the small lettering say what the feature the
-/// cursor is on does.
+/// cursor is on does: on ROOM RANDOMIZE, what the choice made does.
 /// </summary>
 public partial class RandomizerMode : GameMode
 {
     /// <summary>The rows, top to bottom, each by the name of its words; a feature's description is named for it with "_description".</summary>
-    private static readonly string[] Choices = ["randomizer_items", "randomizer_areas", "randomizer_map", "randomizer_start", "menu_back"];
+    private static readonly string[] Choices = ["randomizer_items", "randomizer_rooms", "randomizer_start", "menu_back"];
 
-    private const int ItemsRow = 0, AreasRow = 1, MapRow = 2, StartRow = 3, BackRow = 4;
+    private const int ItemsRow = 0, RoomsRow = 1, StartRow = 2, BackRow = 3;
+
+    /// <summary>ROOM RANDOMIZE's choices in the order it steps through them, each by the words that name it and those that say what it does.</summary>
+    private static readonly (RoomRandomizing Rooms, string Words, string Description)[] RoomChoices =
+    [
+        (RoomRandomizing.None, "menu_none", "randomizer_rooms_none_description"),
+        (RoomRandomizing.Map, "randomizer_map", "randomizer_map_description"),
+        (RoomRandomizing.Areas, "randomizer_areas", "randomizer_areas_description"),
+    ];
 
     /// <summary>Where the description's first line stands, and how far apart its lines are.</summary>
     private const int DescriptionY = 124, DescriptionStep = 12;
@@ -45,8 +54,7 @@ public partial class RandomizerMode : GameMode
     private Func<GameMode>? _afterFade;
     private int _row;
     private bool _items;
-    private bool _areas;
-    private bool _map;
+    private RoomRandomizing _rooms;
     private Task<Generation>? _making;
     private string? _said;
 
@@ -61,7 +69,7 @@ public partial class RandomizerMode : GameMode
     protected override void Enter()
     {
         RandomizerSettings settings = RandomizerSettings.In(Session.Content);
-        (_items, _areas, _map) = (settings.Items, settings.Areas, settings.Map);
+        (_items, _rooms) = (settings.Items, settings.RoomsAtFirst());
         OptionsMenuData data = _data = new OptionsMenuData();
         Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
@@ -129,6 +137,15 @@ public partial class RandomizerMode : GameMode
             return this;
         }
 
+        // Left and right step ROOM RANDOMIZE's choice back and on.
+        int step = input.WasAsked(GameAction.MenuRight) ? 1 : input.WasAsked(GameAction.MenuLeft) ? -1 : 0;
+        if (step != 0 && !taken && _row == RoomsRow)
+        {
+            Sound(menu => menu.SelectSound);
+            StepRooms(step);
+            return this;
+        }
+
         if (!taken && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return this;
         Sound(menu => menu.SelectSound);
@@ -138,13 +155,8 @@ public partial class RandomizerMode : GameMode
                 _items = !_items;
                 ShowToggles();
                 return this;
-            case AreasRow:
-                _areas = !_areas;
-                ShowToggles();
-                return this;
-            case MapRow:
-                _map = !_map;
-                ShowToggles();
+            case RoomsRow:
+                StepRooms(1);
                 return this;
             case StartRow:
                 Begin();
@@ -157,7 +169,7 @@ public partial class RandomizerMode : GameMode
     /// <summary>Begins the game: as authored, with its opening, with every feature off; or once a world of those on is made, at the gunship.</summary>
     private void Begin()
     {
-        var chosen = new Features(_items, _areas, _map);
+        var chosen = new Features(_items, _rooms);
         if (!chosen.Any)
         {
             FadeOutTo(() => new Intro(_newGameLayer));
@@ -168,7 +180,7 @@ public partial class RandomizerMode : GameMode
         RandomizerSettings settings = RandomizerSettings.In(Session.Content);
         Logic logic = Logic.In(Session.Content);
         Engine.World.WorldIndex index = Session.WorldIndex;
-        IReadOnlyList<PoolMap> maps = chosen.Map ? MapPool.In(Session.Content).Maps : [];
+        IReadOnlyList<PoolMap> maps = chosen.Rooms == RoomRandomizing.Map ? MapPool.In(Session.Content).Maps : [];
         EscapeTimes escape = EscapeTimes.In(Session.Content);
         Dictionary<string, ItemType> types = index.ItemTypes.Values.Distinct(StringComparer.Ordinal)
             .ToDictionary(file => file, file => ItemType.Read(Session.Content, file), StringComparer.Ordinal);
@@ -196,9 +208,21 @@ public partial class RandomizerMode : GameMode
     {
         MenuRows rows = _rows ?? throw NotShown();
         rows.Show(ItemsRow, Session.Text.Get(_items ? "menu_on" : "menu_off"));
-        rows.Show(AreasRow, Session.Text.Get(_areas ? "menu_on" : "menu_off"));
-        rows.Show(MapRow, Session.Text.Get(_map ? "menu_on" : "menu_off"));
+        rows.Show(RoomsRow, Session.Text.Get(RoomChoice().Words));
     }
+
+    /// <summary>Steps ROOM RANDOMIZE's choice <paramref name="by"/> on, round again past either end, and says what the choice made does.</summary>
+    private void StepRooms(int by)
+    {
+        int at = Array.FindIndex(RoomChoices, choice => choice.Rooms == _rooms);
+        _rooms = RoomChoices[(((at + by) % RoomChoices.Length) + RoomChoices.Length) % RoomChoices.Length].Rooms;
+        _said = null;
+        ShowToggles();
+        Describe();
+    }
+
+    /// <summary>ROOM RANDOMIZE's choice as it stands.</summary>
+    private (RoomRandomizing Rooms, string Words, string Description) RoomChoice() => RoomChoices.Single(choice => choice.Rooms == _rooms);
 
     private void MoveTo(int row)
     {
@@ -230,7 +254,12 @@ public partial class RandomizerMode : GameMode
         foreach (Label line in _description)
             line.QueueFree();
         _description.Clear();
-        string? words = _said ?? (_row is ItemsRow or AreasRow or MapRow ? Choices[_row] + "_description" : null);
+        string? words = _said ?? _row switch
+        {
+            ItemsRow => "randomizer_items_description",
+            RoomsRow => RoomChoice().Description,
+            _ => null,
+        };
         if (words is null)
             return;
         string[] lines = Session.Text.Get(words).Split('\n');

@@ -40,7 +40,9 @@ public static class Traversal
                 LogicRoom room = logic.Rooms[at.Room];
                 rooms.Add(at.Room);
                 var here = new Situation(holdings, flags, settings, at.Obstacles);
-                if (room.Items.TryGetValue(at.Node, out string? place))
+                // An item is taken only where its lock holds (#4931): one the game puts there only under a state of the world.
+                if (room.Items.TryGetValue(at.Node, out string? place)
+                    && (!room.Locks.TryGetValue(at.Node, out Requirement? taking) || taking.Holds(here)))
                     places.Add(place);
                 if (room.Yields.TryGetValue(at.Node, out IReadOnlyList<string>? yielded))
                     found.UnionWith(yielded);

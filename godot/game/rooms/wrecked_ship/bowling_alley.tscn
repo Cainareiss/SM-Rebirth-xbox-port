@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -62,6 +62,16 @@ Kind = 6
 Parts = Array[ExtResource("1")]([SubResource("r1")])
 
 [sub_resource type="Resource" id="r8"]
+script = ExtResource("1")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r8")])
+
+[sub_resource type="Resource" id="r10"]
 script = ExtResource("1")
 Kind = 4
 Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r5")])
@@ -625,17 +635,17 @@ PresentWhen = SubResource("r1")
 position = Vector2(1336, 184)
 TypeFile = "items/reserve_tank.json"
 RememberedAs = "bowling_alley_chozo_reserve_tank"
-PresentWhen = SubResource("r1")
+PresentWhen = SubResource("r9")
 
 [node name="ItemShell" parent="." instance=ExtResource("15")]
 position = Vector2(1328, 176)
-PresentWhen = SubResource("r8")
+PresentWhen = SubResource("r10")
 
 [node name="MissileTank" parent="." instance=ExtResource("14")]
 position = Vector2(968, 616)
 TypeFile = "items/missile_tank.json"
 RememberedAs = "bowling_alley_exposed_missile_tank"
-PresentWhen = SubResource("r1")
+PresentWhen = SubResource("r9")
 
 [node name="GreyCap" parent="." instance=ExtResource("8")]
 position = Vector2(16, 352)
