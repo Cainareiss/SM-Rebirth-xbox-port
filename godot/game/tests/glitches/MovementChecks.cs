@@ -1068,7 +1068,7 @@ public sealed class MovementChecks
             int x = scenario == 8 ? (left ? 403 : 364) : (left ? 400 : 367);
             return (room, PixelPosition.FromWhole(x, 235), left, (play, samus) =>
             {
-                Game.Settings.PlayerSettings.Moonwalk.Set(play.Session.GameLayer, enabled);
+                Game.Settings.PlayerSettings.Moonwalk.Set(play.Session.Options.Settings, enabled);
                 samus.Inventory.Grant(Equipment.MorphBall);
                 if (medium == 2)
                     samus.Inventory.Grant(Equipment.GravitySuit);
@@ -1112,7 +1112,7 @@ public sealed class MovementChecks
             };
             return (room, PixelPosition.FromWhole(1024, 235), left, (play, samus) =>
             {
-                Game.Settings.PlayerSettings.Moonwalk.Set(play.Session.GameLayer, enabled);
+                Game.Settings.PlayerSettings.Moonwalk.Set(play.Session.Options.Settings, enabled);
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.Inventory.Grant(Equipment.ChargeBeam);
                 if (medium == 2)

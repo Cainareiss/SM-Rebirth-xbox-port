@@ -303,7 +303,7 @@ public sealed class AssetsPreparationChecks
         {
             using var output = new StringWriter();
             using var errors = new StringWriter();
-            int code = AssetsPreparation.Run(Assets, Maker.Words(new LayeredSettings(new Dictionary<string, string>())), arguments, output, errors);
+            int code = AssetsPreparation.Run(Assets, Maker.Words(new SettingValues(new Dictionary<string, string>())), arguments, output, errors);
             Errors = errors.ToString();
             return (code, output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
         }
@@ -328,7 +328,7 @@ public sealed class AssetsPreparationChecks
         public string? Failure { get; set; }
 
         /// <summary>The setup's words in English, whatever the settings.</summary>
-        public override GameText Words(LayeredSettings settings) => GameText.Read("the stand-in maker's words", new Rebirth.Json.JsonReader(
+        public override GameText Words(SettingValues settings) => GameText.Read("the stand-in maker's words", new Rebirth.Json.JsonReader(
             """
             {
               "assets_no_file_at": "There is no file at {path}.",

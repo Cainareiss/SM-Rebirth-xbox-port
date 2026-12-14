@@ -70,7 +70,7 @@ public partial class SuperMetroid : GameDefinition
     /// Normal, as on the cartridge (#3038).
     /// </summary>
     public override GameMode CreateModeForNewGame(GameSession session) =>
-        Settings.CartridgePlay.Holds(session) ? new Intro(new Dictionary<string, string>(session.GameLayer)) : new Menus.DifficultyMode();
+        Settings.CartridgePlay.Holds(session) ? new Intro([]) : new Menus.DifficultyMode();
 
     /// <summary>The game's words are in the language set (<see cref="Settings.PlayerSettings.Language"/>).</summary>
     public override string Language(GameSession session) => Settings.PlayerSettings.Language.In(session.Settings);
@@ -139,7 +139,7 @@ public partial class SuperMetroid : GameDefinition
     }
 
     /// <summary>The game is drawn with the player's RENDERER, or the computer's own for AUTO.</summary>
-    public override Renderer? ChosenRenderer(LayeredSettings settings) => Settings.PlayerSettings.ChosenRenderer(settings);
+    public override Renderer? ChosenRenderer(SettingValues settings) => Settings.PlayerSettings.ChosenRenderer(settings);
 
     /// <summary>A diagnostic run plays every set of the title's demos, straight through, and no title (<see cref="DiagnosticGame"/>).</summary>
     public override GameDefinition CreateDiagnosticGame() => Hosting<DiagnosticGame>(this);

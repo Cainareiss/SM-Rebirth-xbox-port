@@ -57,6 +57,7 @@ public static class MovieStart
         // make of its memory as it stands, which the game loads as a player's.
         CartridgeSave save = CartridgeSave.OfMemory(memory);
         session.Saves.Write(session.Slot, save.Data);
+        save.ApplySettings(session.Options, session.Definition.AllActions);
 
         // Through the title and the choice of saved game, as a player gets to play: confirming until play has control.
         var confirm = new GameInput([GameAction.Confirm], [GameAction.Confirm]);

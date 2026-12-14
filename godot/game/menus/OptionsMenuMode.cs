@@ -16,7 +16,7 @@ namespace Game.Menus;
 /// nowhere: item select on the pause screen opens it alone (<see cref="DebugOver"/>, #4572). It is come to from the home
 /// screen, where what is set is the home layer of the settings that every new game starts from, and over the paused
 /// game, where what is set is that game's own layer, which overrides the home layer for it alone and is kept with its save
-/// as the menu is left, so that going back to the save keeps it (<see cref="LayeredSettings"/>, #4506). Up and down move
+/// as the menu is left, so that going back to the save keeps it (<see cref="SettingValues"/>, #4506). Up and down move
 /// between the rows; left, right and confirm change a setting, confirm opens a page; cancel goes back a page, and from the
 /// first leaves, as confirm does on the row a page is left by. The pointer marks the row it moves onto and confirms the
 /// one it presses; its wheel steps the setting it is over, as left and right do, and elsewhere moves through a page with
@@ -87,7 +87,6 @@ public partial class OptionsMenuMode : GameMode
     private readonly GameMode? _over;
     private readonly GraphicsPreview? _preview;
     private readonly string _room;
-    private Dictionary<string, string> _writes = [];
     private OptionsPage[] _pages = [];
     private OptionsMenuData? _data;
     private IOptionsLook? _look;
@@ -121,8 +120,6 @@ public partial class OptionsMenuMode : GameMode
     private ScreenLayer? _searchLayer;
     private bool _grantedAtEntry;
 
-    /// <summary>Whether a setting of the machine's (the window, the touch controls) was changed, which over play keeps the options as they are at home.</summary>
-    private bool _machineChanged;
 
     /// <summary>A take a tap asked for, waiting out its flash (#4838).</summary>
     private readonly TapTake _tapTake = new();
@@ -206,7 +203,7 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Sets the game's words in <paramref name="language"/>, and goes back to the page it was chosen from, in it.</summary>
     private void ChooseLanguage(string language)
     {
-        PlayerSettings.Language.Set(_writes, language);
+        PlayerSettings.Language.Set(Session.Options.Settings, language);
         ShownSettings.Apply(Session);
         ShowPage(PageNamed(TextPage), 0);
     }
@@ -219,7 +216,6 @@ public partial class OptionsMenuMode : GameMode
     {
         OptionsMenuData data = _data = new OptionsMenuData();
         Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
-        _writes = AtHomeScreen ? Session.Options.Settings : Session.GameLayer;
         _mapping = new ButtonMapping(Session, keepsMenuDirections: false);
         _grantedAtEntry = TesterAssists.Of(Session).Settings.GrantsAllEquipment;
 
@@ -295,12 +291,10 @@ public partial class OptionsMenuMode : GameMode
                 .. under.Select(page => kinds.Any(kind => kind.Name == page.Within) ? page with { Within = ConfigurationPage } : page)];
         }
 
-        // The warning at the foot of the first page at home (#4646): what is set there is the home layer, which every
-        // new game starts from.
         OptionsRow[] listing = [.. kinds.Select(kind => new OptionsRow(kind.Heading, () => "", Opens: kind.Name))];
         return
         [
-            Page(ListingPage, [.. listing, .. quit]) with { Footnote = AtHomeScreen ? Words("menu_home_warning") : null },
+            Page(ListingPage, [.. listing, .. quit]),
             .. kinds.Select(kind => kind with { Within = ListingPage }),
             .. under,
         ];
@@ -312,7 +306,7 @@ public partial class OptionsMenuMode : GameMode
     /// </summary>
     private OptionsPage[] MakePages()
     {
-        LayeredSettings settings = Session.Settings;
+        SettingValues settings = Session.Settings;
         AssistSettings assists = TesterAssists.Of(Session).Settings;
         return
         [
@@ -330,10 +324,10 @@ public partial class OptionsMenuMode : GameMode
                 // The darkness, the visor's light and the effects in depth are the lighting's sub-items: with it off they
                 // are held, the darkness at none and the effects off, the effects being lit by the lighting (#4517).
                 new(Words("menu_darkness"), () => LightsOff() ? "0" : $"{PlayerSettings.Darkness.In(settings)}",
-                    by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff,
+                    by => PlayerSettings.Darkness.Set(Session.Options.Settings, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff,
                     Sub: true, Level: () => LightsOff() ? 0 : PlayerSettings.Darkness.Share(settings)),
                 Level("menu_visor_light", PlayerSettings.VisorLight) with { Locked = LightsOff, Sub = true },
-                Toggle("menu_3d_effects", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
+                Toggle("menu_3d_effects", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(Session.Options.Settings, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
             ], within: GraphicsPage, previews: true),
             Page(DisplayPage, [.. WindowRows(), .. RendererRows()], within: GraphicsPage,
                 notice: RendererAwaitsStart() ? Words("menu_renderer_next_start") : null),
@@ -342,7 +336,7 @@ public partial class OptionsMenuMode : GameMode
                 // The Mapping page's rows go by the style, so MAPPING is the style's sub-item (#4454).
                 // Under TAS SYNC the style is the cartridge's, CLASSIC, whatever is set (#4825).
                 new(Words("menu_style"), () => ChoiceWords(PlayerSettings.ControlStyle, HeldToCartridge() ? PlayerSettings.ControlStyle.Choices[0] : PlayerSettings.ControlStyle.In(settings)),
-                    by => PlayerSettings.ControlStyle.Step(settings, _writes, by), Locked: HeldToCartridge),
+                    by => PlayerSettings.ControlStyle.Step(settings, Session.Options.Settings, by), Locked: HeldToCartridge),
                 Opener(MappingPage, sub: true),
                 PlayFlag("menu_auto_run", PlayerSettings.AutoRun),
                 Flag("menu_haptics", PlayerSettings.Haptics),
@@ -449,17 +443,17 @@ public partial class OptionsMenuMode : GameMode
     {
         if (!GameLoop.WindowIsSettable)
             return [];
-        LayeredSettings settings = Session.Settings;
+        SettingValues settings = Session.Settings;
         return
         [
             // The shape holds in full screen too (#4645); the size there is the screen's own.
             new(Words("menu_aspect_ratio"), () => PlayerSettings.AspectRatio.In(settings),
-                by => SetMachine(() => PlayerSettings.AspectRatio.Step(settings, Session.Options.Settings, by))),
+                by => PlayerSettings.AspectRatio.Step(settings, Session.Options.Settings, by)),
             new(Words("menu_resolution"), () => PlayerSettings.ResolutionOf(settings).In(settings),
-                by => SetMachine(() => PlayerSettings.ResolutionOf(settings).Step(settings, Session.Options.Settings, by)),
+                by => PlayerSettings.ResolutionOf(settings).Step(settings, Session.Options.Settings, by),
                 () => PlayerSettings.FullScreen.In(settings)),
             Toggle("menu_full_screen", () => PlayerSettings.FullScreen.In(settings),
-                on => SetMachine(() => PlayerSettings.FullScreen.Set(Session.Options.Settings, on))),
+                on => PlayerSettings.FullScreen.Set(Session.Options.Settings, on)),
         ];
     }
 
@@ -472,7 +466,7 @@ public partial class OptionsMenuMode : GameMode
     {
         if (!Renderer.AreChosen)
             return [];
-        LayeredSettings settings = Session.Settings;
+        SettingValues settings = Session.Settings;
 
         // A renderer chosen other than the one the game started with is drawn with from its next start: while one is,
         // the page says so, and RESTART starts the game again with it.
@@ -482,7 +476,7 @@ public partial class OptionsMenuMode : GameMode
             new(Words("menu_renderer"), () => ChoiceWords(PlayerSettings.RendererChoice, PlayerSettings.RendererChoice.In(settings)),
                 by =>
                 {
-                    SetMachine(() => PlayerSettings.StepRenderer(settings, Session.Options.Settings, by));
+                    PlayerSettings.StepRenderer(settings, Session.Options.Settings, by);
                     ShowPage(_page, _row);
                 }),
             new(Words("menu_in_use"), () => ChoiceWords(PlayerSettings.RendererChoice, PlayerSettings.NameOf(Renderer.Running)
@@ -511,15 +505,15 @@ public partial class OptionsMenuMode : GameMode
     {
         if (!Godot.OS.HasFeature("android"))
             return [];
-        LayeredSettings settings = Session.Settings;
+        SettingValues settings = Session.Settings;
         return
         [
             Page(TouchPage,
             [
                 Toggle("menu_touch_controls", () => PlayerSettings.TouchControlsShown(settings),
-                    on => SetMachine(() => PlayerSettings.TouchControls.Set(Session.Options.Settings, on))),
+                    on => PlayerSettings.TouchControls.Set(Session.Options.Settings, on)),
                 new(Words("menu_scheme"), () => ChoiceWords(PlayerSettings.TouchScheme, PlayerSettings.TouchScheme.In(settings)),
-                    by => SetMachine(() => PlayerSettings.TouchScheme.Step(settings, Session.Options.Settings, by))),
+                    by => PlayerSettings.TouchScheme.Step(settings, Session.Options.Settings, by)),
                 Opener(TouchMappingPage, MappingPage) with { Locked = () => PlayerSettings.TouchScheme.In(settings) == TouchOverlay.Modern },
             ], within: ControlsPage, values: ControlsValueX),
             .. TouchMappingPages(),
@@ -544,7 +538,7 @@ public partial class OptionsMenuMode : GameMode
     {
         if (!Godot.OS.HasFeature("android"))
             return [];
-        LayeredSettings settings = Session.Settings;
+        SettingValues settings = Session.Settings;
         (string Words, GameAction Action)[] choices = [.. ButtonMapping.Rows(PlayerSettings.ControlStyle.Choices[0]).Where(row => !GameAction.Directions.Contains(row.Action))];
         int At(string control) => Array.FindIndex(choices, choice => choice.Action == PlayerSettings.TouchActionOf(settings, Session.Options, control));
         return
@@ -552,13 +546,12 @@ public partial class OptionsMenuMode : GameMode
             Page(TouchMappingPage,
             [
                 .. TouchButtons.Select(button => new OptionsRow(Words(button.Words), () => Words(At(button.Control) is var at and >= 0 ? choices[at].Words : "menu_none"),
-                    by => SetMachine(() => Session.Options.Settings[PlayerSettings.TouchMappingName(button.Control)] =
-                        choices[(((Math.Max(0, At(button.Control)) + by) % choices.Length) + choices.Length) % choices.Length].Action.Name))),
-                new(Words("menu_reset_to_default"), () => "", OnConfirm: () => SetMachine(() =>
-                {
+                    by => Session.Options.Settings[PlayerSettings.TouchMappingName(button.Control)] =
+                        choices[(((Math.Max(0, At(button.Control)) + by) % choices.Length) + choices.Length) % choices.Length].Action.Name)),
+                new(Words("menu_reset_to_default"), () => "", OnConfirm: () => {
                     foreach ((_, string control) in TouchButtons)
                         Session.Options.Settings.Remove(PlayerSettings.TouchMappingName(control));
-                })),
+                }),
             ], within: TouchPage, values: TouchMappingValueX),
         ];
     }
@@ -566,12 +559,6 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Where the Touch Mapping page's list stands its actions across: clear of SELECT, the longest of them, SELECT SUPER, ending within the screen.</summary>
     private const int TouchMappingValueX = 120;
 
-    /// <summary>Sets a setting of the machine's, as the window's are, noting that the options are to be kept.</summary>
-    private void SetMachine(Action set)
-    {
-        set();
-        _machineChanged = true;
-    }
 
     /// <summary>
     /// The Filter page (#4927): SEARCH, what the list is narrowed to, which confirm asks for; then a row for each preset
@@ -606,7 +593,7 @@ public partial class OptionsMenuMode : GameMode
         bool Chosen() => PlayerSettings.Filter.In(Session.Settings) == preset;
         string folder = FilterPresets.FolderOf(preset);
         string name = !nameShared || folder.Length == 0 ? FilterPresets.NameOf(preset) : $"{folder[(folder.LastIndexOf('/') + 1)..]}/{FilterPresets.NameOf(preset)}";
-        return new(Fitted(name), () => Chosen() ? FilterStatus() : "", _ => PlayerSettings.Filter.Set(_writes, Chosen() ? null : preset), IsOn: Chosen);
+        return new(Fitted(name), () => Chosen() ? FilterStatus() : "", _ => PlayerSettings.Filter.Set(Session.Options.Settings, Chosen() ? null : preset), IsOn: Chosen);
     }
 
     /// <summary>Whether the picture is drawn through the preset chosen: ON, or CAN'T USE when it cannot be.</summary>
@@ -692,7 +679,7 @@ public partial class OptionsMenuMode : GameMode
     {
         if (!on)
         {
-            PlayerSettings.TasSync.Set(_writes, false);
+            PlayerSettings.TasSync.Set(Session.Options.Settings, false);
             return;
         }
 
@@ -704,7 +691,7 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>TAS SYNC confirmed: switched on, and back to its row.</summary>
     private void TurnTasSyncOn()
     {
-        PlayerSettings.TasSync.Set(_writes, true);
+        PlayerSettings.TasSync.Set(Session.Options.Settings, true);
         ShownSettings.Apply(Session);
         Back();
     }
@@ -716,14 +703,14 @@ public partial class OptionsMenuMode : GameMode
     /// A row, named by the words named <paramref name="name"/>, for one of the settings that is on or off: any step changes
     /// it to the other, in the layer this menu sets.
     /// </summary>
-    private OptionsRow Flag(string name, FlagSetting setting) => Toggle(name, () => setting.In(Session.Settings), on => setting.Set(_writes, on));
+    private OptionsRow Flag(string name, FlagSetting setting) => Toggle(name, () => setting.In(Session.Settings), on => setting.Set(Session.Options.Settings, on));
 
     /// <summary>
     /// A row, named by the words named <paramref name="name"/>, for an option that changes play, which TAS SYNC sets aside (<see cref="CartridgePlay"/>): while play is held
     /// to the cartridge's it is held, and shows OFF, as it does nothing then whatever it is set to (#4825).
     /// </summary>
     private OptionsRow PlayFlag(string name, FlagSetting setting) =>
-        Toggle(name, () => CartridgePlay.Allows(Session, setting), on => setting.Set(_writes, on)) with { Locked = HeldToCartridge };
+        Toggle(name, () => CartridgePlay.Allows(Session, setting), on => setting.Set(Session.Options.Settings, on)) with { Locked = HeldToCartridge };
 
     /// <summary>Whether play is held to the cartridge's now, TAS SYNC setting aside the options that change it.</summary>
     private bool HeldToCartridge() => CartridgePlay.Holds(Session);
@@ -760,7 +747,7 @@ public partial class OptionsMenuMode : GameMode
     /// step up or down, in the layer this menu sets.
     /// </summary>
     private OptionsRow Level(string name, LevelSetting setting) =>
-        new(Words(name), () => $"{setting.In(Session.Settings)}", by => setting.Set(_writes, setting.In(Session.Settings) + by * setting.Step),
+        new(Words(name), () => $"{setting.In(Session.Settings)}", by => setting.Set(Session.Options.Settings, setting.In(Session.Settings) + by * setting.Step),
             Level: () => setting.Share(Session.Settings));
 
     /// <summary>A row, named by the words named <paramref name="name"/>, that is on or off: any step changes it to the other.</summary>
@@ -782,7 +769,7 @@ public partial class OptionsMenuMode : GameMode
         int steps = EndingMost / EndingStep + 2;
         int at = PlayerSettings.EndingTime.In(Session.Settings) is { } minutes ? minutes / EndingStep + 1 : 0;
         at = (at + by + steps) % steps;
-        PlayerSettings.EndingTime.Set(_writes, at == 0 ? null : (at - 1) * EndingStep);
+        PlayerSettings.EndingTime.Set(Session.Options.Settings, at == 0 ? null : (at - 1) * EndingStep);
     }
 
     /// <summary>
@@ -1033,15 +1020,9 @@ public partial class OptionsMenuMode : GameMode
         TesterAssists assists = TesterAssists.Of(Session);
         assists.Save();
 
-        // Buttons bound and the window set over play are kept as they are at home: they are the machine's, not the game's.
-        if (!AtHomeScreen && (_mapping is { Changed: true } || _machineChanged))
+        // What is set over play is the options', one set shared by every game (#4647), kept as the menu is left.
+        if (!AtHomeScreen)
             Session.Options.Save();
-
-        // The game's settings set over play are kept with its save as the menu is left, and only then: going back to
-        // the save, as a death does, keeps them (#4506). A game not saved yet has no save to keep them with; its first
-        // save writes them with the rest of it (#4561).
-        if (!AtHomeScreen && Session.Saves.Has(Session.Slot))
-            Session.Saves.KeepSettings(Session.Slot, Session.GameLayer);
         if (!AtHomeScreen && assists.Settings.GrantsAllEquipment && !_grantedAtEntry)
             TesterAssists.GrantEquipment(Session);
     }

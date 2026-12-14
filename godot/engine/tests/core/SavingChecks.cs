@@ -54,8 +54,7 @@ public sealed class SavingChecks
         Expect.True(read.Facts.SequenceEqual(["one"]));
         Expect.Equal(12L, read.PlayUpdates);
         Expect.True(read.GameUpdates is null, "an older save counts no updates of the game");
-        Expect.Equal(0, read.Settings.Count);
-        Expect.Equal("a", read.Controls["jump"]);
+        Expect.Equal(0, read.OldSettings.Count);
 
         saves.Write(1, read);
         string written = File.ReadAllText(Path.Combine(folder, "slot1.json"));

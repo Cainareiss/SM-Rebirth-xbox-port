@@ -52,20 +52,6 @@ public sealed class SaveFile
         }
     }
 
-    /// <summary>
-    /// Keeps <paramref name="settings"/> as the game's layer of settings of the saved game a slot holds
-    /// (<see cref="SaveData.Settings"/>), the rest of it as it was saved: settings changed in play are kept as they are
-    /// changed, so that going back to the save, as a death does, keeps them.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The slot is empty.</exception>
-    public void KeepSettings(int slot, IReadOnlyDictionary<string, string> settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        SaveData saved = Read(slot);
-        saved.Settings = new Dictionary<string, string>(settings);
-        Write(slot, saved);
-    }
-
     /// <summary>Copies one slot's saved game over another's.</summary>
     public void Copy(int from, int to) => Write(to, Read(from));
 

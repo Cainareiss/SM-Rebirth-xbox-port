@@ -18,7 +18,7 @@ public abstract class AssetsMaker
     /// own progress and refusals (<see cref="MakingProgress"/>, <see cref="WrongSourceException"/>) are among them.
     /// </summary>
     /// <param name="settings">The player's settings, as kept from an earlier time: none when there are none.</param>
-    public abstract GameText Words(LayeredSettings settings);
+    public abstract GameText Words(SettingValues settings);
 
     /// <summary>The file names the player may choose among, as the file chooser takes them: "*.bin", say.</summary>
     public abstract IReadOnlyList<string> Filters { get; }

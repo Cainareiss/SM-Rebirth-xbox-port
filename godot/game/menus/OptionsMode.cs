@@ -16,7 +16,7 @@ namespace Game.Menus;
 /// each action of play with what it is bound to: with the mark on an action's row, the next button pressed becomes that
 /// action's, by the <see cref="ButtonMapping"/>; its last two rows leave the page and put the standard buttons back.
 /// The page of special settings shows ICON CANCEL and MOONWALK, and confirming one changes it. The language and the
-/// special settings are set in the game's own layer of settings, chosen for the file, which it starts with. Cancelling
+/// special settings are the player's settings, one set shared by every game (#4647), kept as they change. Cancelling
 /// on the first page goes back to the choice of saved game. Leaving saves the buttons. The pointer marks the row it moves
 /// onto and confirms the one it presses, but for an action's row, whose button it cannot be; its wheel changes a special
 /// setting it is over; and it goes back as cancel does (#4627).
@@ -249,7 +249,8 @@ public partial class OptionsMode : GameMode
             case "english_text" or "japanese_text":
                 // Either row changes the language to the next of the game's, and the cursor goes back to the top: with
                 // the cartridge's two, to the other one (#4834).
-                Settings.PlayerSettings.Language.Step(Session, Session.GameLayer, 1);
+                Settings.PlayerSettings.Language.Step(Session, Session.Options.Settings, 1);
+                Session.Options.Save();
                 Show(Page.Primary);
                 break;
             case "controller_settings":
@@ -365,7 +366,8 @@ public partial class OptionsMode : GameMode
         }
 
         Settings.FlagSetting setting = SpecialSetting(_specialRows[_row]);
-        setting.Set(Session.GameLayer, !setting.In(Session.Settings));
+        setting.Set(Session.Options.Settings, !setting.In(Session.Settings));
+        Session.Options.Save();
         int row = _row;
         Show(Page.Special);
         _row = row;

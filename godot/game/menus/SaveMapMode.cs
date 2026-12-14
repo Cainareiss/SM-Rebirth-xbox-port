@@ -164,12 +164,10 @@ public partial class SaveMapMode : GameMode
     private bool _loadsNext;
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
 
-    /// <summary>The settings chosen for the game as it was chosen, which hold over its saved ones as it loads.</summary>
-    private readonly Dictionary<string, string> _chosen;
 
-    private SaveMapMode(SaveData save, SaveMapData data, Dictionary<string, string> chosen, WorldIndex index)
+    private SaveMapMode(SaveData save, SaveMapData data, WorldIndex index)
     {
-        (_save, _data, _chosen, _index) = (save, data, chosen, index);
+        (_save, _data, _index) = (save, data, index);
         _layout = save.LayoutIn(index);
         _area = AreaOfStation(save.EntryPoint);
     }
@@ -188,19 +186,17 @@ public partial class SaveMapMode : GameMode
     }
 
     /// <summary>
-    /// The map of the saved game in <paramref name="session"/>'s slot, which loads it with <paramref name="chosen"/>
-    /// over its saved settings (<see cref="GameLoad.OfSlot(bool, IReadOnlyDictionary{string, string})"/>); or null when
-    /// the slot holds no game, or holds one saved at no place the map marks, which starts with no map.
+    /// The map of the saved game in <paramref name="session"/>'s slot, which loads it (<see cref="GameLoad.OfSlot(bool)"/>);
+    /// or null when the slot holds no game, or holds one saved at no place the map marks, which starts with no map.
     /// </summary>
-    public static SaveMapMode? Of(GameSession session, IReadOnlyDictionary<string, string> chosen)
+    public static SaveMapMode? Of(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(chosen);
         if (!session.Saves.Has(session.Slot))
             return null;
         SaveData save = session.Saves.Read(session.Slot);
         SaveMapData data = Read(session.Content);
-        return data.Stations.ContainsKey(save.EntryPoint) ? new SaveMapMode(save, data, new Dictionary<string, string>(chosen), session.WorldIndex) : null;
+        return data.Stations.ContainsKey(save.EntryPoint) ? new SaveMapMode(save, data, session.WorldIndex) : null;
     }
 
     /// <summary>The map's data, read from its file.</summary>
@@ -402,7 +398,7 @@ public partial class SaveMapMode : GameMode
         if (_loadsNext)
         {
             Session.Options.Save();
-            return GameLoad.OfSlot(appears: true, _chosen);
+            return GameLoad.OfSlot(appears: true);
         }
 
         SaveMapEntryData entry = _data.Entry;

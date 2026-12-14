@@ -32,7 +32,7 @@ public sealed class ChoiceSetting : Setting
 
     /// <summary>Its choice, as the layers have it.</summary>
     /// <exception cref="InvalidDataException">A layer holds a choice it does not have.</exception>
-    public string In(LayeredSettings settings)
+    public string In(SettingValues settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (settings.Find(Name) is not { } written)
@@ -54,7 +54,7 @@ public sealed class ChoiceSetting : Setting
     }
 
     /// <summary>Sets it in <paramref name="layer"/> to the choice <paramref name="by"/> steps on from what the layers have, round again past either end.</summary>
-    public void Step(LayeredSettings settings, Dictionary<string, string> layer, int by)
+    public void Step(SettingValues settings, Dictionary<string, string> layer, int by)
     {
         int at = Choices.ToList().IndexOf(In(settings));
         Set(layer, Choices[(((at + by) % Choices.Count) + Choices.Count) % Choices.Count]);

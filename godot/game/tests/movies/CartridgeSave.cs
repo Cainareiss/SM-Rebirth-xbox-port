@@ -55,10 +55,30 @@ public sealed class CartridgeSave
         Actions.AngleDown.Name, Actions.AngleUp.Name,
     ];
 
-    private CartridgeSave(SaveData data, IReadOnlyList<string> notCarried) => (Data, NotCarried) = (data, notCarried);
+    private CartridgeSave(SaveData data, Dictionary<string, string> controls, Dictionary<string, string> settings, IReadOnlyList<string> notCarried) =>
+        (Data, FileControls, FileSettings, NotCarried) = (data, controls, settings, notCarried);
 
     /// <summary>The saved game as the game keeps one.</summary>
     public SaveData Data { get; }
+
+    /// <summary>
+    /// The control each action is on, as the cartridge keeps it with this file: the game keeps it with the player's
+    /// settings, one set shared by every game (#4647), which <see cref="ApplySettings"/> sets.
+    /// </summary>
+    public Dictionary<string, string> FileControls { get; }
+
+    /// <summary>The special settings and the language the cartridge keeps with this file, set as <see cref="FileControls"/> are.</summary>
+    public Dictionary<string, string> FileSettings { get; }
+
+    /// <summary>Makes this file's controls and settings the player's in <paramref name="options"/>, its bindings applied for <paramref name="actions"/>.</summary>
+    public void ApplySettings(Options options, IReadOnlyList<GameAction> actions)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        foreach ((string name, string value) in FileSettings)
+            options.Settings[name] = value;
+        options.Controls = new Dictionary<string, string>(FileControls);
+        options.ApplyBindings(actions);
+    }
 
     /// <summary>What the cartridge's saved game holds that the game has no way to hold.</summary>
     public IReadOnlyList<string> NotCarried { get; }
@@ -140,6 +160,8 @@ public sealed class CartridgeSave
     {
         var notCarried = new List<string>();
         var data = new SaveData();
+        var controls = new Dictionary<string, string>();
+        var settings = new Dictionary<string, string>();
 
         // What she carries.
         foreach ((string name, bool owned, bool on) in MovieCheck.EquipmentOf(
@@ -181,14 +203,14 @@ public sealed class CartridgeSave
         for (int index = 0; index < ActionsInOrder.Length; index++)
         {
             int button = Word(run, ButtonsAt + index * 2);
-            data.Controls[ActionsInOrder[index]] = ControlOfButton.TryGetValue(button, out string? control)
+            controls[ActionsInOrder[index]] = ControlOfButton.TryGetValue(button, out string? control)
                 ? control
                 : throw new InvalidDataException($"The saved game puts \"{ActionsInOrder[index]}\" on the button {button:X4}, which is no button an action can be on.");
         }
 
-        Game.Settings.PlayerSettings.Language.Set(data.Settings, Word(run, JapaneseAt) != 0 ? "japanese" : "english");
-        Game.Settings.PlayerSettings.Moonwalk.Set(data.Settings, Word(run, MoonwalkAt) != 0);
-        Game.Settings.PlayerSettings.IconCancel.Set(data.Settings, Word(run, IconCancelAt) != 0);
+        Game.Settings.PlayerSettings.Language.Set(settings, Word(run, JapaneseAt) != 0 ? "japanese" : "english");
+        Game.Settings.PlayerSettings.Moonwalk.Set(settings, Word(run, MoonwalkAt) != 0);
+        Game.Settings.PlayerSettings.IconCancel.Set(settings, Word(run, IconCancelAt) != 0);
 
         // The time played: frames, seconds, minutes and hours, in updates.
         data.PlayUpdates = Word(run, TimeFramesAt) + 60L * (Word(run, TimeFramesAt + 2) + 60L * (Word(run, TimeFramesAt + 4) + 60L * Word(run, TimeFramesAt + 6)));
@@ -267,7 +289,7 @@ public sealed class CartridgeSave
         }
 
         data.Explored.Sort(StringComparer.Ordinal);
-        return new CartridgeSave(data, notCarried);
+        return new CartridgeSave(data, controls, settings, notCarried);
     }
 
     /// <summary>The first cell of the run of eight that byte <paramref name="at"/> of an area's map holds.</summary>

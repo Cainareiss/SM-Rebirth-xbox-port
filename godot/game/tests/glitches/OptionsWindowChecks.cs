@@ -59,8 +59,6 @@ public sealed class OptionsWindowChecks
 
         Expect.Equal("900", play.Session.Options.Settings[PlayerSettings.Resolution.Name]);
         Expect.Equal("true", play.Session.Options.Settings[PlayerSettings.FullScreen.Name]);
-        Expect.False(play.Session.GameLayer.ContainsKey(PlayerSettings.Resolution.Name), "the resolution was set in the game's layer");
-        Expect.False(play.Session.GameLayer.ContainsKey(PlayerSettings.FullScreen.Name), "full screen was set in the game's layer");
         Expect.True(play.Session.Definition.DisplayWindow(play.Session).FullScreen, "the game does not ask to fill the screen");
     }
 
@@ -73,7 +71,7 @@ public sealed class OptionsWindowChecks
     public void FullScreenIsTheWholeScreenAt16X9AndTheStandardScreenAt8X7()
     {
         var layer = new System.Collections.Generic.Dictionary<string, string>();
-        var settings = new LayeredSettings(layer);
+        var settings = new SettingValues(layer);
         Expect.Equal(new Vector2I(1280, 800), PlayerSettings.FullScreenSize(settings, new Vector2I(1280, 800)));
         Expect.Equal(new Vector2I(2560, 1440), PlayerSettings.FullScreenSize(settings, new Vector2I(2560, 1440)));
         PlayerSettings.AspectRatio.Set(layer, "8X7");
@@ -92,7 +90,7 @@ public sealed class OptionsWindowChecks
     public void EveryResolutionTakesTheAspectRatioAndTheDefaultIsTheWindowTheGameOpensIn()
     {
         var layer = new Dictionary<string, string>();
-        var settings = new LayeredSettings(layer);
+        var settings = new SettingValues(layer);
         var opens = new Vector2I(
             ProjectSettings.GetSetting("display/window/size/window_width_override").AsInt32(),
             ProjectSettings.GetSetting("display/window/size/window_height_override").AsInt32());

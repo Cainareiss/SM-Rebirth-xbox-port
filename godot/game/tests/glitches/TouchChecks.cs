@@ -119,7 +119,7 @@ public sealed class TouchChecks
     public void ClassicsButtonsHoldWhatTheyAreMappedTo()
     {
         using GlitchPlay play = Play();
-        Engine.Core.LayeredSettings settings = play.Session.Settings;
+        Engine.Core.SettingValues settings = play.Session.Settings;
         Expect.Equal(GameAction.Jump, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A jumps until mapped");
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchMappingName(Controls.A)] = Actions.Run.Name;
         Expect.Equal(Actions.Run, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A runs, mapped to DASH");
@@ -191,7 +191,7 @@ public sealed class TouchChecks
     {
         const int Wall = 24 * 16;
         var play = new GlitchPlay(GlitchRoom.Open("wall", 32, 16, (column, row) => row == 12 || column == 24), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
-        Game.Settings.PlayerSettings.TasSync.Set(play.Session.GameLayer, false);
+        Game.Settings.PlayerSettings.TasSync.Set(play.Session.Options.Settings, false);
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = touch ? "true" : "false";
         play.Steps(5);
         for (int update = 0; update < 60 && play.Samus.Position.X.Whole < Wall - 70; update++)
@@ -232,7 +232,7 @@ public sealed class TouchChecks
     /// <summary>Until the player sets the scheme, the touch controls are MODERN (#4839).</summary>
     [Check]
     public void ModernIsTheSchemeUntilSet() =>
-        Expect.Equal(TouchOverlay.Modern, Game.Settings.PlayerSettings.TouchScheme.In(new Engine.Core.LayeredSettings(new Dictionary<string, string>())));
+        Expect.Equal(TouchOverlay.Modern, Game.Settings.PlayerSettings.TouchScheme.In(new Engine.Core.SettingValues(new Dictionary<string, string>())));
 
     /// <summary>Play on a floor, Samus standing on it facing right.</summary>
     private static GlitchPlay Play() =>

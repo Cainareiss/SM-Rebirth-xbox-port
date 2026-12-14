@@ -8,7 +8,7 @@ public sealed class PresetSetting(string name) : Setting(name)
     private const string Off = "off";
 
     /// <summary>Its file's place in the folder, as the layers have it; null while it is off, as it is by default.</summary>
-    public string? In(LayeredSettings settings)
+    public string? In(SettingValues settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return settings.Find(Name) is { } text && text != Off ? text : null;

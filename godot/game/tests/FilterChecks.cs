@@ -604,15 +604,14 @@ public sealed class FilterChecks
     }
 
     [Check]
-    public void TheFilterIsOffByDefaultAndTheGameLayerOverridesTheHomeLayer()
+    public void TheFilterIsOffByDefaultAndSetToNoneIsOff()
     {
-        var home = new Dictionary<string, string>();
-        var game = new Dictionary<string, string>();
-        var settings = new LayeredSettings(home, game);
+        var values = new Dictionary<string, string>();
+        var settings = new SettingValues(values);
         Expect.Equal(null, PlayerSettings.Filter.In(settings));
-        PlayerSettings.Filter.Set(home, "crt/royale.slangp");
+        PlayerSettings.Filter.Set(values, "crt/royale.slangp");
         Expect.Equal("crt/royale.slangp", PlayerSettings.Filter.In(settings));
-        PlayerSettings.Filter.Set(game, null);
+        PlayerSettings.Filter.Set(values, null);
         Expect.Equal(null, PlayerSettings.Filter.In(settings));
     }
 }

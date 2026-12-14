@@ -221,13 +221,13 @@ public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next, 
 public partial class GunshipStartThen : GameMode
 {
     public override GameMode Step(GameInput input) =>
-        Game.Menus.GameLoad.OfNewGameAtGunship(new Dictionary<string, string>(), Session.WorldIndex.Authored);
+        Game.Menus.GameLoad.OfNewGameAtGunship([], Session.WorldIndex.Authored);
 }
 
 public partial class SaveMapThen : GameMode
 {
     public override GameMode Step(GameInput input) =>
-        Game.Menus.SaveMapMode.Of(Session, new Dictionary<string, string>()) ?? throw new InvalidOperationException("The first slot holds no game the map marks.");
+        Game.Menus.SaveMapMode.Of(Session) ?? throw new InvalidOperationException("The first slot holds no game the map marks.");
 }
 
 public partial class EquipThen(Func<GameMode> next) : GameMode
@@ -435,7 +435,7 @@ public partial class FxShots : Node
                     return new Game.Menus.DifficultyMode();
                 // A row "randomizer" opens the Randomizer mod's page of features, the mod laid (its row names "_randomizer").
                 if (room.Name.StartsWith("randomizer", StringComparison.Ordinal))
-                    return new Game.Menus.RandomizerMode(new Dictionary<string, string>());
+                    return new Game.Menus.RandomizerMode([]);
                 if (room.Name.StartsWith("options", StringComparison.Ordinal))
                     return new Game.Menus.OptionsMode();
                 if (room.Name.StartsWith("gameover", StringComparison.Ordinal))
@@ -448,7 +448,7 @@ public partial class FxShots : Node
                 // A row "intro" plays the opening from its start, a button tapped every fifty updates to turn its pages;
                 // "introhold" holds shoot from its first update, to skip it.
                 if (room.Name.StartsWith("intro", StringComparison.Ordinal))
-                    return new Game.Cinematics.Intro(new Dictionary<string, string>());
+                    return new Game.Cinematics.Intro([]);
                 // A row "ceresdestruction" plays Ceres's destruction from its start.
                 if (room.Name.StartsWith("ceresdestruction", StringComparison.Ordinal))
                     return new Game.Cinematics.CeresDestruction { LandingRoom = "res://game/rooms/crateria/landing_site.tscn", LandingEntry = "AtZebesArrival" };
@@ -530,12 +530,11 @@ public partial class FxShots : Node
             var saves = new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots);
             foreach ((int slot, bool hard) in new[] { (1, true), (2, false) })
             {
-                var layer = new Dictionary<string, string>();
-                Game.Settings.PlayerSettings.HardMode.Set(layer, hard);
                 saves.Write(slot, new SaveData
                 {
                     Room = "res://game/rooms/crateria/landing_site.tscn", EntryPoint = "Ship", PlayUpdates = 3600 * 75,
-                    Amounts = new() { ["energy"] = 199 }, Capacities = new() { ["energy"] = 299 }, Settings = layer,
+                    Amounts = new() { ["energy"] = 199 }, Capacities = new() { ["energy"] = 299 },
+                    Facts = hard ? [Game.Settings.HardModeRules.Fact] : [],
                 });
             }
         }

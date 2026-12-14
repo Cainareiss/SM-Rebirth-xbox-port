@@ -23,27 +23,18 @@ public partial class GameLoad : GameMode
     /// she lands from there as she did then. With nothing in the slot a new game begins as this game's new games do.
     /// Its own layer of settings is as it was saved, the cartridge's file loaded again, as at the game over.
     /// </summary>
-    public static GameLoad OfSlot(bool appears) => OfSlot(appears, new Dictionary<string, string>());
+    public static GameLoad OfSlot(bool appears) => new(session => Loaded(session, appears));
 
-    /// <summary>
-    /// The game in the session's save slot, as <see cref="OfSlot(bool)"/>, its own layer of settings as it was saved
-    /// with <paramref name="chosen"/> over it: the settings chosen for it as it was chosen, which the cartridge's
-    /// options change for the file before it starts, and which hold over what loading the file gives back.
-    /// </summary>
-    public static GameLoad OfSlot(bool appears, IReadOnlyDictionary<string, string> chosen)
-    {
-        ArgumentNullException.ThrowIfNull(chosen);
-        var over = new Dictionary<string, string>(chosen);
-        return new(session => Loaded(session, appears, over));
-    }
-
-    private static GameMode Loaded(GameSession session, bool appears, Dictionary<string, string> chosen)
+    private static GameMode Loaded(GameSession session, bool appears)
     {
         if (session.LoadSlot() is not { } save)
             return session.Definition.CreateModeForNewGame(session);
         SwitchOnUnswitchable(session);
-        foreach ((string name, string value) in chosen)
-            session.GameLayer[name] = value;
+
+        // A game saved before v2.0.0 kept its difficulty and its world's escape time among its own settings: it records
+        // them now, as a game begun since does, and keeps them so with its next save (#4647).
+        Settings.HardModeRules.TakeUp(session, save);
+        Escape.TakeUp(session, save);
 
         // Loading the game sets the copies of the explored map the cartridge keeps from it; the live map stays.
         KeptExploredMaps.Of(session).LoadFile(session, save);
@@ -71,16 +62,15 @@ public partial class GameLoad : GameMode
     }
 
     /// <summary>
-    /// Where the game chosen on the file select starts, its settings chosen for it there (the game's layer): the map
-    /// of where it was saved, which then loads it; a game saved at no place the map marks, loaded; or, with nothing in
-    /// the slot, a new game as this game's begin.
+    /// Where the game chosen on the file select starts: the map of where it was saved, which then loads it; a game saved
+    /// at no place the map marks, loaded; or, with nothing in the slot, a new game as this game's begin.
     /// </summary>
     public static GameMode OfChosen(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        if (SaveMapMode.Of(session, session.GameLayer) is { } map)
+        if (SaveMapMode.Of(session) is { } map)
             return map;
-        return session.Saves.Has(session.Slot) ? OfSlot(appears: false, session.GameLayer) : session.Definition.CreateModeForNewGame(session);
+        return session.Saves.Has(session.Slot) ? OfSlot(appears: false) : session.Definition.CreateModeForNewGame(session);
     }
 
     /// <summary>
@@ -108,15 +98,15 @@ public partial class GameLoad : GameMode
 
     /// <summary>
     /// A new game, in the game's first room. Whatever came before did with Samus is forgotten: she is as she starts.
-    /// The game's own layer of settings begins as <paramref name="layer"/> has it: its difficulty, chosen for it before
-    /// its opening (#3038). Its world is laid out as <paramref name="layout"/> says. The game is saved to the session's
-    /// slot as it is made, so that it is taken up again at its arrival there, with its layer and its world.
+    /// It begins with <paramref name="facts"/> recorded: its difficulty, chosen for it before its opening (#3038), and a
+    /// randomizer world's escape time. Its world is laid out as <paramref name="layout"/> says. The game is saved to the
+    /// session's slot as it is made, so that it is taken up again at its arrival there, with its facts and its world.
     /// </summary>
-    public static GameLoad OfNewGame(IReadOnlyDictionary<string, string> layer, Engine.World.WorldLayout layout)
+    public static GameLoad OfNewGame(IReadOnlyList<string> facts, Engine.World.WorldLayout layout)
     {
-        ArgumentNullException.ThrowIfNull(layer);
+        ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(layout);
-        return OfNewGameWith(new Dictionary<string, string>(layer), layout,
+        return OfNewGameWith([.. facts], layout,
             static session => (new PlayingMode(), session.Definition.FirstRoom, session.Definition.FirstEntryPoint));
     }
 
@@ -127,11 +117,11 @@ public partial class GameLoad : GameMode
     /// the Landing Site's area's, as at the landing on Zebes. Every item lies in every state of its room
     /// (<see cref="Data.StoryEvents.AllItemsSpawn"/>, #4931), as the randomizer's logic counts on.
     /// </summary>
-    public static GameLoad OfNewGameAtGunship(IReadOnlyDictionary<string, string> layer, Engine.World.WorldLayout layout)
+    public static GameLoad OfNewGameAtGunship(IReadOnlyList<string> facts, Engine.World.WorldLayout layout)
     {
-        ArgumentNullException.ThrowIfNull(layer);
+        ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(layout);
-        return OfNewGameWith(new Dictionary<string, string>(layer), layout, static session =>
+        return OfNewGameWith([.. facts], layout, static session =>
         {
             KeptExploredMaps.Of(session).LoadLive(session.Layout.PlaceOf(Data.Gunship.Room).Area);
             session.Progress.Record(SaveData.SavedAtFact(Data.Gunship.EntryPoint));
@@ -141,13 +131,13 @@ public partial class GameLoad : GameMode
     }
 
     /// <summary>A new game whose play <paramref name="begins"/> gives, with the room and entry point its arrival is saved at.</summary>
-    private static GameLoad OfNewGameWith(Dictionary<string, string> layer, Engine.World.WorldLayout layout,
+    private static GameLoad OfNewGameWith(string[] facts, Engine.World.WorldLayout layout,
         Func<GameSession, (PlayingMode Playing, string Room, string EntryPoint)> begins) => new(session =>
     {
         session.BeginAgain();
         session.UseLayout(layout);
-        foreach ((string name, string value) in layer)
-            session.GameLayer[name] = value;
+        foreach (string fact in facts)
+            session.Progress.Record(fact);
         Assists.TesterAssists.Of(session).AfterNewGame(session);
         (PlayingMode playing, string room, string entryPoint) = begins(session);
         return new Arrival(playing, Arrival.OrdinaryWaits, savesAt: (room, entryPoint));

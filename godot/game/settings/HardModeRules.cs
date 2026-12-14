@@ -10,8 +10,9 @@ namespace Game.Settings;
 /// What hard mode does (#3038): everything VARIA's hard mode does (RandomMetroidSolver at 5ce97e1,
 /// <c>patches/common/src/hard_mode.asm</c> and <c>HardMode/</c>), its refill at save stations
 /// (<c>refill_before_save.asm</c>), and no energy dropped at all, which the owner asked for beyond VARIA. It is chosen as
-/// a file is made and kept with it (<see cref="PlayerSettings.HardMode"/>), and like every option that changes play it is
-/// set aside while play is held to the cartridge's (<see cref="CartridgePlay"/>): then the game is the cartridge's.
+/// a file is made and recorded as a fact of the game, kept with its save (<see cref="Fact"/>), and like every option that
+/// changes play it is set aside while play is held to the cartridge's (<see cref="CartridgePlay"/>): then the game is the
+/// cartridge's.
 /// </summary>
 public static class HardModeRules
 {
@@ -28,14 +29,32 @@ public static class HardModeRules
     private static readonly HitKind[] HerShots =
         [new(HitKinds.Beam), new(HitKinds.Missile), new(HitKinds.SuperMissile), new(HitKinds.Bomb)];
 
-    /// <summary>Whether hard mode holds in <paramref name="session"/> now: the game is on Hard, and play is not held to the cartridge's.</summary>
-    public static bool Holds(GameSession session) => CartridgePlay.Allows(session, PlayerSettings.HardMode);
+    /// <summary>The fact a game on Hard records as it begins (#3038).</summary>
+    public const string Fact = "hard mode";
 
-    /// <summary>Whether the game saved as <paramref name="save"/> is on Hard.</summary>
+    /// <summary>What a save made before v2.0.0 kept among its own settings for a game on Hard (<see cref="SaveData.OldSettings"/>).</summary>
+    private const string OldSetting = "hard_mode";
+
+    /// <summary>Whether hard mode holds in <paramref name="session"/> now: the game is on Hard, and play is not held to the cartridge's.</summary>
+    public static bool Holds(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Progress.Has(Fact) && !CartridgePlay.Holds(session);
+    }
+
+    /// <summary>Whether the game saved as <paramref name="save"/> is on Hard: it recorded so, or kept so among its old settings.</summary>
     public static bool IsOn(SaveData save)
     {
         ArgumentNullException.ThrowIfNull(save);
-        return PlayerSettings.HardMode.In(new LayeredSettings(save.Settings));
+        return save.Facts.Contains(Fact) || save.OldSettings.GetValueOrDefault(OldSetting) == SettingValues.Written(true);
+    }
+
+    /// <summary>A game saved on Hard before v2.0.0, kept so among its old settings, records it as it is loaded, and keeps it with its next save (#4647).</summary>
+    public static void TakeUp(GameSession session, SaveData save)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (IsOn(save))
+            session.Progress.Record(Fact);
     }
 
     /// <summary>

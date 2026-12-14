@@ -78,6 +78,12 @@ public sealed class MoviePlayback : IDisposable
 
             kept.ChosenSlot = CartridgeSave.ChosenSlot(_file.KeptMemory) + 1;
             Begin();
+
+            // The cartridge keeps controls and special settings with each file; the game keeps one set (#4647): the
+            // file the choice begins on gives them, as the file a movie mostly takes up.
+            int chosen = kept.ChosenSlot - 1;
+            if (CartridgeSave.Holds(_file.KeptMemory, chosen))
+                CartridgeSave.OfSlot(_file.KeptMemory, chosen, Engine.Content.ContentLibrary.ForProject()).ApplySettings(Session.Options, _definition.AllActions);
         }
         else
         {

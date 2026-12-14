@@ -42,7 +42,6 @@ public sealed partial class EngineAssetWriter
         ["menu_exit"] = "EXIT",
         ["menu_back"] = "BACK",
         ["menu_quit_to_title"] = "QUIT TO TITLE",
-        ["menu_home_warning"] = "DEFAULTS FOR ALL NEW SAVE FILES",
         ["menu_waiting"] = "...",
 
         // The settings' values.

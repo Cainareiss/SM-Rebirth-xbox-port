@@ -85,7 +85,7 @@ public partial class VisorLight : Node2D
     /// default, and brighter or fainter in step with the setting, none at none. The air takes a light's colour alone,
     /// not its energy (<see cref="AirLight"/>), so its strength is the colour's.
     /// </summary>
-    private static Color InAir(LayeredSettings settings)
+    private static Color InAir(SettingValues settings)
     {
         float strength = Settings.PlayerSettings.VisorLight.In(settings) / (float)Settings.PlayerSettings.DefaultVisorLight;
         return new Color(Visor.R * strength, Visor.G * strength, Visor.B * strength);

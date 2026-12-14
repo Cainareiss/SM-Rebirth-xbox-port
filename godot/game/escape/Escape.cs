@@ -18,14 +18,41 @@ public sealed class Escape : ISessionService
     public const int ZebesTime = 3 * 60 * 100;
 
     /// <summary>
-    /// How long Samus has to leave the planet in a game whose world was laid out anew on a map (the randomizer's MAP),
-    /// set in the game's own layer as it begins: the time of the shortest way from Mother Brain to the ship on its map,
-    /// as Map Rando times it (<see cref="Randomizer.EscapeTimes"/>).
+    /// What a game whose world was laid out anew on a map (the randomizer's MAP) records as it begins, kept with its save:
+    /// how long Samus has to leave the planet there, in hundredths of a second, the time of the shortest way from Mother
+    /// Brain to the ship on its map, as Map Rando times it (<see cref="Randomizer.EscapeTimes"/>).
     /// </summary>
-    public static readonly Settings.TimeSetting WorldsZebesTime = new("zebes_escape_time");
+    public static string ZebesTimeFact(int hundredths) => $"{ZebesTimeFactBegins}{hundredths.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
-    /// <summary>How long Samus has to leave the planet in the game <paramref name="settings"/> are of, in hundredths of a second.</summary>
-    public static int ZebesTimeIn(LayeredSettings settings) => WorldsZebesTime.In(settings) ?? ZebesTime;
+    /// <summary>How each world's escape time fact begins (<see cref="ZebesTimeFact"/>).</summary>
+    private const string ZebesTimeFactBegins = "zebes escape time: ";
+
+    /// <summary>What a save made before v2.0.0 kept among its own settings for its world's escape time (<see cref="SaveData.OldSettings"/>).</summary>
+    private const string OldZebesTimeSetting = "zebes_escape_time";
+
+    /// <summary>How long Samus has to leave the planet in <paramref name="session"/>'s game, in hundredths of a second.</summary>
+    /// <exception cref="InvalidDataException">The game records a time that is not a whole number.</exception>
+    public static int ZebesTimeOf(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        string? fact = session.Progress.Facts.FirstOrDefault(fact => fact.StartsWith(ZebesTimeFactBegins, StringComparison.Ordinal));
+        if (fact is null)
+            return ZebesTime;
+        return int.TryParse(fact[ZebesTimeFactBegins.Length..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int hundredths)
+            ? hundredths : throw new InvalidDataException($"The game records an escape time it cannot read: \"{fact}\".");
+    }
+
+    /// <summary>A game saved before v2.0.0 with its world's escape time among its old settings records it as it is loaded (#4647).</summary>
+    /// <exception cref="InvalidDataException">The time kept is not a whole number.</exception>
+    public static void TakeUp(GameSession session, SaveData save)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(save);
+        if (save.OldSettings.GetValueOrDefault(OldZebesTimeSetting) is not { } kept)
+            return;
+        session.Progress.Record(ZebesTimeFact(int.TryParse(kept, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int hundredths)
+            ? hundredths : throw new InvalidDataException($"The save keeps an escape time it cannot read: \"{kept}\".")));
+    }
 
     /// <summary>Where its readout is while it waits in the middle of the screen, and where it settles, in screen pixels.</summary>
     public const int CentreX = 128, CentreY = 128, SettledX = 220, SettledY = 48;

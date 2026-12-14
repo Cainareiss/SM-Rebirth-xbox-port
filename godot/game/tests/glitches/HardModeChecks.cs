@@ -26,7 +26,7 @@ public sealed class HardModeChecks
         Samus samus = play.Samus;
         var hit = new Hit(30, HitSide.Enemies, HitKind.Contact);
         Expect.Equal(30, samus.EnergyLostTo(hit));
-        PlayerSettings.HardMode.Set(play.Session.GameLayer, true);
+        play.Session.Progress.Record(HardModeRules.Fact);
         Expect.Equal(60, samus.EnergyLostTo(hit));
         samus.Inventory.Grant(Equipment.VariaSuit);
         Expect.Equal(30, samus.EnergyLostTo(hit));
@@ -45,7 +45,7 @@ public sealed class HardModeChecks
         GameSession session = play.Session;
         Expect.Equal(50, HardModeRules.LiquidAdds(session, 0, 50));
         Expect.Equal(150, HardModeRules.LiquidAdds(session, 25, 150));
-        PlayerSettings.HardMode.Set(session.GameLayer, true);
+        session.Progress.Record(HardModeRules.Fact);
         Expect.Equal(100, HardModeRules.LiquidAdds(session, 0, 50));
         Expect.Equal(200, HardModeRules.LiquidAdds(session, 0, 150));
         Expect.Equal(125, HardModeRules.LiquidAdds(session, 25, 50));
@@ -65,7 +65,7 @@ public sealed class HardModeChecks
         GameSession session = play.Session;
         Hit Of(int damage, string kind, HitSide side = HitSide.Player) => new(damage, side, new HitKind(kind));
         Expect.Equal(3, HardModeRules.DamageToEnemies(session, Of(3, HitKinds.Beam)));
-        PlayerSettings.HardMode.Set(session.GameLayer, true);
+        session.Progress.Record(HardModeRules.Fact);
         Expect.Equal(2, HardModeRules.DamageToEnemies(session, Of(3, HitKinds.Beam)));
         Expect.Equal(1, HardModeRules.DamageToEnemies(session, Of(1, HitKinds.Beam)));
         Expect.Equal(50, HardModeRules.DamageToEnemies(session, Of(100, HitKinds.Missile)));
@@ -90,7 +90,7 @@ public sealed class HardModeChecks
         PickupType small = Read("small_energy"), big = Read("big_energy"), missile = Read("missile"), super = Read("super_missile"), bomb = Read("power_bomb");
         foreach (PickupType each in new[] { small, big, missile, super, bomb })
             Expect.True(ReferenceEquals(each, session.Definition.DropLeft(session, each)), $"on Normal {each.Name} is left as rolled");
-        PlayerSettings.HardMode.Set(session.GameLayer, true);
+        session.Progress.Record(HardModeRules.Fact);
         Expect.True(session.Definition.DropLeft(session, small) is null, "on Hard small energy is not left");
         Expect.True(session.Definition.DropLeft(session, big) is null, "on Hard big energy is not left");
         PickupType halved = session.Definition.DropLeft(session, missile) ?? throw new CheckFailedException("on Hard a Missile drop is left");
@@ -138,9 +138,7 @@ public sealed class HardModeChecks
         Expect.True(first is Cinematics.Intro, $"under TAS SYNC a new game opens on the opening, not {first.GetType().Name}");
         first.Free();
 
-        var layer = new Dictionary<string, string>();
-        PlayerSettings.HardMode.Set(layer, true);
-        Expect.True(HardModeRules.IsOn(new SaveData { Settings = layer }), "a game saved on Hard is on Hard");
+        Expect.True(HardModeRules.IsOn(new SaveData { Facts = [HardModeRules.Fact] }), "a game saved on Hard is on Hard");
         Expect.False(HardModeRules.IsOn(new SaveData()), "a game saved without a difficulty is on Normal");
     }
 
@@ -161,7 +159,8 @@ public sealed class HardModeChecks
             },
         };
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(40, 40), Facing.Right);
-        PlayerSettings.HardMode.Set(play.Session.GameLayer, hard);
+        if (hard)
+            play.Session.Progress.Record(HardModeRules.Fact);
         PlayerSettings.TasSync.Set(play.Session.Options.Settings, tasSync);
         Samus samus = play.Samus;
         Inventory inventory = samus.Inventory;

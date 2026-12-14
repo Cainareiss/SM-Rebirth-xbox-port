@@ -6,7 +6,7 @@ namespace Game.Settings;
 public sealed class FlagSetting(string name, bool fallback) : Setting(name)
 {
     /// <summary>Whether it is on, as the layers have it.</summary>
-    public bool In(LayeredSettings settings)
+    public bool In(SettingValues settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return settings.Flag(Name, fallback);
@@ -16,6 +16,6 @@ public sealed class FlagSetting(string name, bool fallback) : Setting(name)
     public void Set(Dictionary<string, string> layer, bool on)
     {
         ArgumentNullException.ThrowIfNull(layer);
-        layer[Name] = LayeredSettings.Written(on);
+        layer[Name] = SettingValues.Written(on);
     }
 }

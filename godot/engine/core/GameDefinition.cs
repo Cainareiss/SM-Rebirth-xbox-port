@@ -221,7 +221,7 @@ public abstract partial class GameDefinition : Resource
     /// when it starts again with a renderer that has changed, and each update, the game being drawn with one chosen
     /// then from its next start.
     /// </summary>
-    public abstract Renderer? ChosenRenderer(LayeredSettings settings);
+    public abstract Renderer? ChosenRenderer(SettingValues settings);
 
     /// <summary>
     /// The game a diagnostic run plays (<see cref="FrameTimes"/>, the game started with <c>--diagnose</c>): this one,

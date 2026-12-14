@@ -58,23 +58,14 @@ public sealed partial class SaveData
     public string EntryPoint { get; set; } = "";
 
     /// <summary>
-    /// The control each action was on when the game was saved, by the action's name, for the actions the game puts on
-    /// a control other than their own; empty in a save made before this was kept.
+    /// The settings a save made from v1.2.0 to before v2.0.0 kept as the game's own, over the options' for it alone; none
+    /// in a save made since, when settings became one set shared by every game (#4647). Read only for what a game kept
+    /// among them that is no setting but a fact of the game (its difficulty, its world's escape time), which the game
+    /// takes up as it loads the save.
     /// </summary>
-    public Dictionary<string, string> Controls { get; set; } = [];
+    public IReadOnlyDictionary<string, string> OldSettings => KeptSettings ?? new Dictionary<string, string>();
 
-    /// <summary>
-    /// The game's layer of the game's own settings (<see cref="GameSession.GameLayer"/>): those set while this game was
-    /// played, each overriding the home layer for this game alone.
-    /// </summary>
-    [JsonIgnore]
-    public Dictionary<string, string> Settings
-    {
-        get => KeptSettings ??= [];
-        set => KeptSettings = value;
-    }
-
-    /// <summary>The game's layer as the save keeps it: missing from a save older than v1.2.0.</summary>
+    /// <summary>The settings as such a save keeps them.</summary>
     [JsonName("Settings")]
     private Dictionary<string, string>? KeptSettings { get; set; }
 
@@ -110,8 +101,6 @@ public sealed partial class SaveData
             CarriedCapacities = inventory.Amounts.Where(amount => inventory.CarriedCapacity(amount) > 0).ToDictionary(amount => amount, inventory.CarriedCapacity),
             Room = room,
             EntryPoint = entryPoint,
-            Controls = new Dictionary<string, string>(session.Options.Controls),
-            Settings = new Dictionary<string, string>(session.GameLayer),
             Layout = session.Layout.IsAuthored ? null : SavedLayout.Of(session.Layout),
         };
     }
@@ -149,8 +138,6 @@ public sealed partial class SaveData
     {
         session.UseLayout(LayoutIn(session.WorldIndex));
         Restore(session.Progress);
-        foreach ((string name, string value) in Settings)
-            session.GameLayer[name] = value;
         Inventory inventory = session.Player.Inventory;
         foreach (string equipment in Owned)
             inventory.Grant(equipment);

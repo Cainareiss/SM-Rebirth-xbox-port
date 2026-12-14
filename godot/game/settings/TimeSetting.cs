@@ -6,7 +6,7 @@ namespace Game.Settings;
 public sealed class TimeSetting(string name) : Setting(name)
 {
     /// <summary>Its hundredths of a second, as the layers have it; null while no layer sets it.</summary>
-    public int? In(LayeredSettings settings)
+    public int? In(SettingValues settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return settings.Find(Name) is null ? null : settings.Number(Name, 0);
@@ -17,6 +17,6 @@ public sealed class TimeSetting(string name) : Setting(name)
     {
         ArgumentNullException.ThrowIfNull(layer);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(hundredths);
-        layer[Name] = LayeredSettings.Written(hundredths);
+        layer[Name] = SettingValues.Written(hundredths);
     }
 }

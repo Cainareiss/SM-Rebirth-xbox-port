@@ -46,7 +46,7 @@ public sealed class LauncherSettingsChecks
             string file = Path.Combine(folder, "options.json");
             File.WriteAllText(file, """{ "Settings": { "resolution": "1080", "full_screen": "true", "darkness": "35" } }""");
             Options options = Options.Load(file, new Dictionary<string, List<string>>());
-            var settings = new LayeredSettings(options.Settings);
+            var settings = new SettingValues(options.Settings);
             Expect.Equal("1080", PlayerSettings.Resolution.In(settings));
             Expect.True(PlayerSettings.FullScreen.In(settings));
             Expect.Equal(35, PlayerSettings.Darkness.In(settings));
@@ -86,12 +86,12 @@ public sealed class LauncherSettingsChecks
     /// <summary>A setting's value with nothing set, as the options file writes it.</summary>
     private static string DefaultOf(Setting setting)
     {
-        var none = new LayeredSettings(new Dictionary<string, string>());
+        var none = new SettingValues(new Dictionary<string, string>());
         return setting switch
         {
-            FlagSetting flag => LayeredSettings.Written(flag.In(none)),
+            FlagSetting flag => SettingValues.Written(flag.In(none)),
             ChoiceSetting choice => choice.In(none),
-            LevelSetting level => LayeredSettings.Written(level.In(none)),
+            LevelSetting level => SettingValues.Written(level.In(none)),
             _ => throw new InvalidOperationException($"The launcher does not show a setting like {setting.Name}."),
         };
     }

@@ -8,7 +8,7 @@ public sealed class MinutesSetting(string name) : Setting(name)
     private const string Off = "off";
 
     /// <summary>Its minutes, as the layers have it; null while it is off, as it is by default.</summary>
-    public int? In(LayeredSettings settings)
+    public int? In(SettingValues settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return settings.Find(Name) is { } text && text != Off ? settings.Number(Name, 0) : null;
@@ -18,6 +18,6 @@ public sealed class MinutesSetting(string name) : Setting(name)
     public void Set(Dictionary<string, string> layer, int? minutes)
     {
         ArgumentNullException.ThrowIfNull(layer);
-        layer[Name] = minutes is { } set ? LayeredSettings.Written(set) : Off;
+        layer[Name] = minutes is { } set ? SettingValues.Written(set) : Off;
     }
 }

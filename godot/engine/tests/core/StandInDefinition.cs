@@ -51,7 +51,7 @@ public partial class StandInDefinition : GameDefinition
     }
 
     /// <inheritdoc/>
-    public override Renderer? ChosenRenderer(LayeredSettings settings) => null;
+    public override Renderer? ChosenRenderer(SettingValues settings) => null;
 
     /// <summary>The stand-in game's diagnostic run plays the stand-in game itself.</summary>
     public override GameDefinition CreateDiagnosticGame() => this;

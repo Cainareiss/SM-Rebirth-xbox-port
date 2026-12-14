@@ -3,56 +3,49 @@ using Engine.Tests.Content;
 
 namespace Engine.Tests.Core;
 
-/// <summary>Checks of a game's own settings read through their layers: the home layer, the game's over it, and the save that keeps the game's.</summary>
-public sealed class LayeredSettingsChecks
+/// <summary>Checks of a game's own settings: one set, the options', shared by every game and kept in the options file (#4647).</summary>
+public sealed class SettingValuesChecks
 {
     [Check]
-    public void ASettingIsReadFromTheTopmostLayerThatHoldsIt()
+    public void ASettingIsReadByNameOrItsReadersDefault()
     {
-        var home = new Dictionary<string, string> { ["lights"] = "false", ["darkness"] = "40" };
-        var game = new Dictionary<string, string> { ["darkness"] = "70" };
-        var settings = new LayeredSettings(home, game);
+        var values = new Dictionary<string, string> { ["lights"] = "false", ["darkness"] = "40" };
+        var settings = new SettingValues(values);
 
         Expect.False(settings.Flag("lights", fallback: true));
-        Expect.Equal(70, settings.Number("darkness", 100));
+        Expect.Equal(40, settings.Number("darkness", 100));
         Expect.True(settings.Flag("effects", fallback: true));
 
-        game.Remove("darkness");
-        Expect.Equal(40, settings.Number("darkness", 100));
-        home.Clear();
+        values.Remove("darkness");
         Expect.Equal(100, settings.Number("darkness", 100));
     }
 
     [Check]
     public void AValueThatCannotBeReadSaysSo()
     {
-        var settings = new LayeredSettings(new Dictionary<string, string> { ["lights"] = "maybe", ["darkness"] = "dim" });
+        var settings = new SettingValues(new Dictionary<string, string> { ["lights"] = "maybe", ["darkness"] = "dim" });
         Expect.Throws<InvalidDataException>(() => settings.Flag("lights", fallback: true));
         Expect.Throws<InvalidDataException>(() => settings.Number("darkness", 100));
     }
 
     [Check]
-    public void TheGameLayerIsKeptWithASaveAndANewGameStartsFromTheHomeLayer()
+    public void NeitherBeginningAGameNorLoadingASaveChangesTheSettings()
     {
         using var game = new StandInGame();
         GameSession session = game.Session;
-        session.Options.Settings["lights"] = "true";
-        session.GameLayer["lights"] = "false";
-        Expect.False(session.Settings.Flag("lights", fallback: true));
+        session.Options.Settings["lights"] = "false";
         SaveData save = SaveData.Capture(session, "b", "West");
 
-        // A game begun again starts from the home layer alone.
+        session.Options.Settings["lights"] = "true";
         session.BeginAgain();
         Expect.True(session.Settings.Flag("lights", fallback: false));
-
-        // A saved game loaded has its own layer back over the home layer.
         save.ApplyTo(session);
-        Expect.False(session.Settings.Flag("lights", fallback: true));
+        Expect.True(session.Settings.Flag("lights", fallback: false));
         session.Player.Free();
     }
 
     [Check]
-    public void TheHomeLayerIsKeptInTheOptionsFile()
+    public void TheSettingsAreKeptInTheOptionsFile()
     {
         using var assets = new TempAssets();
         string file = Path.Combine(assets.Folder, "options.json");

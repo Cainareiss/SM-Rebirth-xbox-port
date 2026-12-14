@@ -33,7 +33,7 @@ public sealed class PlayViewChecks
         Expect.True(wide.Width > view.Width, "with TAS SYNC off, play goes by the wider display");
 
         // A game layer's TAS SYNC wins over the home layer's.
-        PlayerSettings.TasSync.Set(session.GameLayer, true);
+        PlayerSettings.TasSync.Set(session.Options.Settings, true);
         Expect.True(session.PlayView == view, "a game set to TAS SYNC plays by the camera's view");
     }
 }

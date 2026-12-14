@@ -19,7 +19,7 @@ public sealed class CeresPauseChecks
         {
             GlitchRoom room = GlitchRoom.Open("ceres_pause", 16, 16, (_, row) => row == 12) with { Area = Areas.Ceres };
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
-            PlayerSettings.TasSync.Set(play.Session.GameLayer, tasSync);
+            PlayerSettings.TasSync.Set(play.Session.Options.Settings, tasSync);
             play.Step();
             play.Step(GameAction.Pause);
             bool paused = false;

@@ -105,11 +105,10 @@ public partial class DifficultyMode : GameMode
         if (_row == BackRow)
             return GoBack();
         Sound(menu => menu.SelectSound);
-        // The new game's layer begins as chosen for it on the file select, with the difficulty.
-        var layer = new Dictionary<string, string>(Session.GameLayer);
-        PlayerSettings.HardMode.Set(layer, _row == HardRow);
+        // The new game begins with its difficulty recorded.
+        string[] facts = _row == HardRow ? [HardModeRules.Fact] : [];
         // While a mod gives the randomizer, the page of its features comes between the difficulty and the opening.
-        FadeOutTo(Randomizer.RandomizerFiles.AreIn(Session.Content) ? () => new RandomizerMode(layer) : () => new Intro(layer));
+        FadeOutTo(Randomizer.RandomizerFiles.AreIn(Session.Content) ? () => new RandomizerMode(facts) : () => new Intro(facts));
         return this;
     }
 

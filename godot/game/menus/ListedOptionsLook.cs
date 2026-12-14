@@ -20,8 +20,6 @@ public sealed class ListedOptionsLook : IOptionsLook
     /// <summary>Where the line under a heading stands down, between the heading and the rows.</summary>
     private const int SubheadingY = 31;
 
-    /// <summary>Where the line at a page's foot stands down, beneath the rows.</summary>
-    private const int FootnoteY = 200;
 
     /// <summary>How far apart the lines of a page's words above its rows stand, and how many characters a line holds.</summary>
     private const int NoticeStep = 10, NoticeWidth = OptionsMenuLook.ScreenWidth / OptionsMenuLook.CellWidth - 4;
@@ -83,8 +81,6 @@ public sealed class ListedOptionsLook : IOptionsLook
         Add(OptionsMenuLook.Heading(_session, _data, page.Heading, 0, _previews ? PreviewEdge : OptionsMenuLook.ScreenWidth));
         if (page.Subheading is { } subheading)
             Add(Centred("Subheading", subheading, SubheadingY));
-        if (page.Footnote is { } footnote)
-            Add(Centred("Footnote", footnote, FootnoteY));
 
         // The page's words stand where its rows would begin, the rows a line under them.
         IReadOnlyList<string> notice = page.Notice is { } words ? OptionsMenuLook.Wrapped(words, NoticeWidth) : [];

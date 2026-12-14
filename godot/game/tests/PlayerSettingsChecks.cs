@@ -10,7 +10,7 @@ public sealed class PlayerSettingsChecks
     [Check]
     public void WithNothingSetTheLightsAndEffectsAreOnAtTheDefaultDarknessAndTheEndingTakesTheTimePlayed()
     {
-        var settings = new LayeredSettings(new Dictionary<string, string>());
+        var settings = new SettingValues(new Dictionary<string, string>());
         Expect.True(PlayerSettings.Lights.In(settings));
         Expect.True(PlayerSettings.Effects3D.In(settings));
         Expect.Equal(40, PlayerSettings.Darkness.In(settings));
@@ -22,7 +22,7 @@ public sealed class PlayerSettingsChecks
     public void WithNothingSetHapticsAreOnUntilTurnedOff()
     {
         var layer = new Dictionary<string, string>();
-        var settings = new LayeredSettings(layer);
+        var settings = new SettingValues(layer);
         Expect.True(PlayerSettings.Haptics.In(settings));
         PlayerSettings.Haptics.Set(layer, false);
         Expect.False(PlayerSettings.Haptics.In(settings));
@@ -32,7 +32,7 @@ public sealed class PlayerSettingsChecks
     public void TheDarknessIsNoneWhileTheLightsAreOffAndItsShareOtherwise()
     {
         var layer = new Dictionary<string, string>();
-        var settings = new LayeredSettings(layer);
+        var settings = new SettingValues(layer);
         PlayerSettings.Darkness.Set(layer, 20);
         Expect.Equal(0.4f, PlayerSettings.DarknessShare(settings));
         PlayerSettings.Darkness.Set(layer, 100);
@@ -46,7 +46,7 @@ public sealed class PlayerSettingsChecks
     public void TheRendererIsTheComputersOwnUntilChosenAndStepsThroughAutoAndTheRenderersOffered()
     {
         var layer = new Dictionary<string, string>();
-        var settings = new LayeredSettings(layer);
+        var settings = new SettingValues(layer);
         Expect.True(PlayerSettings.ChosenRenderer(settings) is null);
 
         // Stepped on from AUTO, each renderer this computer's game offers is chosen in turn, and then AUTO again.
@@ -66,7 +66,7 @@ public sealed class PlayerSettingsChecks
     public void ALevelIsKeptBetweenNoneAndTheMost()
     {
         var layer = new Dictionary<string, string>();
-        var settings = new LayeredSettings(layer);
+        var settings = new SettingValues(layer);
         PlayerSettings.Darkness.Set(layer, PlayerSettings.FullLevel + PlayerSettings.LevelStep);
         Expect.Equal(PlayerSettings.FullLevel, PlayerSettings.Darkness.In(settings));
         PlayerSettings.Darkness.Set(layer, -PlayerSettings.LevelStep);
@@ -78,16 +78,13 @@ public sealed class PlayerSettingsChecks
     }
 
     [Check]
-    public void TheEndingTimeIsSetInMinutesOrOffAndTheGameLayerOverridesTheHomeLayer()
+    public void TheEndingTimeIsSetInMinutesOrOff()
     {
-        var home = new Dictionary<string, string>();
-        var game = new Dictionary<string, string>();
-        var settings = new LayeredSettings(home, game);
-        PlayerSettings.EndingTime.Set(home, 90);
+        var values = new Dictionary<string, string>();
+        var settings = new SettingValues(values);
+        PlayerSettings.EndingTime.Set(values, 90);
         Expect.Equal(90, PlayerSettings.EndingTime.In(settings));
-        PlayerSettings.EndingTime.Set(game, null);
+        PlayerSettings.EndingTime.Set(values, null);
         Expect.True(PlayerSettings.EndingTime.In(settings) is null);
-        game.Clear();
-        Expect.Equal(90, PlayerSettings.EndingTime.In(settings));
     }
 }

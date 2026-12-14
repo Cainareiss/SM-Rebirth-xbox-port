@@ -41,7 +41,7 @@ public static class PlayerSettings
     public static readonly FlagSetting Effects3D = new("effects_3d", fallback: true);
 
     /// <summary>Whether the effects are drawn in depth: 3D EFFECTS on, and the lights on too, which light them (#4517).</summary>
-    public static bool InDepth(LayeredSettings settings) => Lights.In(settings) && Effects3D.In(settings);
+    public static bool InDepth(SettingValues settings) => Lights.In(settings) && Effects3D.In(settings);
 
     /// <summary>
     /// RESOLUTION (#4446) of the 16X9 window on a computer: its height, sixteen wide for every nine high; 720 by default,
@@ -57,7 +57,7 @@ public static class PlayerSettings
     public static readonly ChoiceSetting CartridgeResolution = new("resolution_8x7", ["672", "896", "1120", "1344", "1568", "1792", "2016"]);
 
     /// <summary>The RESOLUTION of the shape <see cref="AspectRatio"/> names: each shape keeps its own.</summary>
-    public static ChoiceSetting ResolutionOf(LayeredSettings settings) => AspectRatio.In(settings) == CartridgeShape ? CartridgeResolution : Resolution;
+    public static ChoiceSetting ResolutionOf(SettingValues settings) => AspectRatio.In(settings) == CartridgeShape ? CartridgeResolution : Resolution;
 
     /// <summary>
     /// ASPECT RATIO (#4469): the window's shape on a computer, which the sizes <see cref="Resolution"/> offers take,
@@ -101,7 +101,7 @@ public static class PlayerSettings
     private const string Auto = "AUTO";
 
     /// <summary>The renderer chosen, or none for the computer's own.</summary>
-    public static Renderer? ChosenRenderer(LayeredSettings settings) =>
+    public static Renderer? ChosenRenderer(SettingValues settings) =>
         RendererChoice.In(settings) is var chosen && chosen != Auto ? RendererNames[chosen] : null;
 
     /// <summary>The name <see cref="RendererChoice"/> gives <paramref name="renderer"/>, or none for one it does not name.</summary>
@@ -111,7 +111,7 @@ public static class PlayerSettings
     /// Sets in <paramref name="layer"/> the renderer <paramref name="by"/> steps on from the one chosen, among AUTO and
     /// those this computer's game offers, round again past either end.
     /// </summary>
-    public static void StepRenderer(LayeredSettings settings, Dictionary<string, string> layer, int by)
+    public static void StepRenderer(SettingValues settings, Dictionary<string, string> layer, int by)
     {
         string[] offered = [Auto, .. Renderer.Offered.Select(renderer => NameOf(renderer)!)];
         int at = Array.IndexOf(offered, RendererChoice.In(settings));
@@ -119,7 +119,7 @@ public static class PlayerSettings
     }
 
     /// <summary>The window's size the aspect ratio set and its resolution name.</summary>
-    public static Godot.Vector2I WindowSize(LayeredSettings settings)
+    public static Godot.Vector2I WindowSize(SettingValues settings)
     {
         int height = Whole(ResolutionOf(settings).In(settings));
         string[] ratio = AspectRatio.In(settings).Split('X');
@@ -132,7 +132,7 @@ public static class PlayerSettings
     /// the largest whole scale the screen holds, so it shows the standard screen whole and nothing past it, as its
     /// windows do, the rest of the screen padded.
     /// </summary>
-    public static Godot.Vector2I FullScreenSize(LayeredSettings settings, Godot.Vector2I screen)
+    public static Godot.Vector2I FullScreenSize(SettingValues settings, Godot.Vector2I screen)
     {
         if (AspectRatio.In(settings) != CartridgeShape)
             return screen;
@@ -158,7 +158,7 @@ public static class PlayerSettings
     /// the player mapped it to on the TOUCH MAPPING page, the machine's as the buttons are, or, while it is not mapped, the
     /// one the player has on that control; none where there is neither.
     /// </summary>
-    public static GameAction? TouchActionOf(LayeredSettings settings, Options options, string control)
+    public static GameAction? TouchActionOf(SettingValues settings, Options options, string control)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(options);
@@ -173,7 +173,7 @@ public static class PlayerSettings
     /// Whether the controls are laid over play now: as <see cref="TouchControls"/> is set, or, while the player has not
     /// set it, on Android with no controller connected.
     /// </summary>
-    public static bool TouchControlsShown(LayeredSettings settings)
+    public static bool TouchControlsShown(SettingValues settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return settings.Find(TouchControls.Name) is null
@@ -232,7 +232,7 @@ public static class PlayerSettings
     public static readonly LevelSetting Diagonal = new("diagonal", (int)Engine.Input.StickReading.Standard.Diagonal, 90, LevelStep / 2);
 
     /// <summary>How the sticks are read, as <see cref="Deadzone"/> and <see cref="Diagonal"/> have it.</summary>
-    public static Engine.Input.StickReading StickReading(LayeredSettings settings) =>
+    public static Engine.Input.StickReading StickReading(SettingValues settings) =>
         new(Deadzone.In(settings) / (float)FullLevel, Diagonal.In(settings));
 
     /// <summary>The control STYLE (#4295): CLASSIC, the default, GBA or MODERN (<see cref="Settings.ControlStyle"/>).</summary>
@@ -268,11 +268,6 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting ChargeSaw = new("charge_saw", fallback: false);
 
-    /// <summary>
-    /// Hard mode (#3038): chosen as a new file is made and kept with it, never a row of the options menu
-    /// (<see cref="HardModeRules"/>). Off by default.
-    /// </summary>
-    public static readonly FlagSetting HardMode = new("hard_mode", fallback: false);
 
     /// <summary>How loud the music plays, from none to full (#3033).</summary>
     public static readonly LevelSetting MusicVolume = new("music_volume", FullLevel, FullLevel, LevelStep);
@@ -296,6 +291,6 @@ public static class PlayerSettings
     public static readonly MinutesSetting EndingTime = new("ending_time");
 
     /// <summary>The darkness as a share of the usual (<see cref="UsualDarkness"/>), up to two: none while the lights are off.</summary>
-    public static float DarknessShare(LayeredSettings settings) =>
+    public static float DarknessShare(SettingValues settings) =>
         Lights.In(settings) ? Darkness.In(settings) / (float)UsualDarkness : 0;
 }

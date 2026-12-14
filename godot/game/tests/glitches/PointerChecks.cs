@@ -46,7 +46,7 @@ public sealed class PointerChecks
     {
         using GlitchPlay play = Play();
         // The HUD is pressed by nothing while play is held to the cartridge's, as the checks' play is.
-        Game.Settings.PlayerSettings.TasSync.Set(play.Session.GameLayer, false);
+        Game.Settings.PlayerSettings.TasSync.Set(play.Session.Options.Settings, false);
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 5);
         play.Samus.Inventory.Fill(Amounts.Missiles);
         play.Step();

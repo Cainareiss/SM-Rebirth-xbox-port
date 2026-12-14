@@ -5,14 +5,11 @@ using Rebirth.Json;
 namespace Engine.Core;
 
 /// <summary>
-/// The player's settings: which buttons stand for which control, which control each action is on, and the home layer
-/// of the game's own settings. They are kept in one plain text file outside any save slot, and do not change during an
-/// update. A control is a button of the game's own controller, by name. An action is on one control: its own, of the
-/// action's name, unless the game puts it on another (<see cref="Controls"/>); the player's keys and controller's
-/// buttons are bound to controls (<see cref="Bindings"/>). So what a game keeps of its controls with a save, which
-/// control each of its actions is on, is apart from what belongs to the machine it is played on. A save carries the
-/// controls as they stood when it was made (<see cref="SaveData.Controls"/>), for a game that gives a chosen save's
-/// back to the options.
+/// The player's settings: which buttons stand for which control, which control each action is on, and the game's own
+/// settings. They are kept in one plain text file outside any save slot, one set shared by every saved game, which
+/// holds none of them (#4647), and do not change during an update. A control is a button of the game's own controller,
+/// by name. An action is on one control: its own, of the action's name, unless the game puts it on another
+/// (<see cref="Controls"/>); the player's keys and controller's buttons are bound to controls (<see cref="Bindings"/>).
 /// </summary>
 /// <remarks>
 /// The file is written as it was before the game wrote its own JSON (#4793), with names as the code declares them, so
@@ -27,13 +24,10 @@ public sealed partial class Options
     /// <summary>The file the options were loaded from; empty when they were not loaded from one.</summary>
     private string _file = "";
 
-    /// <summary>
-    /// The home layer of the game's own settings (<see cref="LayeredSettings"/>): values by name as text, set before a
-    /// game is begun, which every new game starts from.
-    /// </summary>
+    /// <summary>The game's own settings (<see cref="SettingValues"/>): values by name as text, shared by every game.</summary>
     public Dictionary<string, string> Settings => KeptSettings ??= [];
 
-    /// <summary>The home layer as the file keeps it: missing from a file older than v1.2.0.</summary>
+    /// <summary>The settings as the file keeps them: missing from a file older than v1.2.0.</summary>
     [JsonName("Settings")]
     private Dictionary<string, string>? KeptSettings { get; set; }
 

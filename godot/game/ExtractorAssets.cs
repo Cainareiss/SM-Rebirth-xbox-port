@@ -30,7 +30,7 @@ public abstract class ExtractorAssets : AssetsMaker
     /// is nearest the device's, English when none is near it.
     /// </summary>
     /// <exception cref="InvalidOperationException">The language the player chose is not one the extractor makes.</exception>
-    public override GameText Words(LayeredSettings settings)
+    public override GameText Words(SettingValues settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var languages = new SortedDictionary<string, GameText>(StringComparer.Ordinal);

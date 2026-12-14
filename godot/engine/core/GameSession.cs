@@ -39,7 +39,7 @@ public sealed class GameSession
         Mods = mods;
         Saves = saves;
         Options = options;
-        Settings = new LayeredSettings(options.Settings, GameLayer);
+        Settings = new SettingValues(options.Settings);
         LayMods();
         Random =new GameRandom(definition.CreateRandomSequence());
         Services = definition.CreateServices();
@@ -163,16 +163,8 @@ public sealed class GameSession
     /// </summary>
     public PixelFont? Font => Definition.FontFile.Length == 0 ? null : _font ??= PixelFont.Read(Content, Definition.FontFile);
 
-    /// <summary>
-    /// The game's own settings: the home layer of the options under the game's layer (<see cref="LayeredSettings"/>).
-    /// </summary>
-    public LayeredSettings Settings { get; }
-
-    /// <summary>
-    /// The game's layer of the game's own settings: those set while this game is played, which override the home layer
-    /// for it alone. Begun empty with each game, filled from a save loaded, and kept with each save made.
-    /// </summary>
-    public Dictionary<string, string> GameLayer { get; } = [];
+    /// <summary>The game's own settings: the options', one set shared by every game (<see cref="SettingValues"/>).</summary>
+    public SettingValues Settings { get; }
 
     /// <summary>The world as the game's rooms' scenes give it, read from them once when it is first asked for.</summary>
     public WorldIndex WorldIndex => _worldIndex ??= WorldIndex.Of(Definition, Content);
@@ -197,13 +189,12 @@ public sealed class GameSession
     }
 
     /// <summary>
-    /// Starts the session's game afresh, as after a death or on loading a save: what has happened is forgotten, the
-    /// game's layer of its settings with it, and the player is a new one.
+    /// Starts the session's game afresh, as after a death or on loading a save: what has happened is forgotten, and the
+    /// player is a new one.
     /// </summary>
     public void BeginAgain()
     {
         Progress = new Progress();
-        GameLayer.Clear();
         EnemyPasses = 0;
         PlaceLeftovers = [];
         // A player left in a room went with the room; one that is in no room is done with here.

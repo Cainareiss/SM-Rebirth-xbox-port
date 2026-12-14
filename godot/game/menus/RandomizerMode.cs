@@ -43,7 +43,7 @@ public partial class RandomizerMode : GameMode
     /// <summary>Where the toggles' ON and OFF stand.</summary>
     private const int ValueX = OptionsMenuLook.ScreenWidth - 7 * OptionsMenuLook.CellWidth;
 
-    private readonly Dictionary<string, string> _newGameLayer;
+    private readonly List<string> _newGameFacts;
     private readonly List<Label> _description = [];
     private readonly TapTake _tapTake = new();
     private ScreenLayer? _layer;
@@ -58,11 +58,11 @@ public partial class RandomizerMode : GameMode
     private Task<Generation>? _making;
     private string? _said;
 
-    /// <summary>The page for a new game whose own layer of settings begins as <paramref name="newGameLayer"/> has it.</summary>
-    public RandomizerMode(IReadOnlyDictionary<string, string> newGameLayer)
+    /// <summary>The page for a new game that begins with <paramref name="newGameFacts"/> recorded: its difficulty.</summary>
+    public RandomizerMode(IReadOnlyList<string> newGameFacts)
     {
-        ArgumentNullException.ThrowIfNull(newGameLayer);
-        _newGameLayer = new Dictionary<string, string>(newGameLayer);
+        ArgumentNullException.ThrowIfNull(newGameFacts);
+        _newGameFacts = [.. newGameFacts];
     }
 
     /// <inheritdoc/>
@@ -107,10 +107,10 @@ public partial class RandomizerMode : GameMode
             Generation made = making.GetAwaiter().GetResult();
             if (made.Layout is { } layout)
             {
-                // A world of MAP keeps the time of its own escape in the game's layer, which goes with the game.
+                // A world of MAP records the time of its own escape, which goes with the game.
                 if (made.EscapeTime is { } escapeTime)
-                    Escape.WorldsZebesTime.Set(_newGameLayer, escapeTime);
-                FadeOutTo(() => GameLoad.OfNewGameAtGunship(_newGameLayer, layout));
+                    _newGameFacts.Add(Escape.ZebesTimeFact(escapeTime));
+                FadeOutTo(() => GameLoad.OfNewGameAtGunship(_newGameFacts, layout));
                 return this;
             }
 
@@ -172,7 +172,7 @@ public partial class RandomizerMode : GameMode
         var chosen = new Features(_items, _rooms);
         if (!chosen.Any)
         {
-            FadeOutTo(() => new Intro(_newGameLayer));
+            FadeOutTo(() => new Intro(_newGameFacts));
             return;
         }
 

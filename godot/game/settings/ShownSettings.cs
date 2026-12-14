@@ -102,7 +102,7 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     public static void Apply(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        LayeredSettings settings = session.Settings;
+        SettingValues settings = session.Settings;
         session.Light.Switch(Look.Lighting, PlayerSettings.Lights.In(settings));
         session.Light.Switch(Look.InDepth, PlayerSettings.InDepth(settings));
         session.Light.Darkness = PlayerSettings.DarknessShare(settings);

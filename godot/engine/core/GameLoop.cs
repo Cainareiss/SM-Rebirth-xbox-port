@@ -164,7 +164,7 @@ public partial class GameLoop : Node
             // Either says what it does in the setup's words, in the language of the player's settings, as kept from an
             // earlier time (#4834).
             var assets = new InstalledAssets(definition.AssetsMaker, ContentLibrary.InstalledFolder);
-            GameText SetupText() => assets.Maker.Words(new LayeredSettings(Options.Load(PlayerFiles.PathOf("options.json"), definition.StandardBindings).Settings));
+            GameText SetupText() => assets.Maker.Words(new SettingValues(Options.Load(PlayerFiles.PathOf("options.json"), definition.StandardBindings).Settings));
             string[] arguments = OS.GetCmdlineUserArgs();
             if (AssetsPreparation.IsAsked(arguments))
             {
@@ -246,7 +246,7 @@ public partial class GameLoop : Node
             {
                 _machineRenderer = Renderer.ForMachine();
                 // A diagnostic run is not: its host would lose the game it started (#4907).
-                if (SetRenderer(definition, new LayeredSettings(options.Settings)) && Renderer.StartsAsChosen && !diagnosing
+                if (SetRenderer(definition, new SettingValues(options.Settings)) && Renderer.StartsAsChosen && !diagnosing
                     && _rendererSet?.Renderer is { } chosen && chosen != Renderer.Running)
                 {
                     GD.Print($"Starting again with the renderer chosen, {chosen}, in place of {Renderer.Running}.");
@@ -412,7 +412,7 @@ public partial class GameLoop : Node
     /// Has Godot start with the renderer the game chooses in <paramref name="settings"/>, or the computer's own, when it
     /// is other than it last had: answers whether that changed the renderer Godot starts with.
     /// </summary>
-    private bool SetRenderer(GameDefinition definition, LayeredSettings settings)
+    private bool SetRenderer(GameDefinition definition, SettingValues settings)
     {
         var asked = new StartingRenderer(definition.ChosenRenderer(settings) ?? _machineRenderer);
         if (_rendererSet == asked)

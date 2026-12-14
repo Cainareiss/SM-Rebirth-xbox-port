@@ -179,31 +179,6 @@ public sealed class PauseRingChecks
         return label.IsVisibleInTree() && label.Text.TrimEnd(' ', '>') == play.Session.Text.Get(words);
     }
 
-    /// <summary>
-    /// QUIT TO TITLE leaves the game's own layer of settings behind with the game: the title, and the options laid over
-    /// it, go by the player's own settings alone, so that what the game had changed can be changed there (#4707).
-    /// </summary>
-    [Check]
-    public void QuittingToTheTitleForgetsTheGamesSettings()
-    {
-        GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
-        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
-        play.Session.GameLayer[Game.Settings.PlayerSettings.Moonwalk.Name] = "true";
-        play.Step(GameAction.Pause);
-        StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use");
-        int fadeIn = ((PauseScreen)play.Session.Mode).PageFade.InUpdates;
-        StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [Actions.AngleDown], "L held on the map opens the options");
-        play.Steps(fadeIn);
-
-        // QUIT TO TITLE is the page's last row, up from the first.
-        play.Step(GameAction.MenuUp);
-        play.Step();
-        play.Step(GameAction.Confirm);
-        StepUntil(play, () => play.Session.Mode is TitleMode, [], "QUIT TO TITLE goes to the title");
-        Expect.Equal(0, play.Session.GameLayer.Count, "the game's settings are gone with it");
-        Expect.False(Game.Settings.PlayerSettings.Moonwalk.In(play.Session.Settings), "MOONWALK is the player's own again");
-    }
-
     /// <summary>Plays updates with <paramref name="held"/> held until <paramref name="done"/>; returns how many it took.</summary>
     private static int StepUntil(GlitchPlay play, Func<bool> done, GameAction[] held, string what)
     {

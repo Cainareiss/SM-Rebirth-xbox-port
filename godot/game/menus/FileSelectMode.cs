@@ -282,7 +282,6 @@ public partial class FileSelectMode : GameMode
         if (_row < SavedGames)
         {
             Session.Slot = _row + 1;
-            TakeSlotSettings();
             TakeSlotMaps();
             Sound(screen => screen.SelectSound);
             FrameTimeline turn = Timelines().Get("helmet_turn");
@@ -607,42 +606,6 @@ public partial class FileSelectMode : GameMode
 
         (_cursor ?? throw NotShown()).Visible = asking is not (Asking.CopyDone or Asking.ClearDone);
         PlaceCursor();
-    }
-
-    /// <summary>
-    /// Makes the game's own layer of settings that of the slot just chosen, as the cartridge's settings after a file's
-    /// choosing are that file's: a saved game's as it was saved; a new game's empty, so that it starts from the home
-    /// layer, but where play is held to the cartridge's, as the cartridge's new file has its special settings and
-    /// language (ICON CANCEL and MOONWALK off, English). The cartridge's options, where they follow, change them from
-    /// there. Which control each action of play is on goes the same way: a saved game's as it was saved, and a new
-    /// game's the cartridge's own layout.
-    /// </summary>
-    private void TakeSlotSettings()
-    {
-        Options options = Session.Options;
-        Session.GameLayer.Clear();
-        if (!Session.Saves.Has(Session.Slot))
-        {
-            if (Settings.CartridgePlay.Holds(Session))
-            {
-                Settings.PlayerSettings.IconCancel.Set(Session.GameLayer, false);
-                Settings.PlayerSettings.Moonwalk.Set(Session.GameLayer, false);
-                Settings.PlayerSettings.Language.Set(Session.GameLayer, Settings.LanguageSetting.Default);
-            }
-
-            options.Controls = new Dictionary<string, string>(Session.Definition.StandardControls);
-            options.ApplyBindings(Session.Definition.AllActions);
-            return;
-        }
-
-        SaveData save = Session.Saves.Read(Session.Slot);
-        foreach ((string name, string value) in save.Settings)
-            Session.GameLayer[name] = value;
-        if (save.Controls.Count > 0)
-        {
-            options.Controls = new Dictionary<string, string>(save.Controls);
-            options.ApplyBindings(Session.Definition.AllActions);
-        }
     }
 
     /// <summary>
