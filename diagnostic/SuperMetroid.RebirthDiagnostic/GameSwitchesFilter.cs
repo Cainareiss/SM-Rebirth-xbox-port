@@ -25,6 +25,8 @@ internal static partial class GameSwitchesFilter
         var callback = new KeepGameSwitches((uint)game);
         traces.AddLogfileTraceStream(recording, 0, out _);
         traces.SetOutputFilename(filtered);
+        // Written whole: the relogger otherwise compresses its buffers itself, which left ZPAQ almost nothing to take.
+        traces.SetCompressionMode(false);
         traces.RegisterCallback(callback);
         try
         {
