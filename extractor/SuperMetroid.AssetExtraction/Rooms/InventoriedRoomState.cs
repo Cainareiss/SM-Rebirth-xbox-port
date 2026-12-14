@@ -1,3 +1,4 @@
+using SuperMetroid.AssetExtraction.World.RoomStates;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Fx;
@@ -34,6 +35,10 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 /// </param>
 /// <param name="Headers">The room objects the state's population places.</param>
 /// <param name="Setups">What each of the state's placements sets up: the doors, items and stations it places among it (#2481).</param>
+/// <param name="Collectibles">
+/// The collectibles that can lie in the state: every one any state of its room places, since a randomizer game lays each item
+/// of a room in every state of it (#4931, #4935).
+/// </param>
 /// <param name="Enemies">The enemies the state's population places.</param>
 /// <param name="SetupBehavior">The behaviour the state runs when its room loads.</param>
 /// <param name="MainBehavior">The room behaviour the state runs each frame.</param>
@@ -42,7 +47,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 /// <param name="XrayOverlay">The X-ray reveal's overlay of the state, or null where it has none.</param>
 internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, AreaId Area, IReadOnlySet<int> Placed,
     IReadOnlySet<RoomTerrainReaction> Terrain, IReadOnlySet<RoomTerrainReaction> StraddledShots, IReadOnlySet<RoomObjectKind> Headers,
-    IReadOnlyList<RoomObjectPlacementSetup> Setups,
+    IReadOnlyList<RoomObjectPlacementSetup> Setups, IReadOnlyList<PermanentCollectibleObject> Collectibles,
     IReadOnlySet<EnemyDefinitionId> Enemies, RoomSetupBehavior SetupBehavior, RoomMainBehavior MainBehavior,
     RoomTurningFloor TurningFloor, IReadOnlySet<DoorDefinition> Entrances, XrayRoomOverlayDefinition? XrayOverlay)
 {
@@ -156,13 +161,16 @@ internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, A
     internal bool HoldsBreakingBlocks => HoldsBreakableShotBlocks || HoldsBombBlocks || HoldsCrumbleBlocks || HoldsSpeedBoosterBlocks ||
         HoldsEnemyBreakableBlocks;
 
-    /// <summary>Whether the state's population places a collectible whose kind and presentation <paramref name="placed"/> accepts.</summary>
+    /// <summary>
+    /// Whether a collectible whose kind and presentation <paramref name="placed"/> accepts can lie in the state: one any state of
+    /// its room places (<see cref="Collectibles"/>).
+    /// </summary>
     internal bool PlacesCollectible(Func<InWorldCollectibleKind, CollectiblePresentation, bool> placed)
     {
         Ensure.NotNull(placed);
-        foreach (RoomObjectPlacementSetup setup in Setups)
+        foreach (PermanentCollectibleObject item in Collectibles)
         {
-            if (setup is CollectibleSetup { Item: var item } && placed(item.Kind, item.Presentation))
+            if (placed(item.Kind, item.Presentation))
                 return true;
         }
         return false;
@@ -235,10 +243,20 @@ internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, A
             headers.Add(placement.Kind);
             setups.Add(placement.Setup);
         }
+        var collectibles = new List<PermanentCollectibleObject>();
+        foreach (RoomStateSettings any in RoomStateLists.GetStates(room))
+        {
+            foreach (RoomObjectPlacement placement in any.ObjectPopulation.Placements.Span)
+            {
+                if (placement.Setup is CollectibleSetup { Item: var item })
+                    collectibles.Add(item);
+            }
+        }
         var enemies = new HashSet<EnemyDefinitionId>();
         foreach (RoomEnemyPlacement record in state.EnemyPopulation.Placements.Span)
             enemies.Add(record.DefinitionId);
-        return new InventoriedRoomState(RoomTilesets.Get(state.GraphicsSet), room.Area, placed, reactions, straddledShots, headers, setups, enemies,
+        return new InventoriedRoomState(RoomTilesets.Get(state.GraphicsSet), room.Area, placed, reactions, straddledShots, headers, setups,
+            collectibles, enemies,
             state.SetupBehavior, state.MainBehavior, state.TurningFloor, entrances.ToHashSet(), state.XrayOverlay);
     }
 }

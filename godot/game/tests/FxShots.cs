@@ -198,8 +198,12 @@ public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next, 
         }
 
         if (everyItem is not null)
+        {
             Session.UseLayout(index.Laid(index.Authored.Leads, index.Authored.Items.ToDictionary(item => item.Key, _ => everyItem), index.Authored.Places,
                 new Dictionary<string, Vector2I>()));
+            // Every item in every state of its room, as a randomizer game begins (GameLoad.OfNewGameAtGunship, #4931).
+            Session.Progress.Record(Game.Data.StoryEvents.AllItemsSpawn);
+        }
 
         if (revealAll)
         {
@@ -306,6 +310,9 @@ public partial class FxShots : Node
     [
         // A super missile tank where a randomizer game may lay one: the Hi Jump Energy Tank Room (Upper Norfair's tiles) and
         // the Wrecked Ship's energy tank room, its power off; and that room as it is, its tiles' looks unchanged (#4935).
+        // The Pit Room before Zebes wakes, Old Tourian's tiles: its tank lies there only in a randomizer game, whose items lie
+        // in every state of their room (#4935).
+        ("pit_everyitem-super_missile_tank", "res://game/rooms/crateria/pit.tscn", "ToClimb", 140, 400, Facing.Left, false, 60),
         ("hijumptank_everyitem-super_missile_tank", "res://game/rooms/norfair/hi_jump_energy_tank.tscn", "ToBusinessCenter", -1, -1, Facing.Left, false, 60),
         ("wsenergytank_everyitem-super_missile_tank", "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn", "ToElectricDeath", -1, -1, Facing.Left, false, 60),
         ("wsenergytank", "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn", "ToElectricDeath", -1, -1, Facing.Left, false, 60),
