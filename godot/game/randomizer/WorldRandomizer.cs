@@ -82,7 +82,11 @@ public static class WorldRandomizer
                 laid[place] = type;
             if (Solver.Rounds(logic, leadsTo, laid, typeOf, settings) is not { } rounds)
                 continue;
-            return new Generation(index.Laid(leads, laid, places), rounds, escapeTime);
+            // A world of MAP whose doors between areas are not shuffled lies on one map, and is shown as one (#4928).
+            IReadOnlyDictionary<string, Godot.Vector2I> joinedAt = chosen.Map && !chosen.Areas
+                ? JoinedMap.Offsets(index, leads, places)
+                : new Dictionary<string, Godot.Vector2I>();
+            return new Generation(index.Laid(leads, laid, places, joinedAt), rounds, escapeTime);
         }
 
         return Generation.Failed;

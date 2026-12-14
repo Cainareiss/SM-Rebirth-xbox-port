@@ -180,7 +180,7 @@ public partial class FactThen(string fact, Func<GameMode> next) : GameMode
 /// For a probe: lays the world out as the Randomizer mod's map <paramref name="map"/> does (the authored world for a
 /// negative one), with every area's map revealed where asked, then hands over to the mode it is given.
 /// </summary>
-public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next) : GameMode
+public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next, bool apart = false) : GameMode
 {
     public MapWorldThen() : this(-1, false, () => throw new InvalidOperationException("No next mode.")) { }
 
@@ -190,7 +190,11 @@ public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next) 
         if (map >= 0)
         {
             Game.Randomizer.PoolMap drawn = Game.Randomizer.MapPool.In(Session.Content).Maps[map];
-            Session.UseLayout(index.Laid(drawn.LeadsIn(index), index.Authored.Items, drawn.PlacesOf()));
+            IReadOnlyDictionary<Engine.World.ExitRef, Engine.World.ExitRef?> leads = drawn.LeadsIn(index);
+            IReadOnlyDictionary<string, Engine.World.RoomPlace> places = drawn.PlacesOf();
+            // Laid apart, each area keeps a map of its own, as before a world of MAP was shown as one map (#4928).
+            Session.UseLayout(index.Laid(leads, index.Authored.Items, places,
+                apart ? new Dictionary<string, Vector2I>() : Game.Randomizer.JoinedMap.Offsets(index, leads, places)));
         }
 
         if (revealAll)
@@ -303,6 +307,10 @@ public partial class FxShots : Node
         // The MODS page installing the Randomizer from BROWSE, a shot every ten updates: the bar under WORKING fills as its
         // files download (#4926).
         ("titlemods_progress_then_dcwddcwdc_every10", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 950),
+        // The pause map of a world of MAP, the Randomizer mod's map 0, every map revealed: each area apart, as it was, and the
+        // whole world as one map (#4928).
+        ("pausemap_randomizer_mapworld0_revealall_apart", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 150),
+        ("pausemap_randomizer_mapworld0_revealall", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 150),
         // A new game begun at the gunship, as a randomizer game's is: Samus comes up out of it (#4925).
         ("gunshipstart", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 400),
     ];
@@ -444,10 +452,11 @@ public partial class FxShots : Node
                     return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true, ShownTime = new TimeSpan(1, 23, 45) };
                 if (room.Name.StartsWith("ending", StringComparison.Ordinal))
                     return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true };
-                // A row "_mapworld<N>" plays in the world of the Randomizer mod's map N (#4886), its items as authored; with
-                // "_revealall", every area's map revealed.
+                // A row "_mapworld<N>" plays in the world of the Randomizer mod's map N (#4886), its items as authored, shown as
+                // one map (#4928), or with "_apart" each area on a map of its own; with "_revealall", every area's map revealed.
                 if (System.Text.RegularExpressions.Regex.Match(room.Name, "_mapworld([0-9]+)") is { Success: true } mapWorld)
-                    return new MapWorldThen(int.Parse(mapWorld.Groups[1].Value), room.Name.Contains("_revealall", StringComparison.Ordinal), play);
+                    return new MapWorldThen(int.Parse(mapWorld.Groups[1].Value), room.Name.Contains("_revealall", StringComparison.Ordinal), play,
+                        apart: room.Name.Contains("_apart", StringComparison.Ordinal));
                 if (room.Name.Contains("_revealall", StringComparison.Ordinal))
                     return new MapWorldThen(-1, true, play);
                 // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.

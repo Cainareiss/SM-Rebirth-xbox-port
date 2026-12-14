@@ -21,6 +21,12 @@ public sealed partial class SavedLayout
     /// <summary>Where every room lies on the maps, each as <see cref="RoomPlace.Written"/> writes it, by the room's scene.</summary>
     public Dictionary<string, string> Places { get; set; } = [];
 
+    /// <summary>
+    /// Where each area joined in one map of the world lies on it, by the area, its column and row with a bar between
+    /// them (<see cref="WorldLayout.JoinedAt"/>, #4928); none for a world whose areas each have a map apart.
+    /// </summary>
+    public Dictionary<string, string>? Joined { get; set; }
+
     /// <summary><paramref name="layout"/> as a save keeps it.</summary>
     public static SavedLayout Of(WorldLayout layout)
     {
@@ -30,6 +36,7 @@ public sealed partial class SavedLayout
             Exits = layout.Leads.ToDictionary(lead => lead.Key.Written, lead => lead.Value?.Written ?? ""),
             Items = new Dictionary<string, string>(layout.Items),
             Places = layout.Places.ToDictionary(place => place.Key, place => place.Value.Written),
+            Joined = layout.JoinedAt.Count == 0 ? null : layout.JoinedAt.ToDictionary(joined => joined.Key, joined => $"{joined.Value.X}|{joined.Value.Y}"),
         };
     }
 
@@ -42,6 +49,18 @@ public sealed partial class SavedLayout
         return index.Laid(
             Exits.ToDictionary(lead => ExitRef.Read(lead.Key), lead => lead.Value.Length == 0 ? (ExitRef?)null : ExitRef.Read(lead.Value)),
             Items,
-            Places.ToDictionary(place => place.Key, place => RoomPlace.Read(place.Value)));
+            Places.ToDictionary(place => place.Key, place => RoomPlace.Read(place.Value)),
+            (Joined ?? []).ToDictionary(joined => joined.Key, joined => ReadJoined(joined.Key, joined.Value)));
+    }
+
+    /// <summary>Where the area <paramref name="area"/> lies on one map of the world, as <paramref name="written"/> writes it.</summary>
+    /// <exception cref="InvalidDataException">It is not a column and a row with a bar between them.</exception>
+    private static Godot.Vector2I ReadJoined(string area, string written)
+    {
+        string[] parts = written.Split('|');
+        return parts.Length == 2 && int.TryParse(parts[0], System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out int column)
+            && int.TryParse(parts[1], System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out int row)
+            ? new Godot.Vector2I(column, row)
+            : throw new InvalidDataException($"The area \"{area}\" is joined at \"{written}\", which is not a column and a row with a bar between them.");
     }
 }

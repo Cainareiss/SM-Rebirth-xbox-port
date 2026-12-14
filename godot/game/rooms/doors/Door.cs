@@ -1,4 +1,5 @@
 using Engine.World;
+using Engine.Shared;
 using Godot;
 
 namespace Game;
@@ -57,6 +58,7 @@ public partial class Door : RoomExit
     public override AuthoredExit Authored(string room)
     {
         AuthoredExit exit = base.Authored(room);
-        return new AuthoredDoor(exit.Ref, exit.LeadsTo, exit.ArrivalPoint, Travel, SamusStep, ShowsTilesThrough);
+        return new AuthoredDoor(exit.Ref, exit.LeadsTo, exit.ArrivalPoint, Travel, SamusStep, ShowsTilesThrough,
+            PixelPosition.FromWhole(Mathf.RoundToInt(Position.X), Mathf.RoundToInt(Position.Y)));
     }
 }

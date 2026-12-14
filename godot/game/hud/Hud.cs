@@ -399,17 +399,18 @@ public partial class Hud : GameHud
         if (!minimap.Visible)
             return;
         minimap.Reveals = Assists.TesterAssists.Of(session).Now(session).MapReveal;
-        Area area = Maps.AreaMaps.Of(session, Values.AreaFolder, place.Area);
+        // The map shown is the whole world's where it lies on one map (#4928), Samus's cell where her area lies on it.
+        Area area = Maps.AreaMaps.Shown(session, Values.AreaFolder, place.Area);
         Player samus = room.Player;
-        minimap.Centre = new Vector2I(
-            place.MapCell.X + samus.Position.X.Whole / room.MapCellSize.X,
-            place.MapCell.Y + samus.Position.Y.Whole / room.MapCellSize.Y);
+        var within = new Vector2I(samus.Position.X.Whole / room.MapCellSize.X, samus.Position.Y.Whole / room.MapCellSize.Y);
+        minimap.Centre = Maps.AreaMaps.ShownCell(session, place) + within;
 
         // In the lower floor piece of a sloped hallway the cell above is explored with hers, as the cartridge has it
-        // as it reads the map around her: the hallway's upper corner is no place she can stand in.
-        Vector2I here = minimap.Centre;
+        // as it reads the map around her: the hallway's upper corner is no place she can stand in. Progress keeps her
+        // cells as her area's own map has them.
+        Vector2I here = place.MapCell + within;
         if (here.Y > 0 && session.Progress.IsExplored(place.Area, here.X, here.Y)
-            && area.CellAt(here.X, here.Y) is { ExploresAbove: true })
+            && area.CellAt(minimap.Centre.X, minimap.Centre.Y) is { ExploresAbove: true })
         {
             session.Progress.MarkExplored(place.Area, here.X, here.Y - 1);
         }

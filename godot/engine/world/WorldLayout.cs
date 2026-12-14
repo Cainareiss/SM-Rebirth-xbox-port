@@ -6,18 +6,21 @@ namespace Engine.World;
 /// a fixed fact of a game, the same for the whole of it: a game's file keeps it, and play asks it, never the rooms'
 /// scenes, which are the template it was made from. The authored world (<see cref="WorldIndex.Authored"/>) is one
 /// layout; any other is made from the index (<see cref="WorldIndex.Laid"/>), which checks it covers the whole world.
+/// A world whose rooms all lie on one map, its areas parts of it rather than maps apart, says where each area's map lies
+/// on the whole (<see cref="JoinedAt"/>, #4928).
 /// </summary>
 public sealed class WorldLayout
 {
     private readonly IReadOnlyDictionary<ExitRef, ExitRef?> _leads;
     private readonly IReadOnlyDictionary<string, string> _items;
     private readonly IReadOnlyDictionary<string, RoomPlace> _places;
+    private readonly IReadOnlyDictionary<string, Godot.Vector2I> _joinedAt;
 
     internal WorldLayout(
         IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items, IReadOnlyDictionary<string, RoomPlace> places,
-        bool isAuthored)
+        IReadOnlyDictionary<string, Godot.Vector2I> joinedAt, bool isAuthored)
     {
-        (_leads, _items, _places, IsAuthored) = (leads, items, places, isAuthored);
+        (_leads, _items, _places, _joinedAt, IsAuthored) = (leads, items, places, joinedAt, isAuthored);
     }
 
     /// <summary>Whether this is the world as its scenes give it.</summary>
@@ -31,6 +34,12 @@ public sealed class WorldLayout
 
     /// <summary>Where every room lies on the maps, by its scene.</summary>
     public IReadOnlyDictionary<string, RoomPlace> Places => _places;
+
+    /// <summary>
+    /// Where each area joined in one map of the world lies on it, by the area: how far its own map's cells are moved there
+    /// (#4928). Empty for a world whose areas each have a map apart, as the authored world's do.
+    /// </summary>
+    public IReadOnlyDictionary<string, Godot.Vector2I> JoinedAt => _joinedAt;
 
     /// <summary>
     /// Where the room of the scene <paramref name="room"/> lies on the maps: the area whose map draws it, whose

@@ -518,9 +518,13 @@ station reveals it, and the cell of its top-left corner there; #4886). It is a f
 definition that never changes while it is played. The rooms' scenes are its template: the world's `WorldIndex`, read
 from every room of the game once (`GameDefinition.Rooms`) for a content library, holds every exit as authored
 (`AuthoredExit`, which a game's own exit extends with what a passage needs of it before its room is made: this
-game's `AuthoredDoor`), every item's authored type, every room's authored place and its shape on its map
+game's `AuthoredDoor`, which also says where the door stands, the cell the randomizer's maps join it at), every item's authored type, every room's authored place and its shape on its map
 (`ShapeOf`, `Room.MapCells`), and the room of every entry point (`RoomOfEntry`); it gives the authored world
-(`Authored`) and makes any other (`Laid`), refusing one that leaves out or adds an exit, a place or a room. The session holds the game's
+(`Authored`) and makes any other (`Laid`), refusing one that leaves out or adds an exit, a place or a room. A world
+whose rooms all lie on one map, its areas parts of the whole rather than maps apart, says where each area's map lies
+on it (`JoinedAt`, #4928): a world of the randomizer's MAP with its doors between areas left as the map joins them,
+which `JoinedMap` (`game/randomizer/`) finds from the doors joined across areas as the pool's maps were made; a save
+keeps it (`SavedLayout.Joined`). The session holds the game's
 (`GameSession.Layout`, `UseLayout`): the authored world until a game says otherwise, a loaded game its file's, a
 new game the one it is begun with, a demo the authored world; beginning again keeps it, as a death does. Play asks
 the layout and never the scenes: a door's passage where it leads, an item what it is, a room where it lies
@@ -749,7 +753,12 @@ map made of the pieces of the rooms the layout puts on it, each room's own cells
 in that area's sheets (`AreaSheet`, `Area.Composed`), with the markers on them and the labels nearest them; a half of
 a door the layout walls up comes off (`AreaMarker.Edge`), and a label that names the area a way leads to names where
 it leads now, or is not drawn. A save station's map (`SaveMapMode`) shows the area the station's room lies in, the
-station where its room lies.
+station where its room lies. Where the world lies on one map (`WorldLayout.JoinedAt`), the pause screen and the HUD
+show that one map (`AreaMaps.Shown`, `ShownCell`): every area's map joined where it lies (`Area.Joined`), without the
+labels that name an area a way leads to, each area's share a part (`AreaPart`) whose cells progress keeps explored as
+its own area's map has them and whose map station reveals them; a map of one area is one part of its own, so every
+map asks its parts alike (`Area.PartAt`). The save stations' map and the cartridge's kept explored maps keep each
+area's own.
 
 ### Terrain and blocks
 

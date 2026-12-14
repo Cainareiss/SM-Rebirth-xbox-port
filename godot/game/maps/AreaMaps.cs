@@ -17,7 +17,10 @@ namespace Game.Maps;
 /// </summary>
 /// <remarks>
 /// Each look of the maps (the pause screen's, the HUD's, the save stations') is a folder of area files laid out alike;
-/// a map is asked for by its look's folder and its area's name.
+/// a map is asked for by its look's folder and its area's name. In a world whose rooms all lie on one map
+/// (<see cref="WorldLayout.JoinedAt"/>, #4928), the pause screen and the HUD show that one map (<see cref="Shown"/>):
+/// every area's map joined where it lies on the whole, without the labels that name an area a way leads to, as no way
+/// leads off the map; the save stations' map and the cartridge's kept explored maps keep each area's own.
 /// </remarks>
 public static class AreaMaps
 {
@@ -53,6 +56,45 @@ public static class AreaMaps
         lock (made)
             made[key] = composed;
         return composed;
+    }
+
+    /// <summary>
+    /// The map the pause screen and the HUD show for <paramref name="area"/> in the look whose files are in
+    /// <paramref name="folder"/>, as the session's world lies: where the world lies on one map with the area joined in it,
+    /// the whole map, named for the area (<see cref="Area.Joined"/>); otherwise the area's own (<see cref="Of(GameSession, string, string)"/>).
+    /// </summary>
+    public static Area Shown(GameSession session, string folder, string area)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        WorldLayout layout = session.Layout;
+        if (!layout.JoinedAt.ContainsKey(area))
+            return Of(session, layout, folder, area);
+        Dictionary<string, Area> made = Made.GetOrCreateValue(layout);
+        string key = $"joined:{folder}/{area}";
+        lock (made)
+        {
+            if (made.TryGetValue(key, out Area? map))
+                return map;
+        }
+
+        Area joined = Area.Joined(area, layout.JoinedAt.OrderBy(each => each.Key, StringComparer.Ordinal).Select(each =>
+        {
+            Area own = Of(session, layout, folder, each.Key);
+            return (Area.Composed(own.Name, own.RevealedBy, own.TileSize, own.Cells, own.Markers, own.Labels.Where(label => NamedArea(label) is null)), each.Value);
+        }));
+        lock (made)
+            made[key] = joined;
+        return joined;
+    }
+
+    /// <summary>
+    /// Where the cell at <paramref name="place"/>'s corner lies on the map <see cref="Shown"/> gives for its area: on the
+    /// whole map where its area is joined in one, as far from its own map's as the area lies; otherwise where it is.
+    /// </summary>
+    public static Vector2I ShownCell(GameSession session, RoomPlace place)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Layout.JoinedAt.TryGetValue(place.Area, out Vector2I joinedAt) ? place.MapCell + joinedAt : place.MapCell;
     }
 
     /// <summary>The file of <paramref name="area"/>'s map in the look whose files are in <paramref name="folder"/>.</summary>

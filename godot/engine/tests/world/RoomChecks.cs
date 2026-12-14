@@ -295,7 +295,7 @@ public sealed class RoomChecks
         world.Room.Area = "caves";
         world.Room.MapCell = new Vector2I(4, 7);
         world.LayOut(index => index.Laid(
-            index.Authored.Leads, index.Authored.Items, new Dictionary<string, RoomPlace> { ["Room"] = new("lake", new Vector2I(10, 2)) }));
+            index.Authored.Leads, index.Authored.Items, new Dictionary<string, RoomPlace> { ["Room"] = new("lake", new Vector2I(10, 2)) }, new Dictionary<string, Vector2I>()));
         world.Setup();
         world.Step(1);
         Expect.True(world.Session.Progress.IsExplored("lake", 11, 2));

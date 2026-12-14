@@ -62,7 +62,10 @@ public partial class MapJudge : Node
             var passed = new List<int>();
             for (int at = 0; at < candidates.Maps.Count; at++)
             {
-                WorldLayout laid = index.Laid(candidates.Maps[at].LeadsIn(index), index.Authored.Items, candidates.Maps[at].PlacesOf());
+                // A map whose areas cannot be joined into one, as the pause screen shows a world of MAP (#4928), fails loudly.
+                IReadOnlyDictionary<ExitRef, ExitRef?> leads = candidates.Maps[at].LeadsIn(index);
+                IReadOnlyDictionary<string, RoomPlace> places = candidates.Maps[at].PlacesOf();
+                WorldLayout laid = index.Laid(leads, index.Authored.Items, places, JoinedMap.Offsets(index, leads, places));
                 Reached reached = Traversal.Of(logic, laid.LeadsTo, everything, settings);
                 int? escapeTime = escape.Hundredths(laid.LeadsTo, settings);
                 if (reached.Finishes && escapeTime is not null)

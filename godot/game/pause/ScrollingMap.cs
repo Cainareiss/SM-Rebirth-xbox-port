@@ -136,8 +136,8 @@ public partial class ScrollingMap : Node2D
     }
 
     /// <summary>
-    /// The bounds of <paramref name="area"/>'s map, in its pixels: those of what it shows once had, or of what has
-    /// been explored while it is not.
+    /// The bounds of <paramref name="area"/>'s map, in its pixels: of each of its parts (<see cref="Area.Parts"/>), what it
+    /// shows once had, or what has been explored of it while it is not; an area's own map is one part.
     /// </summary>
     private static Rect2I BoundsOf(ScrollingMapData data, Area area, Progress progress)
     {
@@ -145,12 +145,16 @@ public partial class ScrollingMap : Node2D
         ArgumentNullException.ThrowIfNull(area);
         ArgumentNullException.ThrowIfNull(progress);
         int cell = data.Cell;
-        bool had = area.RevealedBy.Length > 0 && progress.Has(area.RevealedBy);
         // What has been explored counts wherever it is, a place whose cell shows nothing too, as the cartridge's
         // map counts every explored place.
-        List<Vector2I> counted = had
-            ? [.. area.Cells.Where(found => !found.Secret).Select(found => found.Place)]
-            : [.. progress.Explored.Where(found => found.Area == area.Name).Select(found => new Vector2I(found.Column, found.Row))];
+        var counted = new List<Vector2I>();
+        foreach (AreaPart part in area.Parts)
+        {
+            bool had = part.RevealedBy.Length > 0 && progress.Has(part.RevealedBy);
+            counted.AddRange(had
+                ? area.Cells.Where(found => !found.Secret && area.PartAt(found.Place) == part).Select(found => found.Place)
+                : progress.Explored.Where(found => found.Area == part.Area).Select(found => new Vector2I(found.Column, found.Row) + part.Offset));
+        }
         EdgesData none = data.Unrevealed;
         int left = counted.Count > 0 ? counted.Min(found => found.X) : none.Left;
         int right = counted.Count > 0 ? counted.Max(found => found.X) : none.Right;

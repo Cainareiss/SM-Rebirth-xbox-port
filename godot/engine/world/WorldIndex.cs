@@ -29,6 +29,7 @@ public sealed class WorldIndex
             exits.Values.ToDictionary(exit => exit.Ref, exit => exit.LeadsTo),
             new Dictionary<string, string>(itemTypes, StringComparer.Ordinal),
             new Dictionary<string, RoomPlace>(places, StringComparer.Ordinal),
+            new Dictionary<string, Vector2I>(StringComparer.Ordinal),
             isAuthored: true);
     }
 
@@ -79,17 +80,21 @@ public sealed class WorldIndex
     /// <summary>
     /// The layout in which the exits lead as <paramref name="leads"/> says, null for nowhere, the items lie as
     /// <paramref name="items"/> says and the rooms lie on the maps as <paramref name="places"/> says: it must name
-    /// every exit, every place an item lies and every room of the world, and nothing else.
+    /// every exit, every place an item lies and every room of the world, and nothing else. <paramref name="joinedAt"/> says
+    /// where each area joined in one map of the world lies on it (<see cref="WorldLayout.JoinedAt"/>): none for a world
+    /// whose areas each have a map apart.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// It leaves out or adds an exit, a place or a room, or leads to an exit the world has not.
+    /// It leaves out or adds an exit, a place or a room, leads to an exit the world has not, or joins an area no room of it is in.
     /// </exception>
     public WorldLayout Laid(
-        IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items, IReadOnlyDictionary<string, RoomPlace> places)
+        IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items, IReadOnlyDictionary<string, RoomPlace> places,
+        IReadOnlyDictionary<string, Vector2I> joinedAt)
     {
         ArgumentNullException.ThrowIfNull(leads);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(places);
+        ArgumentNullException.ThrowIfNull(joinedAt);
         var mistakes = new List<string>();
         mistakes.AddRange(_exits.Keys.Where(exit => !leads.ContainsKey(exit)).Select(exit => $"It says nothing of the exit {exit}."));
         mistakes.AddRange(leads.Keys.Where(exit => !_exits.ContainsKey(exit)).Select(exit => $"It names {exit}, which the world has not."));
@@ -99,12 +104,14 @@ public sealed class WorldIndex
         mistakes.AddRange(items.Where(item => item.Value.Length == 0).Select(item => $"It names no item type at \"{item.Key}\"."));
         mistakes.AddRange(_places.Keys.Where(room => !places.ContainsKey(room)).Select(room => $"It says nothing of the place of the room \"{room}\"."));
         mistakes.AddRange(places.Keys.Where(room => !_places.ContainsKey(room)).Select(room => $"It places the room \"{room}\", which the world has not."));
+        mistakes.AddRange(joinedAt.Keys.Where(area => !places.Values.Any(place => place.Area == area)).Select(area => $"It joins the area \"{area}\" in one map, which no room of it is in."));
         if (mistakes.Count > 0)
             throw new InvalidOperationException("The layout does not fit the world:\n" + string.Join("\n", mistakes));
         return new WorldLayout(
             new Dictionary<ExitRef, ExitRef?>(leads),
             new Dictionary<string, string>(items, StringComparer.Ordinal),
             new Dictionary<string, RoomPlace>(places, StringComparer.Ordinal),
+            new Dictionary<string, Vector2I>(joinedAt, StringComparer.Ordinal),
             isAuthored: false);
     }
 

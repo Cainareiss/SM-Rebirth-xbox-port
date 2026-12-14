@@ -99,7 +99,7 @@ public sealed class RandomizerChecks
         {
             [hall] = other.Ref, [other.Ref] = hall, [statue] = otherTo, [otherTo] = statue,
         };
-        play.Session.UseLayout(index.Laid(leads, index.Authored.Items, index.Authored.Places));
+        play.Session.UseLayout(index.Laid(leads, index.Authored.Items, index.Authored.Places, new Dictionary<string, Vector2I>()));
 
         Samus samus = play.Samus;
         samus.ChangeState(new RunningState());
@@ -128,7 +128,7 @@ public sealed class RandomizerChecks
         Expect.True(maps.Count > 0, "the pool has maps");
         for (int at = 0; at < maps.Count; at++)
         {
-            WorldLayout laid = index.Laid(maps[at].LeadsIn(index), index.Authored.Items, maps[at].PlacesOf());
+            WorldLayout laid = index.Laid(maps[at].LeadsIn(index), index.Authored.Items, maps[at].PlacesOf(), new Dictionary<string, Vector2I>());
             Expect.True(Traversal.Of(logic, laid.LeadsTo, everything, settings).Finishes, $"on map {at} the end is reached holding everything");
             Expect.True(Traversal.Of(logic, laid.LeadsTo, nothing, settings).Places.Count > 0, $"on map {at} an item is reached from the ship holding nothing");
             Expect.True(escape.Hundredths(laid.LeadsTo, settings) is not null, $"on map {at} the escape is timed");
@@ -161,7 +161,38 @@ public sealed class RandomizerChecks
         Expect.True(index.Rooms.Any(room => layout.PlaceOf(room).Area != index.PlaceOf(room).Area), "some room lies on another area's map");
         Expect.True(Solver.Rounds(logic, layout.LeadsTo, layout.Items, typeOf, settings) is not null, "the world is finishable");
         Expect.Equal(EscapeTimes.In(RandomizerContent()).Hundredths(layout.LeadsTo, settings), made.EscapeTime);
+        // Its doors between areas not shuffled, it lies on one map, every area of Zebes joined in it (#4928).
+        Expect.Equal(string.Join(",", ZebesAreas()), string.Join(",", layout.JoinedAt.Keys.Order(StringComparer.Ordinal)));
     }
+
+    /// <summary>
+    /// Every map of the pool joins into one map of the world (#4928): its doors joined across areas agree where each area
+    /// of Zebes lies on it, every area of Zebes is joined, and on the pause screen's and the HUD's maps no two areas' cells
+    /// or markers fall at one place (<see cref="Area.Joined"/> refuses that).
+    /// </summary>
+    [Check]
+    public void EveryMapOfThePoolJoinsIntoOneMapOfTheWorld()
+    {
+        using var play = new Glitches.GlitchPlay("res://game/rooms/crateria/landing_site.tscn", PixelPosition.FromWhole(1152, 1160), Facing.Right, null);
+        WorldIndex index = play.Session.WorldIndex;
+        IReadOnlyList<PoolMap> maps = MapPool.In(RandomizerContent()).Maps;
+        for (int at = 0; at < maps.Count; at++)
+        {
+            IReadOnlyDictionary<ExitRef, ExitRef?> leads = maps[at].LeadsIn(index);
+            IReadOnlyDictionary<string, RoomPlace> places = maps[at].PlacesOf();
+            IReadOnlyDictionary<string, Vector2I> joined = JoinedMap.Offsets(index, leads, places);
+            Expect.Equal(string.Join(",", ZebesAreas()), string.Join(",", joined.Keys.Order(StringComparer.Ordinal)), $"on map {at} every area of Zebes is joined");
+            WorldLayout layout = index.Laid(leads, index.Authored.Items, places, joined);
+            foreach (string look in new[] { "areas", "hud/areas" })
+            {
+                Area whole = Area.Joined(Data.Areas.Crateria, joined.Select(each => (Maps.AreaMaps.Of(play.Session, layout, look, each.Key), each.Value)));
+                Expect.True(whole.Cells.All(cell => cell.Place.X >= 0 && cell.Place.Y >= 0), $"on map {at} the {look} whole map begins at its corner");
+            }
+        }
+    }
+
+    /// <summary>The areas of Zebes, by name, in order: all but Ceres.</summary>
+    private static string[] ZebesAreas() => [.. Data.Areas.All.Where(area => area != Data.Areas.Ceres).Order(StringComparer.Ordinal)];
 
     /// <summary>
     /// A world of all three features, the rooms laid out on a map of the pool, the doors between its areas shuffled and
@@ -175,6 +206,8 @@ public sealed class RandomizerChecks
         Generation made = WorldRandomizer.Generate(new Features(Items: true, Areas: true, Map: true), settings, logic, index, maps, EscapeTimes.In(RandomizerContent()), typeOf, seed: 4);
         WorldLayout layout = made.Layout ?? throw new CheckFailedException("No world of ITEMS, AREAS and MAP was made.");
         Expect.True(Solver.Rounds(logic, layout.LeadsTo, layout.Items, typeOf, settings) is not null, "the world is finishable");
+        // Its doors between areas shuffled, its areas are joined only by those, and each keeps a map apart (#4928).
+        Expect.Equal(0, layout.JoinedAt.Count);
     }
 
     /// <summary>
@@ -187,7 +220,7 @@ public sealed class RandomizerChecks
         using var play = new Glitches.GlitchPlay("res://game/rooms/crateria/landing_site.tscn", PixelPosition.FromWhole(1152, 1160), Facing.Right, null);
         WorldIndex index = play.Session.WorldIndex;
         PoolMap map = MapPool.In(RandomizerContent()).Maps[0];
-        WorldLayout layout = index.Laid(map.LeadsIn(index), index.Authored.Items, map.PlacesOf());
+        WorldLayout layout = index.Laid(map.LeadsIn(index), index.Authored.Items, map.PlacesOf(), new Dictionary<string, Vector2I>());
         foreach (string look in new[] { "areas", "hud/areas", "menus/save_map/areas" })
         {
             foreach (string area in index.Rooms.Select(room => layout.PlaceOf(room).Area).Where(area => area.Length > 0).Distinct())

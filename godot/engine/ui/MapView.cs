@@ -114,8 +114,21 @@ public partial class MapView : Node2D
         return cell.X >= first.X && cell.X < first.X + Window.X && cell.Y >= first.Y && cell.Y < first.Y + Window.Y;
     }
 
-    /// <summary>Whether the player has been in a cell.</summary>
-    public bool IsExplored(AreaCell cell) => Shown().Progress.IsExplored(Shown().Area.Name, cell.Place.X, cell.Place.Y);
+    /// <summary>Whether the player has been in a cell: in it as its part of the map keeps it (<see cref="Area.PartAt"/>).</summary>
+    public bool IsExplored(AreaCell cell)
+    {
+        ArgumentNullException.ThrowIfNull(cell);
+        return IsExploredAt(cell.Place);
+    }
+
+    /// <summary>Whether the player has been in the cell at <paramref name="place"/> of the map, as its part keeps it.</summary>
+    private bool IsExploredAt(Vector2I place)
+    {
+        (Area area, Progress progress) = Shown();
+        AreaPart part = area.PartAt(place);
+        Vector2I own = part.OwnPlace(place);
+        return progress.IsExplored(part.Area, own.X, own.Y);
+    }
 
     /// <summary>
     /// Whether a cell shows: it has been explored, or the map has been revealed and the cell is not secret, or the
@@ -126,7 +139,8 @@ public partial class MapView : Node2D
         (Area area, Progress progress) = Shown();
         if (IsExplored(cell) || Reveals == MapReveal.Everything)
             return true;
-        return !cell.Secret && (Reveals == MapReveal.Charted || (area.RevealedBy.Length > 0 && progress.Has(area.RevealedBy)));
+        string revealedBy = area.PartAt(cell.Place).RevealedBy;
+        return !cell.Secret && (Reveals == MapReveal.Charted || (revealedBy.Length > 0 && progress.Has(revealedBy)));
     }
 
     /// <summary>The cells drawn at the moment, in the map's order.</summary>
@@ -142,7 +156,7 @@ public partial class MapView : Node2D
         return area.Markers.Where(marker => IsInWindow(marker.Place) && (marker.Unless.Length == 0 || !progress.Has(marker.Unless)) && marker.When switch
         {
             AreaMarkerShows.Always => true,
-            AreaMarkerShows.Explored => progress.IsExplored(area.Name, marker.Place.X, marker.Place.Y),
+            AreaMarkerShows.Explored => IsExploredAt(marker.Place),
             AreaMarkerShows.WithCell => area.CellAt(marker.Place.X, marker.Place.Y) is { } cell && Shows(cell),
             _ => throw new InvalidOperationException($"A marker shows {marker.When}, which is no rule a marker has."),
         }).ToList();

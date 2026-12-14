@@ -31,11 +31,16 @@ namespace Engine.World;
 /// ("edge": "left", "right", "top" or "bottom").
 ///
 /// A map made of rooms placed anew (<see cref="Composed"/>) draws each cell and marker from the sheets of the area it
-/// was read from (<see cref="AreaCell.Sheet"/>).
+/// was read from (<see cref="AreaCell.Sheet"/>). A map joined from several areas' maps (<see cref="Joined"/>, #4928) is
+/// one map of all of them, each area's share of it a part (<see cref="Parts"/>) that keeps its own explored cells and
+/// is revealed by its own fact.
 /// </remarks>
 public sealed class Area
 {
     private readonly Dictionary<Vector2I, AreaCell> _cells = [];
+
+    /// <summary>The part of a joined map each cell and marker lies in, by its place; empty for a map of one part.</summary>
+    private readonly Dictionary<Vector2I, AreaPart> _partAt = [];
 
     private Area()
     {
@@ -44,8 +49,14 @@ public sealed class Area
     /// <summary>The area's name, as rooms and progress give it.</summary>
     public string Name { get; private init; } = "";
 
-    /// <summary>The fact that, once recorded, reveals every cell that is not secret; empty when nothing reveals the map.</summary>
+    /// <summary>
+    /// The fact that, once recorded, reveals every cell that is not secret; empty when nothing reveals the map. A joined
+    /// map's cells are revealed each by its own part's (<see cref="PartAt"/>), and the map's own is empty.
+    /// </summary>
     public string RevealedBy { get; private init; } = "";
+
+    /// <summary>The areas' shares of the map: one, the area's own, for an area's map; one for each area joined in a joined map.</summary>
+    public IReadOnlyList<AreaPart> Parts { get; private init; } = [];
 
     /// <summary>The width and height of one small picture, in pixels: one cell's on the map.</summary>
     public int TileSize { get; private init; }
@@ -107,6 +118,7 @@ public sealed class Area
             Cells = cells.ToList(),
             Markers = markers.ToList(),
             Labels = labels.ToList(),
+            Parts = [new AreaPart(name, Vector2I.Zero, revealedBy)],
         };
         if (area.TileSize <= 0)
             throw new InvalidDataException($"The area {name} gives its tile size as {tileSize}, where it must be a positive number of pixels.");
@@ -128,8 +140,87 @@ public sealed class Area
         return area;
     }
 
+    /// <summary>
+    /// One map, named <paramref name="name"/>, of the maps <paramref name="parts"/> gives, each with its cells, markers and
+    /// labels moved by the offset beside it (#4928): every area of a world whose rooms lie on one map, each part keeping
+    /// its own explored cells and revealed by its own fact (<see cref="PartAt"/>). It has no fact of its own that reveals it.
+    /// </summary>
+    /// <exception cref="InvalidDataException">
+    /// A map joined is itself joined, the maps' cells are not one size, or two of them have a cell or a marker at one place.
+    /// </exception>
+    public static Area Joined(string name, IEnumerable<(Area Map, Vector2I Offset)> parts)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        (Area Map, Vector2I Offset)[] joined = [.. parts];
+        if (joined.Length == 0)
+            throw new InvalidDataException($"The map {name} is joined of no maps.");
+        int tileSize = joined[0].Map.TileSize;
+        var cells = new List<AreaCell>();
+        var markers = new List<AreaMarker>();
+        var labels = new List<AreaLabel>();
+        var partAt = new Dictionary<Vector2I, AreaPart>();
+        var made = new List<AreaPart>();
+        foreach ((Area map, Vector2I offset) in joined)
+        {
+            if (map.Parts.Count != 1)
+                throw new InvalidDataException($"The map {map.Name} is joined of several already, and cannot be joined in {name}.");
+            if (map.TileSize != tileSize)
+                throw new InvalidDataException($"The map {map.Name}'s cells are {map.TileSize} pixels, where those of the map {name} are {tileSize}.");
+            var part = new AreaPart(map.Name, offset, map.RevealedBy);
+            made.Add(part);
+            Vector2I pixels = offset * tileSize;
+            foreach (AreaCell cell in map.Cells)
+            {
+                cells.Add(cell with { Place = cell.Place + offset });
+                if (!partAt.TryAdd(cell.Place + offset, part))
+                    throw new InvalidDataException($"The maps {partAt[cell.Place + offset].Area} and {map.Name} both have a cell at column {cell.Place.X + offset.X}, row {cell.Place.Y + offset.Y} of the map {name}.");
+            }
+
+            foreach (AreaMarker marker in map.Markers)
+            {
+                markers.Add(marker with { Place = marker.Place + offset, At = marker.Picture.Length > 0 ? marker.At + pixels : marker.At });
+                if (partAt.TryGetValue(marker.Place + offset, out AreaPart? holder) && holder != part)
+                    throw new InvalidDataException($"The map {map.Name} has a marker on the cell of the map {holder.Area} at column {marker.Place.X + offset.X}, row {marker.Place.Y + offset.Y} of the map {name}.");
+                partAt[marker.Place + offset] = part;
+            }
+
+            labels.AddRange(map.Labels.Select(label => label with { Place = label.Place + pixels }));
+        }
+
+        Area area = Composed(name, "", tileSize, cells, markers, labels);
+        Area whole = new()
+        {
+            Name = area.Name,
+            RevealedBy = "",
+            TileSize = tileSize,
+            Cells = area.Cells,
+            Markers = area.Markers,
+            Labels = area.Labels,
+            Parts = made,
+        };
+        foreach ((Vector2I place, AreaCell cell) in area._cells)
+            whole._cells[place] = cell;
+        foreach ((Vector2I place, AreaPart part) in partAt)
+            whole._partAt[place] = part;
+        return whole;
+    }
+
     /// <summary>The cell at a column and row of the map, when the map has one there.</summary>
     public AreaCell? CellAt(int column, int row) => _cells.TryGetValue(new Vector2I(column, row), out AreaCell? cell) ? cell : null;
+
+    /// <summary>
+    /// The part of the map the cell or marker at <paramref name="place"/> lies in: the map's one part, for an area's own;
+    /// for a joined map, the part whose cell or marker it is.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The map is joined and has no cell or marker there.</exception>
+    public AreaPart PartAt(Vector2I place)
+    {
+        if (Parts.Count == 1)
+            return Parts[0];
+        return _partAt.TryGetValue(place, out AreaPart? part)
+            ? part
+            : throw new InvalidOperationException($"The joined map {Name} has no cell or marker at column {place.X}, row {place.Y}.");
+    }
 
     /// <summary>Reads one marker: one that shows a small picture of the sheet, or one with a picture of its own and its place.</summary>
     private static AreaMarker ReadMarker(AreaMarkerData data, AreaSheet sheet)

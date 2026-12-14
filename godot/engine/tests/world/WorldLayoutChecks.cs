@@ -23,7 +23,7 @@ public sealed class WorldLayoutChecks
         world.Assets.With("items/tank.json", """{ "name": "missile tank", "expands": "missiles", "expands_by": 5 }""");
         world.Assets.With("items/boots.json", """{ "name": "boots", "grants_equipment": "boots" }""");
         world.Place(new Item { Name = "Tank", TypeFile = "items/tank.json", RememberedAs = "tank in open room" }, 100, 72);
-        world.LayOut(index => index.Laid(index.Authored.Leads, new Dictionary<string, string> { ["tank in open room"] = "items/boots.json" }, index.Authored.Places));
+        world.LayOut(index => index.Laid(index.Authored.Leads, new Dictionary<string, string> { ["tank in open room"] = "items/boots.json" }, index.Authored.Places, new Dictionary<string, Vector2I>()));
 
         world.Step(60, GameAction.Right);
         Expect.True(world.Player.Inventory.Owns("boots"));
@@ -41,7 +41,7 @@ public sealed class WorldLayoutChecks
         world.Place(new Barrier { Name = "Cap", DataFile = "objects/cap.json" }, 224, 16);
         world.LayOut(index => index.Laid(
             new Dictionary<ExitRef, ExitRef?> { [new ExitRef("Room", "East")] = null, [new ExitRef("Room", "West")] = null },
-            index.Authored.Items, index.Authored.Places));
+            index.Authored.Items, index.Authored.Places, new Dictionary<string, Vector2I>()));
         world.Setup();
 
         Expect.True(world.Room.Terrain.IsSolidIn(new PixelRect(240, 16, 16, 64), SlopeTreatment.Wall), "the doorway is the wall above it");
@@ -80,12 +80,15 @@ public sealed class WorldLayoutChecks
         world.Place(new Item { Name = "Tank", TypeFile = "items/tank.json", RememberedAs = "tank in open room" }, 100, 72);
         WorldIndex index = world.Index;
 
-        Expect.Throws<InvalidOperationException>(() => index.Laid(new Dictionary<ExitRef, ExitRef?>(), index.Authored.Items, index.Authored.Places));
-        Expect.Throws<InvalidOperationException>(() => index.Laid(index.Authored.Leads, new Dictionary<string, string>(), index.Authored.Places));
+        Expect.Throws<InvalidOperationException>(() => index.Laid(new Dictionary<ExitRef, ExitRef?>(), index.Authored.Items, index.Authored.Places, new Dictionary<string, Vector2I>()));
+        Expect.Throws<InvalidOperationException>(() => index.Laid(index.Authored.Leads, new Dictionary<string, string>(), index.Authored.Places, new Dictionary<string, Vector2I>()));
         Expect.Throws<InvalidOperationException>(() => index.Laid(
             new Dictionary<ExitRef, ExitRef?> { [new ExitRef("Room", "East")] = new ExitRef("Room", "North"), [new ExitRef("Room", "West")] = null },
-            index.Authored.Items, index.Authored.Places));
-        Expect.Throws<InvalidOperationException>(() => index.Laid(index.Authored.Leads, index.Authored.Items, new Dictionary<string, RoomPlace>()));
+            index.Authored.Items, index.Authored.Places, new Dictionary<string, Vector2I>()));
+        Expect.Throws<InvalidOperationException>(() => index.Laid(index.Authored.Leads, index.Authored.Items, new Dictionary<string, RoomPlace>(), new Dictionary<string, Vector2I>()));
+        // An area joined in one map must be one some room is in (#4928).
+        Expect.Throws<InvalidOperationException>(() => index.Laid(index.Authored.Leads, index.Authored.Items, index.Authored.Places,
+            new Dictionary<string, Vector2I> { ["nowhere"] = Vector2I.Zero }));
     }
 
     [Check]
@@ -99,7 +102,8 @@ public sealed class WorldLayoutChecks
         WorldLayout laid = index.Laid(
             new Dictionary<ExitRef, ExitRef?> { [new ExitRef("Room", "East")] = null, [new ExitRef("Room", "West")] = null },
             new Dictionary<string, string> { ["tank in open room"] = "items/boots.json" },
-            new Dictionary<string, RoomPlace> { ["Room"] = new("lake", new Vector2I(3, 9)) });
+            new Dictionary<string, RoomPlace> { ["Room"] = new("lake", new Vector2I(3, 9)) },
+            new Dictionary<string, Vector2I> { ["lake"] = new(4, -2) });
 
         world.Session.Saves.Write(1, new SaveData { Layout = SavedLayout.Of(laid) });
         WorldLayout restored = (world.Session.Saves.Read(1).Layout ?? throw new InvalidOperationException("The save kept no layout.")).Restore(index);
@@ -107,6 +111,8 @@ public sealed class WorldLayoutChecks
         Expect.Equal("items/boots.json", restored.ItemAt("tank in open room"));
         Expect.Equal(new RoomPlace("lake", new Vector2I(3, 9)), restored.PlaceOf("Room"));
         Expect.False(restored.IsAuthored);
+        // Where the area is joined in one map of the world comes back too (#4928).
+        Expect.Equal(new Vector2I(4, -2), restored.JoinedAt["lake"]);
 
         world.Session.Saves.Write(2, new SaveData());
         Expect.True(world.Session.Saves.Read(2).Layout is null);

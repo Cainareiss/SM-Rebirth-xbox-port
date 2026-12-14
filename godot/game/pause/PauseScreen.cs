@@ -515,9 +515,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         (_shownArea, _switchingTo) = ("", "");
         if (hasMap)
         {
-            _here = new Vector2I(
-                place.MapCell.X + Samus.Position.X.Whole / room.MapCellSize.X,
-                place.MapCell.Y + Samus.Position.Y.Whole / room.MapCellSize.Y) * map.Cell;
+            // On the whole world's map where it lies on one (#4928), as far from her area's own as it lies.
+            _here = (Maps.AreaMaps.ShownCell(Session, place)
+                + new Vector2I(Samus.Position.X.Whole / room.MapCellSize.X, Samus.Position.Y.Whole / room.MapCellSize.Y)) * map.Cell;
             ShowMap(place.Area);
         }
 
@@ -590,16 +590,19 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         (_map, _shownArea) = (shown, name);
     }
 
-    /// <summary>The map of the area <paramref name="name"/>, as the world lies.</summary>
-    private Area ReadArea(string name) => Maps.AreaMaps.Of(Session, Data().AreaFolder, name);
+    /// <summary>The map shown for the area <paramref name="name"/>, as the world lies: the whole world's where it lies on one (#4928).</summary>
+    private Area ReadArea(string name) => Maps.AreaMaps.Shown(Session, Data().AreaFolder, name);
 
     /// <summary>
     /// The area whose map the map page switches to from the one it shows (#3032), as VARIA's map switches: the next of
     /// the areas switched between, Zebes's in the cartridge's order, not Ceres (#4521), round to the first after the
-    /// last, of which some place has been explored and whose map has cells; empty when there is none but the one shown.
+    /// last, of which some place has been explored and whose map has cells; empty when there is none but the one shown,
+    /// and where the world lies on one map, which shows every area (#4928).
     /// </summary>
     private string NextArea()
     {
+        if (Session.Layout.JoinedAt.ContainsKey(_shownArea))
+            return "";
         List<string> areas = Data().SwitchedAreas;
         int from = areas.IndexOf(_shownArea);
         for (int step = 1; step < areas.Count; step++)
