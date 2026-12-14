@@ -156,11 +156,16 @@ jobs:
           Copy-Item godot/recomplauncher.json out/rebirth-windows/
           python tools/release.py package-rebirth-windows out/rebirth-windows out/artifacts
           if ($LASTEXITCODE) { throw "package-rebirth-windows failed with $LASTEXITCODE" }
+          # The compiled game's symbols, which the zip does not carry, kept beside it as their own asset (#4950).
+          python tools/release.py package-symbols windows godot/.godot/mono/temp/bin/ExportRelease/win-x64/native/Engine.pdb out/artifacts
+          if ($LASTEXITCODE) { throw "package-symbols windows failed with $LASTEXITCODE" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-release
           retention-days: ${{ (github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')) && 1 || 0 }}
-          path: out/artifacts/*.zip
+          path: |
+            out/artifacts/*.zip
+            out/artifacts/*.pdb.gz
           if-no-files-found: error
 
   linux:
@@ -355,7 +360,7 @@ jobs:
           python tools/release.py sign-android out/rebirth-android/unsigned.apk out/rebirth-android/signed.apk
           python tools/release.py package-rebirth-android out/rebirth-android/signed.apk out/artifacts
           # The compiled game's symbols, which the APK no longer carries (#4816), kept beside it as their own asset.
-          python tools/release.py package-rebirth-android-symbols \
+          python tools/release.py package-symbols android \
             godot/.godot/mono/temp/bin/ExportRelease/linux-bionic-arm64/native/Engine.so.dbg out/artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

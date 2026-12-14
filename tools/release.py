@@ -74,9 +74,14 @@ ARTIFACTS = {
     "rebirth-linux": "SuperMetroid-Rebirth-linux-x86_64.tar.gz",
     "rebirth-android": "SuperMetroid-Rebirth-android-arm64.apk",
 }
-# The Android build's debug symbols, which no APK carries (#4816): kept beside it, to name the frames of a player's
-# crash report. Gzip-compressed; the file is an ELF file of debug sections.
-ANDROID_SYMBOLS = "SuperMetroid-Rebirth-android-arm64-symbols.dbg.gz"
+# The compiled game's debug symbols, which no build carries, kept beside the builds as assets of their own to name the
+# game's frames in a player's crash report or frame-time diagnostic: per build, the asset's name and how its file
+# begins. Gzip-compressed. Android's are an ELF file of debug sections, Engine.so.dbg (#4816); Windows' a PDB,
+# Engine.pdb (#4950).
+SYMBOLS = {
+    "android": ("SuperMetroid-Rebirth-android-arm64-symbols.dbg.gz", b"\x7fELF"),
+    "windows": ("SuperMetroid-Rebirth-windows-x64-symbols.pdb.gz", b"Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0"),
+}
 # Where in an APK Godot packs the files the game's .NET build publishes, which must hold no symbols or documentation.
 ANDROID_PUBLISHED = "assets/.godot/mono/publish/"
 # recomplauncher.json tells RecompLauncher how to start Rebirth and where its saves are (#4669); the launcher reads it
@@ -154,25 +159,27 @@ def check_android_carries_no_symbols(apk):
         raise ValueError(f"The APK carries debug symbols or documentation: {', '.join(carried)}")
 
 
-def check_symbols(path):
+def check_symbols(build, path):
+    magic = SYMBOLS[build][1]
     with gzip.open(path, "rb") as symbols:
-        if symbols.read(4) != b"\x7fELF":
-            raise ValueError(f"{Path(path).name} is not a compressed ELF file of symbols.")
+        if symbols.read(len(magic)) != magic:
+            raise ValueError(f"{Path(path).name} is not a compressed file of the {build} build's symbols.")
         while symbols.read(1 << 20):
             pass
 
 
-def package_android_symbols(source, output):
+def package_symbols(build, source, output):
+    name, magic = SYMBOLS[build]
     source, output = Path(source), Path(output)
     with source.open("rb") as raw:
-        if raw.read(4) != b"\x7fELF":
-            raise ValueError(f"{source} is not an ELF file of symbols.")
+        if raw.read(len(magic)) != magic:
+            raise ValueError(f"{source} is not a file of the {build} build's symbols.")
     output.mkdir(parents=True, exist_ok=True)
-    target = output / ANDROID_SYMBOLS
+    target = output / name
     with source.open("rb") as raw, gzip.open(target, "wb", compresslevel=9) as packed:
         shutil.copyfileobj(raw, packed)
-    check_symbols(target)
-    print(f"Verified the Android build's symbols: {target.name}")
+    check_symbols(build, target)
+    print(f"Verified the {build} build's symbols: {target.name}")
 
 
 # The Android game runs on our own build of Godot's engine (#4818): the release of our fork, MrJackSpade/godot, built
@@ -449,8 +456,9 @@ def publish(directory):
     for asset in assets:
         check_archive(asset)
     check_android_carries_no_symbols(root / ARTIFACTS["rebirth-android"])
-    check_symbols(root / ANDROID_SYMBOLS)
-    assets.append(root / ANDROID_SYMBOLS)
+    for build, (name, _) in SYMBOLS.items():
+        check_symbols(build, root / name)
+        assets.append(root / name)
     checksums = root / "SHA256SUMS.txt"
     checksums.write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in assets), encoding="utf-8")
     assets.append(checksums)
@@ -466,8 +474,8 @@ def publish(directory):
         gh("release", "create", tag, "--verify-tag", "--draft", "--title", tag, "--generate-notes")
         release = release_info(tag)
         set_body(release, (release["body"] or "") + "\n\nDownloads: "
-                 "Rebirth for Windows x64 (ZIP), Linux x86_64 (tar.gz) and Android arm64 (APK), and the Android build's debug "
-                 "symbols, which name the frames of an Android crash report. No game assets are "
+                 "Rebirth for Windows x64 (ZIP), Linux x86_64 (tar.gz) and Android arm64 (APK), and the Windows and Android "
+                 "builds' debug symbols, which name the game's frames in a crash report or diagnostic. No game assets are "
                  "bundled: each is set up "
                  "from your own ROM, as the setup notes in its download say.\n")
     gh("release", "upload", tag, *(str(p) for p in assets), "--clobber")
@@ -554,8 +562,8 @@ def main():
         values = f"tag={tag}\nversion={version(tag)}\ncode={run + 1}\n"
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write(values)
-    elif command == "package-rebirth-android-symbols":
-        package_android_symbols(*sys.argv[2:])
+    elif command == "package-symbols":
+        package_symbols(*sys.argv[2:])
     elif command.startswith("package-"):
         package(command.removeprefix("package-"), *sys.argv[2:])
     elif command == "stamp-version":

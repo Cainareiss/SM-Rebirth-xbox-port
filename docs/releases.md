@@ -29,6 +29,13 @@ of their own, `SuperMetroid-Rebirth-android-arm64-symbols.dbg.gz`, to name the f
   `Engine.so.dbg` beside its output.
 - **What the release checks:** `release.py` refuses an APK that holds any `.dbg`, `.pdb` or `.xml` among the files
   the game's .NET build publishes. It also refuses a symbol asset that is not a compressed ELF file.
+
+The Windows zip carries no symbols either, and the release keeps them the same way (#4950):
+`SuperMetroid-Rebirth-windows-x64-symbols.pdb.gz`, the compiled game's `Engine.pdb`, which the Windows export writes
+beside its output. It names `Engine.dll`'s frames, the game's own, in a Windows crash report or a frame-time
+diagnostic's trace (#4907), which otherwise give only addresses. `release.py` refuses a Windows symbol asset that is
+not a compressed PDB. Both are packaged by `release.py package-symbols <build> <file> <folder>`, its table `SYMBOLS`
+naming each build's asset; a build's symbols are added there.
 - **Which preset is stamped:** only the preset named `Android` gets the release's version. The movie's
   `Android Movie` preset (#4815) is never released.
 

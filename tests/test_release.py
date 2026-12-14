@@ -117,11 +117,22 @@ class ReleaseTests(unittest.TestCase):
             root = Path(root)
             symbols = root / "Engine.so.dbg"
             symbols.write_bytes(b"\x7fELF" + bytes(100000))
-            release.package_android_symbols(symbols, root / "out")
-            release.check_symbols(root / "out" / release.ANDROID_SYMBOLS)
+            release.package_symbols("android", symbols, root / "out")
+            release.check_symbols("android", root / "out" / release.SYMBOLS["android"][0])
             (root / "not.dbg").write_bytes(b"MZ")
-            with self.assertRaisesRegex(ValueError, "not an ELF"):
-                release.package_android_symbols(root / "not.dbg", root / "out")
+            with self.assertRaisesRegex(ValueError, "not a file of the android build's symbols"):
+                release.package_symbols("android", root / "not.dbg", root / "out")
+
+    def test_windows_symbols_are_kept_as_a_compressed_pdb(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            symbols = root / "Engine.pdb"
+            symbols.write_bytes(b"Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0" + bytes(100000))
+            release.package_symbols("windows", symbols, root / "out")
+            release.check_symbols("windows", root / "out" / release.SYMBOLS["windows"][0])
+            (root / "Engine.dll").write_bytes(b"MZ")
+            with self.assertRaisesRegex(ValueError, "not a file of the windows build's symbols"):
+                release.package_symbols("windows", root / "Engine.dll", root / "out")
 
             apk = root / "game.apk"
             with zipfile.ZipFile(apk, "w") as archive:
