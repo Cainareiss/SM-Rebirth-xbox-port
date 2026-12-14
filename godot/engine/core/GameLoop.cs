@@ -62,6 +62,15 @@ public partial class GameLoop : Node
     /// <summary>Whether the game's window is the player's to set: on a computer, where a handheld's screen is the device's own.</summary>
     public static bool WindowIsSettable => OS.HasFeature("pc");
 
+    /// <summary>
+    /// An exception no code catches, on any thread, is written whole to Godot's log as the process ends, with the thread
+    /// it was thrown on (#4813): Godot writes one thrown in its own calls into the game, but .NET writes one on any other
+    /// thread only to standard error, which Android drops. It only reports; the process ends as .NET ends it. Once a
+    /// process, however many loops are made in it.
+    /// </summary>
+    static GameLoop() => AppDomain.CurrentDomain.UnhandledException += (_, unhandled) =>
+        GD.PrintErr($"An exception no code caught, on thread {System.Environment.CurrentManagedThreadId} ({System.Threading.Thread.CurrentThread.Name ?? "unnamed"}), ends the process: {unhandled.ExceptionObject}");
+
     /// <summary>A loop, its game drawn into a picture of its own (<see cref="Picture"/>).</summary>
     public GameLoop() => AddChild(Picture);
 
