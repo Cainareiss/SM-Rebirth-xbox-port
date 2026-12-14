@@ -12,15 +12,29 @@ public sealed class AreaSheet : IEquatable<AreaSheet>
 {
     private readonly IReadOnlyDictionary<string, Vector2I> _tiles;
 
-    /// <summary>The sheets, and where on them each small picture is, by its name.</summary>
-    /// <exception cref="InvalidDataException">The tile size is not a positive number of pixels.</exception>
-    public AreaSheet(string sheet, string unexploredSheet, string hereSheet, string fillSheet, int tileSize, IReadOnlyDictionary<string, Vector2I> tiles)
+    /// <summary>
+    /// The sheets, and where on them each small picture is, by its name; and where a way's gap lies along each edge of a
+    /// small picture (<paramref name="doorway"/>), null for pictures whose ways are never walled up.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The tile size is not a positive number of pixels, or the gap does not lie within an edge with wall before it.</exception>
+    public AreaSheet(
+        string sheet, string unexploredSheet, string hereSheet, string fillSheet, int tileSize, IReadOnlyDictionary<string, Vector2I> tiles,
+        (int From, int Length)? doorway = null)
     {
         ArgumentNullException.ThrowIfNull(tiles);
         if (tileSize <= 0)
             throw new InvalidDataException($"The sheet {sheet} gives its tile size as {tileSize}, where it must be a positive number of pixels.");
-        (Sheet, UnexploredSheet, HereSheet, FillSheet, TileSize, _tiles) = (sheet, unexploredSheet, hereSheet, fillSheet, tileSize, tiles);
+        if (doorway is { } gap && (gap.From < 1 || gap.Length < 1 || gap.From + gap.Length > tileSize))
+            throw new InvalidDataException($"The sheet {sheet} gives its doorway as {gap.Length} pixels from {gap.From}, which is not within an edge of {tileSize} with wall before it.");
+        (Sheet, UnexploredSheet, HereSheet, FillSheet, TileSize, _tiles, Doorway) = (sheet, unexploredSheet, hereSheet, fillSheet, tileSize, tiles, doorway);
     }
+
+    /// <summary>
+    /// Where a way's gap lies in the wall along each edge of a small picture: from how many pixels along it, and how many
+    /// long (#4933); null for pictures whose ways are never walled up. A cell walled up on an edge (<see cref="AreaCell.Walled"/>)
+    /// has the gap drawn closed, with the wall's pixel before it.
+    /// </summary>
+    public (int From, int Length)? Doorway { get; }
 
     /// <summary>The picture, in the assets tree, holding the map's small pictures in a grid.</summary>
     public string Sheet { get; }
@@ -42,13 +56,13 @@ public sealed class AreaSheet : IEquatable<AreaSheet>
 
     /// <inheritdoc/>
     public bool Equals(AreaSheet? other) =>
-        other is not null && (Sheet, UnexploredSheet, HereSheet, FillSheet, TileSize) == (other.Sheet, other.UnexploredSheet, other.HereSheet, other.FillSheet, other.TileSize);
+        other is not null && (Sheet, UnexploredSheet, HereSheet, FillSheet, TileSize, Doorway) == (other.Sheet, other.UnexploredSheet, other.HereSheet, other.FillSheet, other.TileSize, other.Doorway);
 
     /// <inheritdoc/>
     public override bool Equals(object? obj) => Equals(obj as AreaSheet);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(Sheet, UnexploredSheet, HereSheet, FillSheet, TileSize);
+    public override int GetHashCode() => HashCode.Combine(Sheet, UnexploredSheet, HereSheet, FillSheet, TileSize, Doorway);
 
     /// <summary>Whether the sheets have a small picture named <paramref name="shows"/>.</summary>
     public bool Has(string shows) => _tiles.ContainsKey(shows);

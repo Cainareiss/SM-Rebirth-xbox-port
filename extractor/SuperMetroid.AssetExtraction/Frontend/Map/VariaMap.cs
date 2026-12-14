@@ -36,6 +36,12 @@ internal static partial class VariaMap
     /// <summary>A tile's eight by eight pixels.</summary>
     internal const int TilePixels = 8;
 
+    /// <summary>
+    /// Where a tile leaves a way's gap in a wall along its edge: its middle two pixels, the fourth and fifth (#4933). Every
+    /// gap of every tile of the six areas' maps lies so.
+    /// </summary>
+    internal const int DoorwayFrom = 3, DoorwayPixels = 2;
+
     /// <summary>The index of the colour VARIA draws its item marks in, in the pause screen's tiles and in the HUD's.</summary>
     internal const int PauseMarkColour = 3, MinimapMarkColour = 2;
 

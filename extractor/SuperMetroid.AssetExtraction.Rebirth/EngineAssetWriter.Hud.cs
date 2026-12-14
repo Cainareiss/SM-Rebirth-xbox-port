@@ -473,6 +473,7 @@ public sealed partial class EngineAssetWriter
             if (look.Here is not null)
                 data.HereSheet = Sheet("here", look.Here);
             data.TileSize = size;
+            data.Doorway = new AreaDoorwayData { From = VariaMap.DoorwayFrom, Length = VariaMap.DoorwayPixels };
             data.Tiles = tiles;
             data.Cells = cells;
             if (markers?.Invoke(id) is { Count: > 0 } others)

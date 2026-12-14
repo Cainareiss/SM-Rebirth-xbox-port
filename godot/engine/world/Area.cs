@@ -87,7 +87,8 @@ public sealed class Area
     {
         var sheet = new AreaSheet(
             data.Sheet, data.UnexploredSheet ?? "", data.HereSheet ?? "", data.FillSheet, data.TileSize,
-            data.Tiles.ToDictionary(tile => tile.Key, tile => new Vector2I(tile.Value.Column, tile.Value.Row), StringComparer.Ordinal));
+            data.Tiles.ToDictionary(tile => tile.Key, tile => new Vector2I(tile.Value.Column, tile.Value.Row), StringComparer.Ordinal),
+            data.Doorway is { } doorway ? (doorway.From, doorway.Length) : null);
         return Composed(
             data.Name, data.RevealedBy ?? "", data.TileSize,
             data.Cells.Select(cell => ReadCell(cell, sheet)),

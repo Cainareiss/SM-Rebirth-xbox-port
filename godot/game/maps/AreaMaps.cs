@@ -122,9 +122,12 @@ public static class AreaMaps
             HashSet<(Vector2I Cell, AreaCellEdge Edge)> walled = WalledOff(index, layout, room, authored);
             foreach (Vector2I cell in shape.OrderBy(cell => cell.Y).ThenBy(cell => cell.X))
             {
-                // A look draws only the cells its file has.
+                // A look draws only the cells its file has; a door walled up has its gap closed (#4933).
                 if (source.Map.CellAt(cell.X, cell.Y) is { } drawn)
-                    cells.Add(drawn with { Place = drawn.Place + moved });
+                {
+                    HashSet<AreaCellEdge> closed = [.. walled.Where(each => each.Cell == cell).Select(each => each.Edge)];
+                    cells.Add(closed.Count == 0 ? drawn with { Place = drawn.Place + moved } : drawn with { Place = drawn.Place + moved, Walled = closed });
+                }
             }
 
             markers.AddRange(source.Map.Markers
@@ -142,8 +145,8 @@ public static class AreaMaps
 
     /// <summary>
     /// The cells and edges of <paramref name="room"/>'s doors that <paramref name="layout"/> walls off: those that lead
-    /// somewhere as authored and nowhere in the layout, each at the cell of its own room it stands in, on the edge it
-    /// leaves by, as the map draws its half there.
+    /// somewhere as authored and nowhere in the layout, each at the cell of its own room it stands in (its node's place, as
+    /// the randomizer's maps join doors), on the edge it leaves by, as the map draws its half and its gap there.
     /// </summary>
     private static HashSet<(Vector2I Cell, AreaCellEdge Edge)> WalledOff(WorldIndex index, WorldLayout layout, string room, RoomPlace authored)
     {
@@ -153,7 +156,7 @@ public static class AreaMaps
             if (door.LeadsTo is null || layout.LeadsTo(door.Ref) is not null)
                 continue;
             Vector2I size = index.CellSizeOf(room);
-            Vector2I cell = authored.MapCell + new Vector2I(door.ArrivalPoint.X.Whole / size.X, door.ArrivalPoint.Y.Whole / size.Y);
+            Vector2I cell = authored.MapCell + new Vector2I(door.At.X.Whole / size.X, door.At.Y.Whole / size.Y);
             walled.Add((cell, door.Travel switch
             {
                 Door.Way.Left => AreaCellEdge.Left,

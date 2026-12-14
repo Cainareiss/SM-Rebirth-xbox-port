@@ -25,6 +25,9 @@ public sealed partial class AreaData
     /// <summary>The size of a small picture, in pixels.</summary>
     public int TileSize { get; set; }
 
+    /// <summary>Where a way's gap lies along each edge of its small pictures; none for pictures whose ways are never walled up.</summary>
+    public AreaDoorwayData? Doorway { get; set; }
+
     /// <summary>Where each small picture lies in the sheet, by its name.</summary>
     public Dictionary<string, TilePlaceData> Tiles { get; set; } = [];
 

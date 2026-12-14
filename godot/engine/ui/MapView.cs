@@ -194,18 +194,18 @@ public partial class MapView : Node2D
             {
                 SheetPictures pictures = _sheets[cell.Sheet];
                 if (Here == cell.Place && pictures.Here is not null)
-                    DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Here, Colors.White);
+                    DrawCell(cell, pictures.Here, Colors.White);
                 else if (IsExplored(cell))
                 {
-                    DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Explored, Colors.White);
+                    DrawCell(cell, pictures.Explored, Colors.White);
                     // A cell whose fill shows in a colour of its own has it laid over the sheet's (#4524, #4525).
                     if (cell.Fill is { } fill)
-                        DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Fill, fill);
+                        DrawCell(cell, pictures.Fill, fill);
                 }
                 else if (pictures.Unexplored is not null)
-                    DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Unexplored, Colors.White);
+                    DrawCell(cell, pictures.Unexplored, Colors.White);
                 else
-                    DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, pictures.Explored, RevealedTint);
+                    DrawCell(cell, pictures.Explored, RevealedTint);
             }
         }
 
@@ -232,6 +232,37 @@ public partial class MapView : Node2D
                 DrawTexture(_markers[PictureOf(marker)], marker.At - first * _area.TileSize);
             else
                 DrawSmallPicture(marker.Place, marker.Sheet, marker.Shows, _sheets[marker.Sheet].Explored, Colors.White);
+        }
+    }
+
+    /// <summary>
+    /// Draws <paramref name="cell"/>'s small picture from <paramref name="picture"/>, one of its sheets', with each of its
+    /// walled-up edges' gap closed (#4933): the wall's pixel just before the gap, in the same picture, drawn over it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The cell is walled up on an edge and its sheet gives no doorway.</exception>
+    private void DrawCell(AreaCell cell, Texture2D picture, Color tint)
+    {
+        DrawSmallPicture(cell.Place, cell.Sheet, cell.Shows, picture, tint);
+        if (cell.Walled.Count == 0)
+            return;
+        (int from, int length) = cell.Sheet.Doorway
+            ?? throw new InvalidOperationException($"The cell at column {cell.Place.X}, row {cell.Place.Y} is walled up, and its sheet {cell.Sheet.Sheet} gives no doorway to close.");
+        Area area = Shown().Area;
+        int size = area.TileSize, last = size - 1;
+        Vector2I first = Window.X <= 0 || Window.Y <= 0 ? Vector2I.Zero : Centre - Window / 2;
+        Vector2 at = (cell.Place - first) * size;
+        Vector2 corner = cell.Sheet.PictureOf(cell.Shows).Position;
+        foreach (Rebirth.Shared.AreaCellEdge edge in cell.Walled)
+        {
+            (Vector2 wall, Rect2 gap) = edge switch
+            {
+                Rebirth.Shared.AreaCellEdge.Left => (new Vector2(0, from - 1), new Rect2(0, from, 1, length)),
+                Rebirth.Shared.AreaCellEdge.Right => (new Vector2(last, from - 1), new Rect2(last, from, 1, length)),
+                Rebirth.Shared.AreaCellEdge.Top => (new Vector2(from - 1, 0), new Rect2(from, 0, length, 1)),
+                Rebirth.Shared.AreaCellEdge.Bottom => (new Vector2(from - 1, last), new Rect2(from, last, length, 1)),
+                _ => throw new InvalidOperationException($"A cell is walled up on {edge}, which is no edge of a cell."),
+            };
+            DrawTextureRectRegion(picture, new Rect2(at + gap.Position, gap.Size), new Rect2(corner + wall, Vector2.One), tint);
         }
     }
 
