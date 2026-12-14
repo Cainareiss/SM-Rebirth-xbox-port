@@ -289,11 +289,10 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // #4904: the Example mod installed at 0.9.0, a version behind its repository's, marked with an up arrow on INSTALLED,
-        // BROWSE and SEARCH, the repositories read as the page of mods opens.
-        ("titlemods_t4904_installed_oldexample_then_c_at400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 401),
-        ("titlemods_t4904_browse_oldexample_then_dc_at400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 401),
-        ("titlemods_t4904_search_oldexample_then_ddcc_type-example_at450", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 451),
+        // Every preset of libretro's slang pack, imported as IMPORT makes it, drawn in turn over the Landing Site.
+        ("filtersweep_shaderimport_sweepfilters", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 30 + 2700 * SweepFrames),
+        ("filtershots_shaderimport_shootfilters", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 30 + 40 * ShootFrames),
+        ("filterpasses_shaderimport_shootfilters_passpictures", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 30 + 40 * ShootFrames),
     ];
 
     private int _index = -1;
@@ -305,6 +304,12 @@ public partial class FxShots : Node
     private int _burstAt = -1;
     private ulong _perfFrom;
     private ulong _perfLast;
+
+    /// <summary>The updates a row "_sweepfilters" draws each preset for, and the presets it goes through, once read.</summary>
+    private const int SweepFrames = 8;
+    private IReadOnlyList<string>? _sweep;
+    private const int ShootFrames = 90;
+    private IReadOnlyList<string>? _shoot;
     private GameLoop? _loop;
     private bool _phantoonKilled;
 
@@ -1513,6 +1518,78 @@ public partial class FxShots : Node
                 foreach (string pair in set.Groups[1].Value.Split('+'))
                     _loop.Session.Options.Settings[pair.Split('=')[0]] = pair.Split('=')[1].Replace('~', '/');
                 Game.Settings.ShownSettings.Apply(_loop.Session);
+            }
+
+            // A row "_sweepfilters" chooses every preset the mods give in turn, from its 30th update, SweepFrames updates each,
+            // and says of each, as it leaves it, whether the picture is drawn through it or why not, as the FILTER page's
+            // STATUS says, and how bright the picture drawn is and how much of it is black. "[sweep] begin" is printed as a
+            // preset is chosen, so that whatever Godot says of its shaders as they are first drawn lies between its lines.
+            if (name.Contains("_sweepfilters", StringComparison.Ordinal) && _frames >= 30 && (_frames - 30) % SweepFrames == 0)
+            {
+                _sweep ??= Game.Filters.FilterPresets.All(_loop.Session.Content);
+                int at = (_frames - 30) / SweepFrames;
+                Game.Settings.ShownSettings shown = _loop.Session.Service<Game.Settings.ShownSettings>();
+                if (at > 0 && at <= _sweep.Count)
+                {
+                    Image seen = GetViewport().GetTexture().GetImage();
+                    double light = 0;
+                    int black = 0, samples = 0;
+                    for (int y = 0; y < seen.GetHeight(); y += 8)
+                    {
+                        for (int x = 0; x < seen.GetWidth(); x += 8)
+                        {
+                            Color pixel = seen.GetPixel(x, y);
+                            light += (pixel.R + pixel.G + pixel.B) / 3;
+                            black += pixel.R + pixel.G + pixel.B < 0.02f ? 1 : 0;
+                            samples++;
+                        }
+                    }
+
+                    string status = shown.Filter(_loop.Session) is not null ? "ON" : $"CAN'T USE ({shown.FilterFailure})";
+                    GD.Print($"[sweep] {at}/{_sweep.Count} {_sweep[at - 1]}: {status}; light {light / samples:0.000}, black {(double)black / samples:0.00}");
+                }
+
+                if (at < _sweep.Count)
+                {
+                    GD.Print($"[sweep] begin {_sweep[at]}");
+                    _loop.Session.Options.Settings[Game.Settings.PlayerSettings.Filter.Name] = _sweep[at];
+                    Game.Settings.ShownSettings.Apply(_loop.Session);
+                }
+            }
+
+            // A row "_shootfilters" chooses each preset the checkout's test-temp/shaders/shoot.txt lists, a line each, from its
+            // 30th update, ShootFrames updates each, and shoots the picture drawn through it as it leaves it.
+            if (name.Contains("_shootfilters", StringComparison.Ordinal) && _frames >= 30 && (_frames - 30) % ShootFrames == 0)
+            {
+                _shoot ??= [.. File.ReadAllLines(Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "test-temp", "shaders", "shoot.txt"))).Where(line => line.Length > 0)];
+                int at = (_frames - 30) / ShootFrames;
+                Game.Settings.ShownSettings shown = _loop.Session.Service<Game.Settings.ShownSettings>();
+                if (at > 0 && at <= _shoot.Count)
+                {
+                    string status = shown.Filter(_loop.Session) is not null ? "ON" : $"CAN'T USE ({shown.FilterFailure})";
+                    string file = $"{name}_{at:00}_{Path.GetFileNameWithoutExtension(_shoot[at - 1])}";
+                    SaveShot(file);
+                    GD.Print($"[shoot] {_shoot[at - 1]}: {status} -> {file}.png");
+
+                    // "_passpictures" saves each picture the filter's passes drew into as well.
+                    if (name.Contains("_passpictures", StringComparison.Ordinal))
+                    {
+                        foreach (SubViewport drawn in Everything(_loop).OfType<SubViewport>().Where(each => each.GetParent() is Game.Filters.RetroArchFilter))
+                        {
+                            Image picture = drawn.GetTexture().GetImage();
+                            picture.Convert(Image.Format.Rgba8);
+                            picture.SavePng(Path.Combine(Out, $"{file}_{drawn.Name}.png"));
+                            if (drawn.GetNodeOrNull<ColorRect>("Drawn") is { Material: ShaderMaterial { Shader: { } written } })
+                                File.WriteAllText(Path.Combine(Out, $"{file}_{drawn.Name}.gdshader"), written.Code);
+                        }
+                    }
+                }
+
+                if (at < _shoot.Count)
+                {
+                    _loop.Session.Options.Settings[Game.Settings.PlayerSettings.Filter.Name] = _shoot[at];
+                    Game.Settings.ShownSettings.Apply(_loop.Session);
+                }
             }
 
             // A row "_fogfar<N>" has the fog drift N times as fast from its second update, so that seconds of it carry the fog
