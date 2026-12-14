@@ -35,7 +35,7 @@ diagnostic/**/obj/
 *.csproj.user
 # Godot's Android build template, installed by each Android export (--install-android-build-template).
 /godot/android/
-# Our fork's engine, which the export presets build from (tools/release.py prepare-android-template, fetch-windows-template).
+# Our fork's engine, which the export presets build from (tools/release.py prepare-android-template, fetch-template).
 /godot/.rebirth-engine/
 # Android signing identities are machine/private backup material, never source artifacts.
 *.keystore

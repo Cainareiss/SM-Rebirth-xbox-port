@@ -118,8 +118,8 @@ jobs:
           New-Item -ItemType Directory -Force (Split-Path $installed) | Out-Null
           Move-Item (Join-Path $env:RUNNER_TEMP 'templates\templates') $installed
           # The Windows game runs on our template, whose file dialog is modal (#4864). See docs/releases.md.
-          python tools/release.py fetch-windows-template godot/.rebirth-engine
-          if ($LASTEXITCODE) { throw "fetch-windows-template failed with $LASTEXITCODE" }
+          python tools/release.py fetch-template windows godot/.rebirth-engine
+          if ($LASTEXITCODE) { throw "fetch-template windows failed with $LASTEXITCODE" }
           $godot = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'godot') -Recurse -Filter 'Godot_v*_mono_win64_console.exe' | Select-Object -First 1
           if (-not $godot) { throw 'The Godot editor was not found in its zip.' }
           "GODOT=$($godot.FullName)" | Add-Content $env:GITHUB_ENV
@@ -172,6 +172,7 @@ jobs:
       GODOT_RELEASE: 4.7.2-stable
       GODOT_TEMPLATES: 4.7.2.stable.mono
       RELEASE_VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
@@ -224,6 +225,8 @@ jobs:
       - name: Export Rebirth for Linux
         run: |
           set -euo pipefail
+          # The Linux game runs on our template, whose SDL lets go of a removed controller (#4946). See docs/releases.md.
+          python tools/release.py fetch-template linux godot/.rebirth-engine
           mkdir -p out/rebirth-linux
           "$GODOT" --headless --path godot --export-release "Linux" "$PWD/out/rebirth-linux/SuperMetroidRebirth.x86_64"
           [ -s out/rebirth-linux/SuperMetroidRebirth.x86_64 ]

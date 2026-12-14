@@ -186,28 +186,31 @@ ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
 ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
 
 
-# The Windows game runs on our own build of Godot's C# Windows release template (#4864): the release of our fork,
-# MrJackSpade/godot, built from rebirth-4.7.2-windows-template: its native file dialog is modal to the window that
-# opened it, and its OpenGL 2D renderer gives a material's textures units of their own (#4918). Its file is checked
-# against tools/windows-template/template.sha256. See docs/releases.md.
-WINDOWS_TEMPLATE_RELEASE = "rebirth-4.7.2-windows-template-3"
-WINDOWS_TEMPLATE_FOLDER = Path(__file__).resolve().parent / "windows-template"
-WINDOWS_TEMPLATE = "windows_release_x86_64.exe"
+# The desktop games run on our own builds of Godot's C# release templates, releases of our fork, MrJackSpade/godot,
+# each checked against the sum the repository keeps (tools/<system>-template/template.sha256). See docs/releases.md.
+# Windows (#4864), from rebirth-4.7.2-windows-template: its native file dialog is modal to the window that opened it,
+# its OpenGL 2D renderer gives a material's textures units of their own (#4918), and SDL lets go of a removed controller
+# (#4754). Linux (#4946), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754).
+DESKTOP_TEMPLATES = {
+    "windows": ("rebirth-4.7.2-windows-template-4", "windows_release_x86_64.exe"),
+    "linux": ("rebirth-4.7.2-linux-template-1", "linux_release.x86_64"),
+}
 
 
-def fetch_windows_template(folder):
-    # Downloads the template into `folder`, the game's godot/.rebirth-engine, whose file the Windows preset names as its
-    # release template (export_presets.cfg), and checks it against the sum the repository keeps. Without it the Windows
-    # export fails: it is never built on Godot's own template.
+def fetch_template(system, folder):
+    # Downloads the template of `system` (windows or linux) into `folder`, the game's godot/.rebirth-engine, whose file
+    # the system's preset names as its release template (export_presets.cfg), and checks it against the sum the
+    # repository keeps. Without it the system's export fails: it is never built on Godot's own template.
+    release, file = DESKTOP_TEMPLATES[system]
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    gh("release", "download", WINDOWS_TEMPLATE_RELEASE, "--repo", ANDROID_ENGINE_REPO, "--pattern", WINDOWS_TEMPLATE,
-       "--dir", str(folder), "--clobber")
-    expected = (WINDOWS_TEMPLATE_FOLDER / "template.sha256").read_text(encoding="utf-8").split()[0]
-    digest = hashlib.sha256((folder / WINDOWS_TEMPLATE).read_bytes()).hexdigest()
+    gh("release", "download", release, "--repo", ANDROID_ENGINE_REPO, "--pattern", file, "--dir", str(folder), "--clobber")
+    sums = Path(__file__).resolve().parent / f"{system}-template" / "template.sha256"
+    expected = sums.read_text(encoding="utf-8").split()[0]
+    digest = hashlib.sha256((folder / file).read_bytes()).hexdigest()
     if digest != expected:
-        raise ValueError(f"{WINDOWS_TEMPLATE_RELEASE}'s {WINDOWS_TEMPLATE} has the SHA-256 {digest}, not the {expected} that template.sha256 keeps.")
-    print(f"Windows template {WINDOWS_TEMPLATE_RELEASE} fetched and checked: {folder / WINDOWS_TEMPLATE}")
+        raise ValueError(f"{release}'s {file} has the SHA-256 {digest}, not the {expected} that {sums.name} keeps.")
+    print(f"{system} template {release} fetched and checked: {folder / file}")
 
 
 # The Android game's Gradle build runs offline, from every dependency its export uses and Gradle's own distribution, as
@@ -563,8 +566,8 @@ def main():
         stamp_windows(*sys.argv[2:])
     elif command == "prepare-android-template":
         prepare_android_template(*sys.argv[2:])
-    elif command == "fetch-windows-template":
-        fetch_windows_template(*sys.argv[2:])
+    elif command == "fetch-template":
+        fetch_template(*sys.argv[2:])
     elif command == "install-android-gradle":
         install_android_gradle(*sys.argv[2:])
     elif command == "sign-android":

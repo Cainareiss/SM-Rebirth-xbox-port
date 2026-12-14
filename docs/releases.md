@@ -48,10 +48,10 @@ the game's own native library in place of a .NET runtime, and `release.py` refus
 The Windows game is compiled on a Windows runner and the Linux game on a Linux one, as NativeAOT compiles only for the
 system it runs on. The desktop asset maker is compiled ahead of time too.
 
-The Linux build runs on Godot's official export template (`GODOT_RELEASE`); the Windows build on our own, below.
-Our fork's branches are named for what each builds: `rebirth-4.7.2-windows-template`, `rebirth-4.7.2-android-engine`
-and `rebirth-4.7.2-godotsharp`, and its release tags `rebirth-<Godot version>-windows-template-<n>`,
-`-android-engine-<n>` and `-android-gradle-<n>`. Releases made before the names were (`rebirth-desktop-4.7.2-<n>`,
+The Windows and Linux builds run on our own export templates, below.
+Our fork's branches are named for what each builds: `rebirth-4.7.2-windows-template`, `rebirth-4.7.2-linux-template`,
+`rebirth-4.7.2-android-engine` and `rebirth-4.7.2-godotsharp`, and its release tags
+`rebirth-<Godot version>-windows-template-<n>`, `-linux-template-<n>`, `-android-engine-<n>` and `-android-gradle-<n>`. Releases made before the names were (`rebirth-desktop-4.7.2-<n>`,
 `rebirth-4.7.2-profile-<n>`, `rebirth-gradle-4.7.2-<n>`) keep their old names.
 (For a while #4796 also ran the Android game on a patched engine, for a crash on the Retroid Pocket Classic that
 turned out to be the device's GPU hanging on one of our shaders, not Godot.)
@@ -61,7 +61,7 @@ turned out to be the device's GPU hanging on one of our shaders, not Godot.)
 **What it is.** Godot's C# Windows release template, x86_64, built from the branch `rebirth-4.7.2-windows-template` of our
 fork, MrJackSpade/godot: Godot's `4.7.2-stable` with two changes. A native file dialog is modal to the window that
 opened it. Godot showed it over a hidden window owned by no window of the game's, so the game's window stayed enabled and in
-front, and the dialog could open unseen behind it. And godot's OpenGL 2D renderer gave a material's textures the units its own textures used: on a GPU with 16, a RetroArch pass of nine pictures or more read Godot's default normal and specular maps in place of two of its own (#4918, #4919). Godot's own canvas textures now have the lowest units and a material's follow them. It is built as Godot builds its official one, with every renderer
+front, and the dialog could open unseen behind it. And godot's OpenGL 2D renderer gave a material's textures the units its own textures used: on a GPU with 16, a RetroArch pass of nine pictures or more read Godot's default normal and specular maps in place of two of its own (#4918, #4919). Godot's own canvas textures now have the lowest units and a material's follow them. And its SDL lets go of a removed controller: it counted a removed joystick's buttons with a `Uint8` as it let them go, which never ended for a joystick of 256 or more, and the game froze for good as an 8BitDo pad went to sleep (#4754; SDL's own fix, #15304, came in SDL 3.4.4, and Godot 4.7.2 carries 3.2.28). It is built as Godot builds its official one, with every renderer
 the official one carries: OpenGL, Direct3D 11 through ANGLE, Vulkan and Direct3D 12, which the game's RENDERER offers
 (#4875). Godot's build leaves out quietly a driver whose files it does not find (v1.4.0's template had neither ANGLE
 nor Direct3D 12), so the workflow fetches each as Godot's own CI does, and a fetch that fails fails the build.
@@ -69,12 +69,27 @@ nor Direct3D 12), so the workflow fetches each as Godot's own CI does, and a fet
 **Where it is built.** A pushed `rebirth-<Godot version>-windows-template-<n>` tag runs the fork's `rebirth_desktop_templates.yml`, which builds
 it on a Windows runner and publishes it with its SHA-256 as the tag's release.
 
-**How the game uses it.** `tools/release.py` names the release (`WINDOWS_TEMPLATE_RELEASE`), and
-`fetch-windows-template` fetches it into `godot/.rebirth-engine` and checks it against
+**How the game uses it.** `tools/release.py` names the release (`DESKTOP_TEMPLATES`), and
+`fetch-template windows` fetches it into `godot/.rebirth-engine` and checks it against
 `tools/windows-template/template.sha256`. The Windows preset names that file as its release template
 (`custom_template/release` in `export_presets.cfg`), so a Windows export without it fails: it is never built on
 Godot's own template. Its debug template names a file the fork does not publish, so a debug export fails too. A new template: tag the fork, then name the
 release in `release.py` and put its sum in `template.sha256`.
+
+### The Linux game's export template (#4946)
+
+**What it is.** Godot's C# Linux release template, x86_64, built from the branch `rebirth-4.7.2-linux-template` of our
+fork: the Windows template's branch, so it carries the same SDL fix (#4754), with a workflow of its own. Godot reads
+controllers through SDL on Linux as on Windows, and the official template froze the same way. It is built against
+glibc 2.28, as Godot's official one is, in the manylinux 2.28 image, so it runs wherever the official one does (the
+game compiled ahead of time asks for the runner's newer glibc in any case, #4708).
+
+**Where it is built.** A pushed `rebirth-<Godot version>-linux-template-<n>` tag runs the fork's `rebirth_linux_template.yml`,
+which builds it in that image and publishes it with its SHA-256, and the glibc it needs, as the tag's release.
+
+**How the game uses it.** As the Windows one: `DESKTOP_TEMPLATES` names the release, `fetch-template linux` fetches it
+into `godot/.rebirth-engine` and checks it against `tools/linux-template/template.sha256`, and the Linux preset names
+that file as its release template; its debug template names a file the fork does not publish.
 
 ### The Android build's Gradle dependencies
 
