@@ -172,6 +172,10 @@ public partial class Room : Node2D
     /// <summary>The version of the room's settings in use.</summary>
     public RoomVersion? Version { get; private set; }
 
+    /// <summary>The version the room's terrain was loaded for as it was made ready (<see cref="Prepare"/>); none for a room not made ready, or once set up.</summary>
+    private RoomVersion? _loadedFor;
+    private bool _terrainLoaded;
+
     /// <summary>
     /// Whether the room's blocks show to an ability that reveals by sight (<see cref="RoomVersion.HidesBlocksFromSight"/>).
     /// What reveals asks before it shows anything of the terrain.
@@ -252,6 +256,68 @@ public partial class Room : Node2D
     /// its version's music once the version is chosen, before anything of the room enters, so that music its things
     /// ask for as they enter comes after the room's own.
     /// </summary>
+    /// <summary>The steps of the room's preparation ahead of its setup (<see cref="BeginPreparing"/>) not yet taken, in order.</summary>
+    private readonly Queue<Action> _preparing = new();
+
+    /// <summary>
+    /// Begins making the room ready ahead of its setup, as a door's passage begins (#4938), for <paramref name="player"/>'s
+    /// arrival at <paramref name="entryPoint"/>. Its steps are taken one an update (<see cref="PrepareNext"/>), so that
+    /// none of them makes an update long: its version chosen as things stand and its terrain loaded for it, then its
+    /// backdrops' pictures loaded. Its setup does whatever of that is left, and loads the terrain again where the version
+    /// it chooses then is another.
+    /// </summary>
+    public void BeginPreparing(GameSession session, Player player, string entryPoint)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(player);
+        _session = session;
+        _player = player;
+        Entry = new RoomEntry(entryPoint, PixelVelocity.Zero, Facing.Right);
+        _terrain = GetChildren().OfType<Terrain>().SingleOrDefault()
+            ?? throw new InvalidOperationException($"The room \"{Name}\" must have exactly one Terrain.");
+        _preparing.Clear();
+        _preparing.Enqueue(PrepareTerrain);
+        _preparing.Enqueue(PrepareBackdrops);
+    }
+
+    /// <summary>Takes the next step of the room's preparation (<see cref="BeginPreparing"/>), if one is left.</summary>
+    public void PrepareNext()
+    {
+        if (_preparing.TryDequeue(out Action? step))
+            step();
+    }
+
+    /// <summary>Chooses the room's version as things stand, and loads its terrain for it, its shadows built on a worker thread.</summary>
+    private void PrepareTerrain()
+    {
+        RoomVersion? version = Versions.FirstOrDefault(version => version.When is null || version.When.IsTrue(this));
+        LoadTerrain(version, ahead: true);
+        (_loadedFor, _terrainLoaded) = (version, true);
+    }
+
+    /// <summary>Loads the pictures of the room's backdrops, drawn with its terrain's graphics.</summary>
+    private void PrepareBackdrops()
+    {
+        ContentLibrary drawnWith = Session.Content.DrawnWith(Terrain.Graphics);
+        foreach (Backdrop backdrop in GetChildren().OfType<Backdrop>())
+            backdrop.LoadPictures(drawnWith);
+    }
+
+    /// <summary>
+    /// Loads the room's terrain, in the layout of <paramref name="version"/> where it gives one: <paramref name="ahead"/>
+    /// of the room's entering, its shadows built on a worker thread until it is settled (<see cref="Terrain.LoadAhead"/>).
+    /// </summary>
+    private void LoadTerrain(RoomVersion? version, bool ahead)
+    {
+        Terrain terrain = _terrain ?? throw new InvalidOperationException($"The room \"{Name}\" has no terrain.");
+        if (version is not null && version.LayoutFile.Length > 0)
+            terrain.LayoutFile = version.LayoutFile;
+        if (ahead)
+            terrain.LoadAhead(Session.Content);
+        else
+            terrain.Load(Session.Content);
+    }
+
     public void Setup(GameSession session, Player player, RoomEntry entry, bool asksForMusic = false)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -280,9 +346,14 @@ public partial class Room : Node2D
         _mover = new Mover(_world);
         Version = Versions.FirstOrDefault(version => version.When is null || version.When.IsTrue(this));
         session.Light.RoomLit = Version is { Lit: true };
-        if (Version is not null && Version.LayoutFile.Length > 0)
-            _terrain.LayoutFile = Version.LayoutFile;
-        _terrain.Load(Session.Content);
+
+        // A room made ready ahead has its terrain loaded already, unless the version it chooses now is another (#4938).
+        // What is left of its preparation is done here as it is for any room.
+        _preparing.Clear();
+        if (!_terrainLoaded || _loadedFor != Version)
+            LoadTerrain(Version, ahead: false);
+        _terrain.Settle();
+        (_loadedFor, _terrainLoaded) = (null, false);
         ObjectPlaces = new RoomObjectPlaces(Session.Definition.RoomObjectPlaces);
         _terrain.Places = ObjectPlaces;
 

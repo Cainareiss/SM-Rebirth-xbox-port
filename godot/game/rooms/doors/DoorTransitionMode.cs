@@ -318,6 +318,10 @@ public partial class DoorTransitionMode : GameMode
         if (_stage is Stage.PlacingSamus or Stage.Loading or Stage.Scrolling or Stage.AligningSamus or Stage.SteppingBlocks
             or Stage.WaitingForMusic or Stage.Finishing)
             Session.Clock.RestartShort();
+
+        // The next room, begun on the door's first update, is made ready a step an update while the door waits and fades.
+        if (_stage is Stage.WaitingForSounds or Stage.FadingOut)
+            _playing.PrepareMore();
         switch (_stage)
         {
             case Stage.Entering:
@@ -350,6 +354,9 @@ public partial class DoorTransitionMode : GameMode
                 samus.CountHeldWhileShown(input);
                 StopSounds(samus, input);
                 CartridgeSounds.Of(Session).DoorTurnsSoundsAway = true;
+
+                // The next room is begun now, and made ready while the door waits and fades, not all as it is entered (#4938).
+                _playing.PrepareRoom(_toRoom, _toExit);
                 _stage = Stage.WaitingForSounds;
                 break;
 

@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Engine.World;
@@ -19,7 +20,9 @@ namespace Engine.World;
 /// tiles are solid changes (a slope's shape never does), not each time a block's picture steps, and then only where its
 /// rock changed: the room is kept in square patches (<see cref="PatchSize"/>), the depth is measured again about each
 /// patch whose rock changed, and the outlines of each patch whose outlines changed are traced again, its occluders
-/// alone made anew (<see cref="Follow"/>). Presentation alone: nothing of play reads it.
+/// alone made anew (<see cref="Follow"/>). Presentation alone: nothing of play reads it. The terrain of a room made ready
+/// ahead of its entering has it built whole on a worker thread (<see cref="Follow"/> told <c>later</c>), its occluders
+/// and depth made once the room is entered (<see cref="Finish"/>, #4938).
 /// </summary>
 public partial class TerrainShadows : Node2D
 {
@@ -66,6 +69,14 @@ public partial class TerrainShadows : Node2D
     {
         _castsIn?.CastNoMore(Outlines);
         _castsIn = null;
+
+        // A build left to a worker is waited for, and what it worked out let go of: built again whole if it comes back.
+        if (_building is { } building)
+        {
+            _building = null;
+            building.GetAwaiter().GetResult();
+            _solid = null;
+        }
     }
 
     /// <summary>Which tiles were lit as rock, and which stopped light, when it was last built, row by row; none before the first time.</summary>
@@ -121,8 +132,14 @@ public partial class TerrainShadows : Node2D
     private List<LightOccluder2D>[] _patches = [];
     private int _patchColumns;
 
+    /// <summary>
+    /// The work of a whole build left to a worker thread (<see cref="Build"/>), each patch's outlines traced; none when
+    /// no build is left to one.
+    /// </summary>
+    private Task<List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)>[]>? _building;
+
     /// <summary>Whether it has been built: what light meets is known.</summary>
-    internal bool IsBuilt => _solid is not null;
+    internal bool IsBuilt => _solid is not null && _building is null;
 
     /// <summary>
     /// Whether light meets rock at <paramref name="at"/>, a point on the canvas: the pixel of the room under it stops light,
@@ -130,7 +147,7 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     internal bool StopsLightAt(Vector2 at)
     {
-        bool[] solid = _solid is null ? throw new InvalidOperationException("The terrain's shadows are asked about light before they are built.") : _blocking;
+        bool[] solid = !IsBuilt ? throw new InvalidOperationException("The terrain's shadows are asked about light before they are built.") : _blocking;
         Vector2 local = ToLocal(at);
         int x = Mathf.FloorToInt(local.X), y = Mathf.FloorToInt(local.Y);
         return x < 0 || y < 0 || x >= _width || y >= _height || solid[y * _width + x];
@@ -141,10 +158,12 @@ public partial class TerrainShadows : Node2D
     /// changes, built whole; after, only where its rock changed. A block broken in the Wrecked Ship's main shaft had its
     /// shadows built again whole, 50 to 140 ms of the update it broke on (#4326). Told the tiles that may have changed,
     /// <paramref name="only"/>, it looks at those alone; at every tile for null: Speed Booster Hall looked at all 6,144
-    /// of its tiles each update its spikes moved (#4577).
+    /// of its tiles each update its spikes moved (#4577). Built whole the first time and told <paramref name="later"/>,
+    /// it leaves the work to a worker thread, to be finished by <see cref="Finish"/>; a build left so is finished first.
     /// </summary>
-    public void Follow(IReadOnlyCollection<(int Row, int Column)>? only = null)
+    public void Follow(IReadOnlyCollection<(int Row, int Column)>? only = null, bool later = false)
     {
+        Finish();
         Terrain tiles = Of ?? throw new InvalidOperationException("The terrain's shadows have no terrain.");
         int columns = tiles.Columns, count = tiles.Rows * columns;
         int width = tiles.WidthInPixels, height = tiles.HeightInPixels;
@@ -186,8 +205,20 @@ public partial class TerrainShadows : Node2D
         }
         else
         {
-            Build(solid, blocking, covered, outline, width, height);
+            Build(solid, blocking, covered, outline, width, height, later);
         }
+    }
+
+    /// <summary>
+    /// Finishes the build left to a worker thread, if one is (<see cref="Follow"/> told <c>later</c>): waits for its work,
+    /// and makes its depth and every patch's occluders.
+    /// </summary>
+    internal void Finish()
+    {
+        if (_building is not { } building)
+            return;
+        _building = null;
+        Cast(building.GetAwaiter().GetResult());
     }
 
     /// <summary>
@@ -296,8 +327,12 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     private const int DepthReach = (3 * Reach + 2 + 2) / 3;
 
-    /// <summary>Builds it whole from the room's pixels lit as rock, those that stop light and the open ones drawn on: its depth, its outlines' pixels and every patch's occluders.</summary>
-    private void Build(bool[] solid, bool[] blocking, bool[] covered, bool[] outline, int width, int height)
+    /// <summary>
+    /// Builds it whole from the room's pixels lit as rock, those that stop light and the open ones drawn on: its depth, its
+    /// outlines' pixels and every patch's occluders; the pixels' work left to a worker thread for <paramref name="later"/>,
+    /// the depth and the occluders made once it is finished (<see cref="Finish"/>).
+    /// </summary>
+    private void Build(bool[] solid, bool[] blocking, bool[] covered, bool[] outline, int width, int height, bool later)
     {
         // The occluders are its own, and nothing holds one taken out of the tree: each is freed at once, not at a frame's
         // end, which a movie played in one call never reaches (#4443).
@@ -310,13 +345,27 @@ public partial class TerrainShadows : Node2D
         Outlines.Forget();
         (_solid, _blocking, _covered, _outline, _width, _height) = (solid, blocking, covered, outline, width, height);
         (DepthBytes, _deep) = (new byte[width * height], new bool[width * height]);
+        _patchColumns = (width + PatchSize - 1) / PatchSize;
+        _patches = new List<LightOccluder2D>[_patchColumns * ((height + PatchSize - 1) / PatchSize)];
+        if (later)
+            _building = Task.Run(Measured);
+        else
+            Cast(Measured());
+    }
 
-        // Worked out side by side, each part writing only its own: the depth in bands of rows, each read as far again about
-        // it as a patch's is when it changes (Measure), and the specks beside it. Building a room's shadows was most of
-        // the time it took to come in, on the one update (#4439). The occluders are nodes, made here alone.
+    /// <summary>
+    /// The pixels' work of a whole build: the depth, the shut specks and each patch's outlines traced. Worked out side by
+    /// side, each part writing only its own: the depth in bands of rows, each read as far again about it as a patch's is
+    /// when it changes (<see cref="Measure"/>), and the specks beside it, then the patches. Building a room's shadows was
+    /// most of the time it took to come in, on the one update (#4439). It reads and writes the room's arrays alone, and
+    /// no node, so a worker thread can do it.
+    /// </summary>
+    private List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)>[] Measured()
+    {
+        (int width, int height, bool[] blocking) = (_width, _height, _blocking);
         var shut = new bool[width * height];
         int bands = (height + PatchSize - 1) / PatchSize;
-        System.Threading.Tasks.Parallel.For(0, bands + 1, band =>
+        Parallel.For(0, bands + 1, band =>
         {
             if (band == bands)
                 ShutSpecks(blocking, shut, new Rect2I(0, 0, width, height), retrace: null);
@@ -324,11 +373,15 @@ public partial class TerrainShadows : Node2D
                 Measure(new Rect2I(0, band * PatchSize, width, Math.Min(PatchSize, height - band * PatchSize)), retrace: null);
         });
         _shut = shut;
-        Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, DepthBytes));
-        _patchColumns = (width + PatchSize - 1) / PatchSize;
-        _patches = new List<LightOccluder2D>[_patchColumns * ((height + PatchSize - 1) / PatchSize)];
         var traced = new List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)>[_patches.Length];
-        System.Threading.Tasks.Parallel.For(0, _patches.Length, patch => traced[patch] = Trace(patch));
+        Parallel.For(0, traced.Length, patch => traced[patch] = Trace(patch));
+        return traced;
+    }
+
+    /// <summary>Makes, of a whole build's pixels' work (<see cref="Measured"/>), the depth and every patch's occluders: nodes, made here alone.</summary>
+    private void Cast(List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)>[] traced)
+    {
+        Depth = ImageTexture.CreateFromImage(Image.CreateFromData(_width, _height, false, Image.Format.R8, DepthBytes));
         for (int patch = 0; patch < _patches.Length; patch++)
         {
             _patches[patch] = [];
