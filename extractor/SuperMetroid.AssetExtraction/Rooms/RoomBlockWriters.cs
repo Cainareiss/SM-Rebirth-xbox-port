@@ -71,11 +71,11 @@ internal static partial class RoomBlockWriters
                 state => state.SetupBehavior == RoomSetupBehavior.RunStatueUnlockingAnimations),
             .. PerFrame(catalogs.RevealAndWall.Images, RevealOrWallWrittenIn),
             new(FrameBlocks(catalogs.MaridiaElevatube.Images), state => state.MainBehavior == RoomMainBehavior.MaridiaElevatube),
-            // The X-ray reveal: each reveal where the terrain holds the block it copies over, each tank where one is placed,
-            // and a room's overlay only there.
+            // The X-ray reveal: each reveal where the terrain holds the block it copies over, each tank where any item is
+            // placed, as a randomizer game may put any tank at any place an item lies (#4935), and a room's overlay only there.
             .. XrayRevealWriters(xray),
             .. SuperMetroid.AssetExtraction.Samus.XrayRevealExtractor.TankDrawOrder.Select(tank => new RoomBlockWriter(BlocksOf([xray.Overlays.TankBlock(tank)]),
-                state => state.PlacesCollectible((kind, _) => kind == tank))),
+                static state => state.PlacesCollectible(static (_, _) => true))),
             .. xray.Overlays.rooms.Select(overlay => new RoomBlockWriter(                BlocksOf(overlay.Value.Select(tile => tile.Appearance)), state => Equals(state.XrayOverlay, overlay.Key))),
         ];
     }
@@ -178,7 +178,8 @@ internal static partial class RoomBlockWriters
 
     /// <summary>
     /// Whether a collectible's frame <paramref name="draw"/> is written in a room state: where a collectible is placed that
-    /// draws it, by its presentation, or for a tank's frames by its kind.
+    /// draws it, by its presentation; a tank's frames and the blocks under an item's own picture, where any item is placed,
+    /// as a randomizer game may put any item at any place an item lies (#4923, #4935).
     /// </summary>
     /// <exception cref="InvalidDataException">The draw is not a collectible's frame.</exception>
     private static Func<InventoriedRoomState, bool> CollectibleFrameWrittenIn(RoomObjectDraw draw)
@@ -195,10 +196,8 @@ internal static partial class RoomBlockWriters
             case DrawGroup.ShotReveal:
                 return static state => state.PlacesCollectible(static (_, presentation) => presentation == CollectiblePresentation.ShotBlock);
             case DrawGroup.Tank:
-                InWorldCollectibleKind tank = TankLooks.Single(looks => looks.Value.Primary == frame || looks.Value.Alternate == frame).Key;
-                return state => state.PlacesCollectible((kind, _) => kind == tank);
             case DrawGroup.OwnPicture:
-                return static state => state.PlacesCollectible(static (kind, _) => CollectibleDefinitions.Items[kind].Picture == CollectiblePictureSource.OwnPicture);
+                return static state => state.PlacesCollectible(static (_, _) => true);
             default:
                 throw new InvalidDataException($"Collectible frame {draw} is of no collectible draw group.");
         }
