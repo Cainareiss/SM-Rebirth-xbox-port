@@ -11,7 +11,8 @@ namespace Game.Menus;
 /// <summary>
 /// The choice of saved game. Its first page shows the three saved games, each with the energy and play time it holds
 /// or that it holds nothing, a helmet beside each, and under them copying, clearing and leaving; a missile points at
-/// the row chosen. Choosing a saved game turns its helmet to face out and goes on to the options, from where the game
+/// the row chosen, and under them IMPORT, which takes a saved game from a cartridge's kept memory (<see cref="ImportSaveMode"/>,
+/// #4944). Choosing a saved game turns its helmet to face out and goes on to the options, from where the game
 /// starts. Copying asks which saved game, then over which, then whether; clearing asks which, then whether; each says
 /// when it is done. Leaving goes back to the title. The pointer marks the row it moves onto, of those the cursor can be
 /// on, and chooses the one it presses; it goes back as cancel does (#4627).
@@ -27,7 +28,7 @@ namespace Game.Menus;
 /// placeholders {source} and {destination} (#4834); where a saved game's are laid on the main page ("main_slots") and
 /// on the others ("data_slots"), each with "energy", "health", "no_data", "time" and the "cursor" beside it, and on
 /// the main page its "helmet"; under "places" the cursor beside the other rows ("cursor_copy", "cursor_clear",
-/// "cursor_exit", "cursor_data_exit", "cursor_yes", "cursor_no") and the arrow of each copy ("arrow_" and the two saved games' numbers, as
+/// "cursor_exit", "cursor_import", "cursor_data_exit", "cursor_yes", "cursor_no") and the arrow of each copy ("arrow_" and the two saved games' numbers, as
 /// "arrow_1_2"); under "arrows" the timeline of each copy's arrow by the same numbers; how wide a digit is
 /// ("glyph_width"), how many digits along the colon of a time stands ("colon_column"), the most a part of a time
 /// shows ("largest_time_part"), the energy a tank holds ("energy_per_tank"), a tank's "tank_size", the column and
@@ -48,7 +49,7 @@ public partial class FileSelectMode : GameMode
     private const int SavedGames = 3;
 
     /// <summary>The rows of the main page under the saved games, and the row under the saved games on the other pages.</summary>
-    private const int CopyRow = SavedGames, ClearRow = SavedGames + 1, ExitRow = SavedGames + 2, DataExitRow = SavedGames;
+    private const int CopyRow = SavedGames, ClearRow = SavedGames + 1, ExitRow = SavedGames + 2, ImportRow = SavedGames + 3, DataExitRow = SavedGames;
 
     /// <summary>What the screen is asking.</summary>
     private enum Asking
@@ -255,8 +256,9 @@ public partial class FileSelectMode : GameMode
     /// <summary>Moves on the first page: the cursor up and down its rows, and what confirming and cancelling do.</summary>
     private void StepMain(GameInput input)
     {
-        // With nothing saved there is nothing to copy or clear, and the cursor passes those rows by.
-        int[] rows = AnySaved ? [0, 1, 2, CopyRow, ClearRow, ExitRow] : [0, 1, 2, ExitRow];
+        // With nothing saved there is nothing to copy or clear, and the cursor passes those rows by. IMPORT, on EXIT's
+        // row, is there either way (#4944).
+        int[] rows = AnySaved ? [0, 1, 2, CopyRow, ClearRow, ExitRow, ImportRow] : [0, 1, 2, ExitRow, ImportRow];
 
         (int? pointed, bool taken) = Pointed(input, rows);
         if (pointed is { } row && row != _row)
@@ -299,6 +301,9 @@ public partial class FileSelectMode : GameMode
                 break;
             case ClearRow:
                 FadeOutTo(() => BeginData(Asking.ClearWhich));
+                break;
+            case ImportRow:
+                FadeOutTo(static () => new ImportSaveMode());
                 break;
             default:
                 FadeOutTo(static () => new TitleMode());
@@ -460,17 +465,23 @@ public partial class FileSelectMode : GameMode
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
         int[] rowsDown = RowsDown();
-        int? over = CursorRows.At(input.Pointer.Beside(cursor), rowsDown);
+        Vector2? beside = input.Pointer.Beside(cursor);
+        int? over = CursorRows.At(beside, rowsDown);
+
+        // IMPORT shares EXIT's row, half the screen across (#4944): the pointer on that row from IMPORT's cursor on points at it.
+        if (_asking == Asking.Main && over == ExitRow && beside is { } on && on.X >= Place("cursor_import").X.Whole)
+            over = ImportRow;
         (int? marks, bool takes) = input.Pointer.Asks(over is { } row && rows.Contains(row) ? row : null);
 
-        // A tap flashes what it takes, and takes it once the flash has played (#4838).
-        takes = _tapTake.Taken(takes, input.Pointer.Tapped, () => CursorRows.Flash(cursor.GetParent(), rowsDown, marks ?? throw new InvalidOperationException("A tap took no row.")));
+        // A tap flashes what it takes, and takes it once the flash has played (#4838): IMPORT flashes the row it shares.
+        takes = _tapTake.Taken(takes, input.Pointer.Tapped, () => CursorRows.Flash(cursor.GetParent(), rowsDown,
+            (marks ?? throw new InvalidOperationException("A tap took no row.")) == ImportRow ? ExitRow : marks.Value));
         return (marks, takes);
     }
 
     /// <summary>
     /// Where the cursor stands down the page shown beside each of its rows, top to bottom: on the first page the saved
-    /// games, copying, clearing and leaving; on a page that asks whether, yes and no; on the others the saved games and
+    /// games, copying, clearing and leaving (IMPORT, on leaving's row, is found across it, <see cref="Pointed"/>); on a page that asks whether, yes and no; on the others the saved games and
     /// the way out.
     /// </summary>
     private int[] RowsDown()
@@ -705,6 +716,7 @@ public partial class FileSelectMode : GameMode
                 < SavedGames => At(data.MainSlots[_row].Cursor),
                 CopyRow => Place("cursor_copy"),
                 ClearRow => Place("cursor_clear"),
+                ImportRow => Place("cursor_import"),
                 _ => Place("cursor_exit"),
             },
             Asking.CopyConfirm or Asking.ClearConfirm => Place(_yes ? "cursor_yes" : "cursor_no"),

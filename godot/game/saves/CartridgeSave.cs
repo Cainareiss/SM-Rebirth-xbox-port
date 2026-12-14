@@ -5,12 +5,12 @@ using Engine.World;
 using Engine.World.Objects;
 using Game.Data;
 
-namespace Game.Tests.Movies;
+namespace Game.Saves;
 
 /// <summary>
-/// One of the cartridge's saved games as the game's own saved game: what a movie's cartridge already holds when it is
-/// switched on, and the progress of a cartridge a snapshot was taken of. The oracle's side: the game reads nothing
-/// here, and is given the result as it is given any saved game.
+/// One of the cartridge's saved games as the game's own saved game: a cartridge's kept memory (an emulator's .srm or
+/// .sav) taken up by IMPORT on the save screen (#4944); what a movie's cartridge already holds when it is switched on;
+/// and the progress of a cartridge a snapshot was taken of. The game is given the result as it is given any saved game.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,6 +26,9 @@ namespace Game.Tests.Movies;
 /// </remarks>
 public sealed class CartridgeSave
 {
+    /// <summary>How many bytes a cartridge's kept memory holds: an emulator's .srm or .sav of it is at least so long.</summary>
+    public const int KeptBytes = SavedBytes;
+
     private const int SavedBytes = 0x2000, SlotBytes = 0x065c, FirstSlot = 0x0010, Slots = 3;
     private const int ChecksumAt = 0x0000, ComplementAt = 0x0008, BackupChecksumAt = 0x1ff0, BackupComplementAt = 0x1ff8, ChosenSlotAt = 0x1fec;
 
@@ -54,6 +57,26 @@ public sealed class CartridgeSave
         GameAction.Attack.Name, GameAction.Jump.Name, Actions.Run.Name, Actions.ItemCancel.Name, Actions.ItemSelect.Name,
         Actions.AngleDown.Name, Actions.AngleUp.Name,
     ];
+
+    /// <summary>The cartridge's bits for equipment that is not a beam, with the game's name for each.</summary>
+    private static readonly (int Bit, string Name)[] EquipmentBits =
+    [
+        (0x0001, Equipment.VariaSuit), (0x0002, Equipment.SpringBall), (0x0004, Equipment.MorphBall), (0x0008, Equipment.ScrewAttack),
+        (0x0020, Equipment.GravitySuit), (0x0100, Equipment.HiJumpBoots), (0x0200, Equipment.SpaceJump), (0x1000, Equipment.Bombs),
+        (0x2000, Equipment.SpeedBooster), (0x4000, Equipment.GrappleBeam), (0x8000, Equipment.XrayScope),
+    ];
+
+    /// <summary>The cartridge's bits for beams, with the game's name for each.</summary>
+    private static readonly (int Bit, string Name)[] BeamBits =
+    [
+        (0x0001, Equipment.WaveBeam), (0x0002, Equipment.IceBeam), (0x0004, Equipment.Spazer), (0x0008, Equipment.PlasmaBeam),
+        (0x1000, Equipment.ChargeBeam),
+    ];
+
+    /// <summary>Everything the game's equipment and beams are named by, and the cartridge's bits owned and switched on for them.</summary>
+    public static IEnumerable<(string Name, bool Owned, bool On)> EquipmentOf(int equipmentOn, int equipmentOwned, int beamsOn, int beamsOwned) =>
+        EquipmentBits.Select(each => (each.Name, (equipmentOwned & each.Bit) != 0, (equipmentOn & each.Bit) != 0))
+            .Concat(BeamBits.Select(each => (each.Name, (beamsOwned & each.Bit) != 0, (beamsOn & each.Bit) != 0)));
 
     private CartridgeSave(SaveData data, Dictionary<string, string> controls, Dictionary<string, string> settings, IReadOnlyList<string> notCarried) =>
         (Data, FileControls, FileSettings, NotCarried) = (data, controls, settings, notCarried);
@@ -164,7 +187,7 @@ public sealed class CartridgeSave
         var settings = new Dictionary<string, string>();
 
         // What she carries.
-        foreach ((string name, bool owned, bool on) in MovieCheck.EquipmentOf(
+        foreach ((string name, bool owned, bool on) in EquipmentOf(
             Word(run, EquipmentOnAt), Word(run, EquipmentOwnedAt), Word(run, BeamsOnAt), Word(run, BeamsOwnedAt)))
         {
             if (owned)

@@ -121,6 +121,20 @@ public sealed partial class EngineAssetWriter
             ["cursor_no"] = Place(no.X, no.Y),
         };
 
+        // IMPORT (#4944), which the cartridge has not, stands on EXIT's row of the first page, half the screen across from
+        // it, in EXIT's lettering, its cursor as far from EXIT's: EXIT lies at the screen's foot, with no row under it.
+        const int ImportAcross = MenuScreenWidth / 2 - Cell;
+        places["cursor_import"] = Place(places["cursor_exit"].X + ImportAcross, places["cursor_exit"].Y);
+        foreach (FileSelectPage page in (FileSelectPage[])[FileSelectPage.MainWithData, FileSelectPage.MainEmpty])
+        {
+            List<PlacedWordsData> words = pages[Named(page)].Words;
+            PlacedWordsData exit = words.Single(placed => placed.Words == "file_select_exit");
+            words.Add(new PlacedWordsData
+            {
+                Words = Words("file_select_import", "IMPORT"), Lettering = exit.Lettering, X = exit.X + ImportAcross, Y = exit.Y, Centred = false,
+            });
+        }
+
         // The arrow of a copy from one saved game to another: which arrow, and where. A saved game is named by its
         // number, from one.
         var arrows = new Dictionary<string, string>(StringComparer.Ordinal);

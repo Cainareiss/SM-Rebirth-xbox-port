@@ -1,12 +1,12 @@
-"""Writes godot/game/tests/movies/CartridgeProgress.Generated.cs: what each of the cartridge's bits of progress is in
+"""Writes godot/game/saves/CartridgeProgress.Generated.cs: what each of the cartridge's bits of progress is in
 the Godot game, and where each of its numbered places to begin play lies.
 
 The cartridge keeps progress as bits: an item collected and a door opened by the number room data gives it, a story
 event by its number, a boss beaten by its area and kind; and it keeps where a game was saved as an area and a number.
 The Godot game keeps progress as named facts and a saved game's place as a room and an entry point. The numbers are
 the old tables', kept in tools/movie-trace/cartridge-tables.json; the names are made as the room generator makes
-them (tools/godot-rooms/), and each is checked to be a name the game's rooms or code use. The table is the movie
-tests' alone: the oracle's side, which the game never reads.
+them (tools/godot-rooms/), and each is checked to be a name the game's rooms or code use. The game reads it to take a
+cartridge's saved game up (CartridgeSave): IMPORT on the save screen (#4944), and the movie tests' oracle.
 
 Run from anywhere: python tools/movie-trace/cartridge_progress.py
 """
@@ -21,7 +21,7 @@ import legacy  # noqa: E402
 
 TABLES = os.path.join(ROOT, 'tools', 'movie-trace', 'cartridge-tables.json')
 GAME = os.path.join(ROOT, 'godot', 'game')
-OUT = os.path.join(GAME, 'tests', 'movies', 'CartridgeProgress.Generated.cs')
+OUT = os.path.join(GAME, 'saves', 'CartridgeProgress.Generated.cs')
 
 # The cartridge's areas in the order of their numbers (AreaNumberCodec.cs), as the old code names them.
 AREAS = ['Crateria', 'Brinstar', 'Norfair', 'WreckedShip', 'Maridia', 'Tourian', 'Ceres']
@@ -94,11 +94,11 @@ def main() -> int:
         '#nullable enable',
         'using System.Collections.Generic;',
         '',
-        'namespace Game.Tests.Movies;',
+        'namespace Game.Saves;',
         '',
         '/// <summary>',
         '/// What each of the cartridge\'s bits of progress is in the game, by the fact the game records for it, and where each',
-        '/// of the cartridge\'s numbered places to begin play lies: the oracle\'s side of a movie\'s check.',
+        '/// of the cartridge\'s numbered places to begin play lies: what a cartridge\'s saved game is taken up by (CartridgeSave).',
         '/// </summary>',
         'public static class CartridgeProgress',
         '{',

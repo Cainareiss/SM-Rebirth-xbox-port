@@ -2,11 +2,11 @@
 #nullable enable
 using System.Collections.Generic;
 
-namespace Game.Tests.Movies;
+namespace Game.Saves;
 
 /// <summary>
 /// What each of the cartridge's bits of progress is in the game, by the fact the game records for it, and where each
-/// of the cartridge's numbered places to begin play lies: the oracle's side of a movie's check.
+/// of the cartridge's numbered places to begin play lies: what a cartridge's saved game is taken up by (CartridgeSave).
 /// </summary>
 public static class CartridgeProgress
 {

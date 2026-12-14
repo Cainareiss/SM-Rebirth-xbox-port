@@ -308,6 +308,14 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        // The choice of saved game with IMPORT on EXIT's row; IMPORT's page as it opens, with the fixture's cartridge memory
+        // read (its saved game A on FROM, then TO), and with a file of no saved game (#4944).
+        ("fileselect_t4944", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
+        ("fileselect_t4944_lang-spanish", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
+        ("importsave_t4944_open", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("importsave_t4944_srm-smsrm_row1", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("importsave_t4944_srm-smsrm_row2", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("importsave_t4944_srm-notasave", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
         // The choice of saved game in Spanish and Brazilian Portuguese: TIEMPO's and TEMPO's P and O in the tiny lettering's
         // own look, white with its blue shadow below, as T, I, M and E are (#4902).
         ("fileselect_t4902_lang-spanish", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
@@ -434,6 +442,9 @@ public partial class FxShots : Node
                 if (room.Name.StartsWith("difficulty", StringComparison.Ordinal))
                     return new Game.Menus.DifficultyMode();
                 // A row "randomizer" opens the Randomizer mod's page of features, the mod laid (its row names "_randomizer").
+                // A row "importsave" opens IMPORT's page (#4944).
+                if (room.Name.StartsWith("importsave", StringComparison.Ordinal))
+                    return new Game.Menus.ImportSaveMode();
                 if (room.Name.StartsWith("randomizer", StringComparison.Ordinal))
                     return new Game.Menus.RandomizerMode([]);
                 if (room.Name.StartsWith("options", StringComparison.Ordinal))
@@ -1674,6 +1685,25 @@ public partial class FxShots : Node
             // A row "_ask-<message>" asks that question on its 20th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_ask-([a-z_]+?)(?=_at[0-9]|$)") is { Success: true } question && _frames == 20)
                 _loop.Session.RequestQuestion(question.Groups[1].Value, _ => { });
+
+            // A row "importsave..._srm-<file>" has IMPORT's page read the issue-307 fixture's cartridge memory ("smsrm", its
+            // Super Metroid.srm) or a file of no saved game ("notasave", a picture) on its 20th update, and "_row<N>" puts
+            // its cursor on row N (from 0) on its 30th (#4944).
+            if (System.Text.RegularExpressions.Regex.Match(name, "_srm-([a-z]+)") is { Success: true } srm && _frames == 20)
+            {
+                Game.Menus.ImportSaveMode import = Everything(_loop).OfType<Game.Menus.ImportSaveMode>().First();
+                string fixture = srm.Groups[1].Value == "smsrm"
+                    ? ProjectSettings.GlobalizePath("res://") + "../csharp/test-fixtures/issue-307-underwater-jump/Super Metroid.srm"
+                    : ProjectSettings.GlobalizePath("res://game/icon/adaptive_background_432.png");
+                typeof(Game.Menus.ImportSaveMode).GetMethod("Read", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(import, [fixture]);
+            }
+
+            if (name.StartsWith("importsave", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.Match(name, "_row([0-9])") is { Success: true } importRow && _frames == 30)
+            {
+                Game.Menus.ImportSaveMode import = Everything(_loop).OfType<Game.Menus.ImportSaveMode>().First();
+                typeof(Game.Menus.ImportSaveMode).GetField("_row", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(import, int.Parse(importRow.Groups[1].Value));
+                typeof(Game.Menus.ImportSaveMode).GetMethod("PlaceCursor", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(import, []);
+            }
 
             // A row "optionsmenu..._page<N>" opens the options menu's page N (from 1, after the first page, which lists them) on
             // its first update, its row "_row<M>" (from 1); a row "pauseopts..._page<N>" on its 180th, the options laid over
