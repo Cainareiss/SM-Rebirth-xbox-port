@@ -266,5 +266,5 @@ The game's own repository's [`Mods`](../Mods) folder holds three:
 - **Example** changes one word: the title's PLAY reads START.
 - **Super Metroid Redux** is made of options, its **Physics**, its **Heavy Physics** (laid over the physics where both
   are on) and its **Weapon Cooldown**, each a folder of data files that give only the values Redux changes.
-- **Randomizer** randomizes a new file, from game version 1.6.0: its `randomizer` folder gives the logic, the maps and
+- **Randomizer** randomizes a new file, from game version 2.0.0: its `randomizer` folder gives the logic, the maps and
   the page's settings, and its options **Hard** and **Medium** harder sets of techniques for the logic to count on.
