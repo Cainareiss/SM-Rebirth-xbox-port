@@ -44,6 +44,9 @@ public sealed partial class RetroArchShader
 
     public GlslProgram Fragment { get; }
 
+    /// <summary>How many unsigned numbers each texel its pass draws holds (RetroArch's UINT formats): none if it draws a colour.</summary>
+    public int Words => GodotShaderWriter.WordsDrawn(Fragment);
+
     /// <summary>The macros a GLSL shader is read with, besides its stage's: as RetroArch runs it on GLES 3, its parameters uniforms.</summary>
     private static readonly Dictionary<string, string> GlslDefined = new()
     {

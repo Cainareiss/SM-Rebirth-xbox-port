@@ -18,8 +18,12 @@ public enum TextureWrap
     MirroredRepeat,
 }
 
-/// <summary>How a sampler of a pass reads its texture: smoothed between texels or not, its wrapping, and whether it reads a smaller copy for a lower level.</summary>
-public sealed record SamplerLook(bool Linear, TextureWrap Wrap, bool Mipmap);
+/// <summary>
+/// How a sampler of a pass reads its texture: smoothed between texels or not, its wrapping, whether it reads a smaller
+/// copy for a lower level, and, for a usampler2D, how many unsigned numbers each texel of what it reads holds, each
+/// number's four bytes held in a picture of its own (#4914).
+/// </summary>
+public sealed record SamplerLook(bool Linear, TextureWrap Wrap, bool Mipmap, int Words = 1);
 
 /// <summary>What a vertex stage's input attribute is given: RetroArch gives each of its attributes a meaning by its name or location.</summary>
 public enum AttributeValue
@@ -37,8 +41,11 @@ public enum AttributeValue
     Unset,
 }
 
-/// <summary>A uniform of a written pass: its name in the shader as RetroArch knows it, the name Godot's shader gives it, and its type.</summary>
-public sealed record PassUniform(string Name, string WrittenAs, GlslType Type);
+/// <summary>
+/// A uniform of a written pass: its name in the shader as RetroArch knows it, the name Godot's shader gives it, its type,
+/// and for a usampler2D which of the numbers of each texel it reads the picture of.
+/// </summary>
+public sealed record PassUniform(string Name, string WrittenAs, GlslType Type, int Word = 0);
 
 /// <summary>A pass written as a Godot shader: its code and its uniforms.</summary>
 public sealed record GodotPassShader(string Code, IReadOnlyList<PassUniform> Uniforms);
@@ -62,6 +69,12 @@ public sealed class GodotShaderWriter
     /// pass drawn into a picture of its own (#4728). A slang preset's passes, as Vulkan draws them, count down from the top.
     /// </summary>
     public const string BottomUpUniform = "ra_bottom_up";
+
+    /// <summary>
+    /// The uniform a pass whose colour is several unsigned numbers declares: which of them it draws. Such a pass (RetroArch's
+    /// R32G32B32A32_UINT) is drawn once for each, each number's four bytes into an RGBA8 picture of its own (#4914).
+    /// </summary>
+    public const string WordUniform = "ra_word";
 
     /// <summary>The varying that carries the coordinate across what the pass draws, (0, 0) at its top left.</summary>
     private const string PlaceVarying = "ra_place";
@@ -91,6 +104,7 @@ public sealed class GodotShaderWriter
     private bool _mirrors;
     private bool _borders;
     private bool _gathers;
+    private bool _drawsWords;
 
     /// <summary>The type of the value each switch being written chooses by, innermost last.</summary>
     private readonly List<GlslType> _switches = [];
@@ -161,6 +175,8 @@ public sealed class GodotShaderWriter
         head.Append(CultureInfo.InvariantCulture, $"uniform vec2 {OutputPixelsUniform};\n");
         if (_glsl)
             head.Append(CultureInfo.InvariantCulture, $"uniform bool {BottomUpUniform};\n");
+        if (_drawsWords)
+            head.Append(CultureInfo.InvariantCulture, $"uniform int {WordUniform};\n");
         head.Append('\n');
         foreach (string varying in varyings)
             head.Append(varying);
@@ -197,9 +213,43 @@ public sealed class GodotShaderWriter
             var uniform = new PassUniform(variable.Name, variable.WrittenAs, variable.Type);
             byName[variable.Name] = uniform;
             order.Add(uniform);
+
+            // A usampler2D of several numbers a texel reads the picture of each.
+            if (variable.Type == GlslType.USampler2D)
+            {
+                for (int word = 1; word < _lookOf(variable.Name).Words; word++)
+                    order.Add(new PassUniform(variable.Name, WordPicture(variable.WrittenAs, word), variable.Type, word));
+            }
         }
 
         return order;
+    }
+
+    /// <summary>The name of the picture of the number <paramref name="word"/> of each texel a usampler2D written as <paramref name="sampler"/> reads.</summary>
+    private static string WordPicture(string sampler, int word) => word == 0 ? sampler : $"{sampler}_w{word}";
+
+    /// <summary>
+    /// The colour <paramref name="fragment"/> writes: the output it declares, or of several, the one it writes (a shader
+    /// written for GLSL's versions both declares FragColor and writes gl_FragColor, which it makes FragColor by a macro on one).
+    /// </summary>
+    /// <exception cref="GlslException">It writes no colour, or more than one.</exception>
+    private static GlslVariable Colour(GlslProgram fragment)
+    {
+        GlslVariable[] declared = [.. fragment.Globals.Where(each => each.Storage == GlslStorage.Output)];
+        HashSet<GlslVariable> written = [.. fragment.Functions.SelectMany(function => function.Uses)];
+        GlslVariable[] outputs = declared.Length == 1 ? declared : [.. declared.Where(written.Contains)];
+        if (outputs.Length != 1)
+            throw new GlslException($"The fragment stage writes {outputs.Length} colours; a pass draws one.");
+        return outputs[0];
+    }
+
+    /// <summary>How many unsigned numbers the colour <paramref name="fragment"/> writes holds: none if it is a colour of floats.</summary>
+    /// <exception cref="GlslException">It writes no colour, or more than one.</exception>
+    public static int WordsDrawn(GlslProgram fragment)
+    {
+        ArgumentNullException.ThrowIfNull(fragment);
+        GlslType colour = Colour(fragment).Type;
+        return colour.Scalar == GlslScalar.Uint && colour.IsScalarOrVector ? colour.Size : 0;
     }
 
     private string UniformLine(PassUniform uniform)
@@ -472,18 +522,14 @@ public sealed class GodotShaderWriter
     private string FragmentEntry()
     {
         var text = new StringBuilder("void fragment() {\n");
-        // The colour is the output the stage writes; one declared and never written is no colour (a shader written for
-        // GLSL's versions both declares FragColor and writes gl_FragColor, which it makes FragColor by a macro on one).
-        GlslVariable[] declared = [.. _fragment.Globals.Where(each => each.Storage == GlslStorage.Output)];
-        HashSet<GlslVariable> written = [.. _fragment.Functions.SelectMany(function => function.Uses)];
-        GlslVariable[] outputs = declared.Length == 1 ? declared : [.. declared.Where(written.Contains)];
-        if (outputs.Length != 1)
-            throw new GlslException($"The fragment stage writes {outputs.Length} colours; a pass draws one.");
+        GlslVariable colourOutput = Colour(_fragment);
         // A 32-bit unsigned colour (a pass of RetroArch's R32_UINT) is drawn as its four bytes, which the pass's RGBA8
-        // picture holds exactly, for a usampler2D to read back (#4735).
-        bool packed = outputs[0].Type == GlslType.Uint;
-        if (!packed && outputs[0].Type != GlslType.Of(GlslScalar.Float, 4))
-            throw new GlslException($"The fragment stage's colour is a {outputs[0].Type}; a pass draws a vec4, or a uint as its four bytes.");
+        // picture holds exactly, for a usampler2D to read back (#4735); one of several (R32G32B32A32_UINT) draws the one
+        // WordUniform chooses, the pass drawn once for each into a picture of its own (#4914).
+        int words = WordsDrawn(_fragment);
+        if (words == 0 && colourOutput.Type != GlslType.Of(GlslScalar.Float, 4))
+            throw new GlslException($"The fragment stage's colour is a {colourOutput.Type}; a pass draws a vec4, or unsigned numbers each as its four bytes.");
+        _drawsWords = words > 1;
         foreach (GlslVariable variable in _fragment.Globals.Where(IsPassed))
         {
             string value = variable.Storage switch
@@ -500,7 +546,12 @@ public sealed class GodotShaderWriter
         }
 
         text.Append(CultureInfo.InvariantCulture, $"    {Call(_fragment.Main!.WrittenAs!, _fragment.Main, [])};\n");
-        string colour = packed ? $"unpackUnorm4x8({outputs[0].WrittenAs})" : outputs[0].WrittenAs!;
+        string colour = words switch
+        {
+            0 => colourOutput.WrittenAs!,
+            1 => $"unpackUnorm4x8({colourOutput.WrittenAs})",
+            _ => $"unpackUnorm4x8({string.Join(" : ", Enumerable.Range(0, words - 1).Select(word => $"{WordUniform} == {word} ? {colourOutput.WrittenAs}.{"xyzw"[word]}"))} : {colourOutput.WrittenAs}.{"xyzw"[words - 1]})",
+        };
         text.Append(CultureInfo.InvariantCulture, $"    COLOR = {colour};\n}}\n");
         return text.ToString();
     }
@@ -1162,8 +1213,16 @@ public sealed class GodotShaderWriter
             case "frexp":
                 throw GlslException.At(call.At, $"{name} cannot be drawn: Godot's compatibility renderer, which the game draws with, has no such function");
             case "texelFetch" when call.Arguments[0].Type == GlslType.USampler2D:
-                // A usampler2D is drawn as a sampler2D of the picture holding each number's four bytes (#4735).
-                return $"uvec4(packUnorm4x8(texelFetch({string.Join(", ", arguments)})), 0u, 0u, 1u)";
+            {
+                // A usampler2D is drawn as a sampler2D of the picture holding each number's four bytes (#4735), one for each
+                // of the numbers a texel holds (#4914); those it does not hold read as a format of fewer numbers does.
+                int words = call.Arguments[0] is GlslName { Variable.Storage: GlslStorage.Uniform } read ? _lookOf(read.Variable!.Name).Words : 1;
+                if (words == 1 && LookOf(call.Arguments[0]) is { Words: > 1 })
+                    throw GlslException.At(call.At, "a usampler2D of several numbers a texel is passed to a function, which is given the picture of only one");
+                string rest = string.Join(", ", arguments.Skip(1));
+                string Word(int word) => word < words ? $"packUnorm4x8(texelFetch({WordPicture(arguments[0], word)}, {rest}))" : word == 3 ? "1u" : "0u";
+                return $"uvec4({Word(0)}, {Word(1)}, {Word(2)}, {Word(3)})";
+            }
             case "texelFetchOffset":
                 return $"texelFetch({arguments[0]}, ({arguments[1]} + {arguments[3]}), {arguments[2]})";
             case "textureOffset":

@@ -58,8 +58,11 @@ public sealed partial class RetroArchFilter : PictureFilter
     /// <summary>A uniform as it is set: its name in the shader and what it is given.</summary>
     private sealed record Binding(PassUniform Uniform, Meaning Meaning);
 
-    /// <summary>One pass, read and written: its settings, its shader compiled, and each uniform's meaning.</summary>
-    private sealed record Pass(PresetPass Settings, Shader Shader, IReadOnlyList<Binding> Bindings, bool Float);
+    /// <summary>
+    /// One pass, read and written: its settings, its shader compiled, each uniform's meaning, whether it draws floats, and
+    /// how many pictures it draws: one, or one for each of the unsigned numbers each of its texels holds (#4914).
+    /// </summary>
+    private sealed record Pass(PresetPass Settings, Shader Shader, IReadOnlyList<Binding> Bindings, bool Float, int Pictures);
 
     /// <summary>The shader that takes the game's picture at its own pixels, and the one that copies a picture as it is.</summary>
     private const string TakeCode = """
@@ -86,14 +89,15 @@ public sealed partial class RetroArchFilter : PictureFilter
     private static readonly StringName PictureUniform = "picture";
     private static readonly StringName OutputPixelsUniform = GodotShaderWriter.OutputPixelsUniform;
     private static readonly StringName BottomUpUniform = GodotShaderWriter.BottomUpUniform;
+    private static readonly StringName WordUniform = GodotShaderWriter.WordUniform;
 
     private readonly IReadOnlyList<Pass> _passes;
     private readonly IReadOnlyList<(PresetTexture Settings, Texture2D Texture)> _luts;
     private readonly Shader _take = new() { Code = TakeCode };
     private readonly Shader _copy = new() { Code = CopyCode };
 
-    /// <summary>The materials of the passes, as last built, and the pictures moved on each update.</summary>
-    private readonly List<ShaderMaterial> _materials = [];
+    /// <summary>The materials of the passes, each with its pass, as last built, and the pictures moved on each update.</summary>
+    private readonly List<(Pass Pass, ShaderMaterial Material)> _materials = [];
     private readonly List<SubViewport> _movedOnEachUpdate = [];
 
     private RetroArchFilter(string preset, IReadOnlyList<Pass> passes, IReadOnlyList<(PresetTexture, Texture2D)> luts)
@@ -136,7 +140,7 @@ public sealed partial class RetroArchFilter : PictureFilter
             {
                 Meaning meaning = MeaningOf(name, GlslType.Sampler2D, index, preset, shader.Slang, parameters, shaders);
                 meanings[name] = meaning;
-                return meaning is TextureOf texture ? LookOf(texture, index, preset) : new SamplerLook(false, TextureWrap.ClampToBorder, false);
+                return meaning is TextureOf texture ? LookOf(texture, index, preset, shaders) : new SamplerLook(false, TextureWrap.ClampToBorder, false);
             });
             var bindings = new List<Binding>();
             foreach (PassUniform uniform in written.Uniforms)
@@ -153,22 +157,28 @@ public sealed partial class RetroArchFilter : PictureFilter
             PresetPass settings = preset.Passes[index];
             bool isFloat = settings.FloatFramebuffer || settings.SrgbFramebuffer
                 || (shader.Format is { } format && (format.Contains("FLOAT", StringComparison.Ordinal) || format.Contains("SRGB", StringComparison.Ordinal)));
-            passes.Add(new Pass(settings, compiled, bindings, isFloat));
+            if (index == shaders.Length - 1 && shader.Words > 1)
+                throw new GlslException($"{shader.Path}: the last pass draws {shader.Words} numbers a texel, which are no colour to show.");
+            passes.Add(new Pass(settings, compiled, bindings, isFloat, Math.Max(1, shader.Words)));
         }
 
         return new RetroArchFilter(path, passes, luts);
     }
 
-    /// <summary>How a pass samples a texture: the source as the pass says, the original and frames before as the first pass does, a pass's drawing as the pass after it does.</summary>
-    private static SamplerLook LookOf(TextureOf texture, int pass, RetroArchPreset preset)
+    /// <summary>
+    /// How a pass samples a texture: the source as the pass says, the original and frames before as the first pass does,
+    /// a pass's drawing as the pass after it does; and a pass's drawing of unsigned numbers by as many pictures as it draws.
+    /// </summary>
+    private static SamplerLook LookOf(TextureOf texture, int pass, RetroArchPreset preset, IReadOnlyList<RetroArchShader> shaders)
     {
         PresetPass ReadBy(int index) => preset.Passes[Math.Min(index, preset.Passes.Count - 1)];
-        SamplerLook From(PresetPass settings) => new(settings.Linear ?? false, settings.Wrap, settings.MipmapInput);
+        SamplerLook From(PresetPass settings, int drawnBy = -1) =>
+            new(settings.Linear ?? false, settings.Wrap, settings.MipmapInput, drawnBy < 0 ? 1 : Math.Max(1, shaders[drawnBy].Words));
         return texture.Source switch
         {
-            Source.Previous => From(preset.Passes[pass]),
+            Source.Previous => From(preset.Passes[pass], pass - 1),
             Source.Original or Source.History => From(preset.Passes[0]),
-            Source.Output or Source.Feedback => From(ReadBy(texture.Index + 1)),
+            Source.Output or Source.Feedback => From(ReadBy(texture.Index + 1), texture.Index),
             _ => new SamplerLook(preset.Textures[texture.Index].Linear, preset.Textures[texture.Index].Wrap, preset.Textures[texture.Index].Mipmap),
         };
     }
@@ -374,15 +384,18 @@ public sealed partial class RetroArchFilter : PictureFilter
         var history = new SubViewport[histories + 1];
         for (int back = histories; back >= 1; back--)
             history[back] = Target($"History{back}", size, isFloat: false, movedOnEachUpdate: true);
-        var feedback = new Dictionary<int, SubViewport>();
+        // A pass of several unsigned numbers a texel is drawn into a picture for each, as are its last frames (#4914).
+        SubViewport[] Pictures(string name, int pass, bool movedOnEachUpdate) =>
+            [.. Enumerable.Range(0, _passes[pass].Pictures).Select(word => Target(word == 0 ? name : $"{name}Word{word}", sizes[pass], _passes[pass].Float, movedOnEachUpdate))];
+        var feedback = new Dictionary<int, SubViewport[]>();
         foreach (int index in fedBack.Order())
-            feedback[index] = Target($"Feedback{index}", sizes[index], _passes[index].Float, movedOnEachUpdate: true);
+            feedback[index] = Pictures($"Feedback{index}", index, movedOnEachUpdate: true);
         SubViewport original = Target("Original", size, isFloat: false, movedOnEachUpdate: false);
-        var outputs = new SubViewport?[_passes.Count];
+        var outputs = new SubViewport[]?[_passes.Count];
         for (int index = 0; index < _passes.Count; index++)
         {
             if (index != last || !lastDrawnInPlace)
-                outputs[index] = Target($"Pass{index}", sizes[index], _passes[index].Float, movedOnEachUpdate: false);
+                outputs[index] = Pictures($"Pass{index}", index, movedOnEachUpdate: false);
         }
 
         history[0] = original;
@@ -393,19 +406,22 @@ public sealed partial class RetroArchFilter : PictureFilter
             DrawInto(history[back], size, _copy, material => material.SetShaderParameter(PictureUniform, before));
         }
 
-        foreach ((int index, SubViewport copy) in feedback)
+        foreach ((int index, SubViewport[] copies) in feedback)
         {
-            Texture2D drawn = outputs[index]!.GetTexture();
-            DrawInto(copy, sizes[index], _copy, material => material.SetShaderParameter(PictureUniform, drawn));
+            for (int word = 0; word < copies.Length; word++)
+            {
+                Texture2D drawn = outputs[index]![word].GetTexture();
+                DrawInto(copies[word], sizes[index], _copy, material => material.SetShaderParameter(PictureUniform, drawn));
+            }
         }
 
-        Texture2D TextureFor(Source kind, int index, int pass) => kind switch
+        Texture2D TextureFor(Source kind, int index, int pass, int word) => kind switch
         {
-            Source.Previous => pass == 0 ? original.GetTexture() : outputs[pass - 1]!.GetTexture(),
+            Source.Previous => pass == 0 ? original.GetTexture() : outputs[pass - 1]![word].GetTexture(),
             Source.Original => original.GetTexture(),
             Source.History => history[index].GetTexture(),
-            Source.Output => outputs[index]!.GetTexture(),
-            Source.Feedback => feedback[index].GetTexture(),
+            Source.Output => outputs[index]![word].GetTexture(),
+            Source.Feedback => feedback[index][word].GetTexture(),
             _ => _luts[index].Texture,
         };
         Vector2I SizeFor(Source kind, int index, int pass) => kind switch
@@ -420,15 +436,17 @@ public sealed partial class RetroArchFilter : PictureFilter
         {
             int pass = index;
             Vector2I drawn = sizes[index];
-            void Bind(ShaderMaterial material)
+            void Bind(ShaderMaterial material, int word)
             {
+                if (_passes[pass].Pictures > 1)
+                    material.SetShaderParameter(WordUniform, word);
                 material.SetShaderParameter(OutputPixelsUniform, (Vector2)drawn);
                 material.SetShaderParameter(BottomUpUniform, pass == last && lastDrawnInPlace);
                 foreach ((PassUniform uniform, Meaning meaning) in _passes[pass].Bindings)
                 {
                     Variant value = meaning switch
                     {
-                        TextureOf texture => TextureFor(texture.Source, texture.Index, pass),
+                        TextureOf texture => TextureFor(texture.Source, texture.Index, pass, uniform.Word),
                         SizeOf sized => SizeValue(SizeFor(sized.Source, sized.Index, pass), uniform.Type),
                         OutputSize => SizeValue(drawn, uniform.Type),
                         FinalViewportSize => SizeValue(viewport, uniform.Type),
@@ -443,21 +461,26 @@ public sealed partial class RetroArchFilter : PictureFilter
                         material.SetShaderParameter(uniform.WrittenAs, value);
                 }
 
-                _materials.Add(material);
+                _materials.Add((_passes[pass], material));
             }
 
-            if (outputs[index] is { } target)
+            if (outputs[index] is { } targets)
             {
-                DrawInto(target, drawn, _passes[index].Shader, Bind);
+                for (int word = 0; word < targets.Length; word++)
+                {
+                    int drawnWord = word;
+                    DrawInto(targets[word], drawn, _passes[index].Shader, material => Bind(material, drawnWord));
+                }
+
                 continue;
             }
 
-            AddChild(new ColorRect { Name = "Shown", Size = size, MouseFilter = Control.MouseFilterEnum.Ignore, Material = MaterialOf(_passes[index].Shader, Bind) });
+            AddChild(new ColorRect { Name = "Shown", Size = size, MouseFilter = Control.MouseFilterEnum.Ignore, Material = MaterialOf(_passes[index].Shader, material => Bind(material, 0)) });
         }
 
         if (!lastDrawnInPlace)
         {
-            Texture2D drawnLast = outputs[last]!.GetTexture();
+            Texture2D drawnLast = outputs[last]![0].GetTexture();
             AddChild(new ColorRect
             {
                 Name = "Shown",
@@ -515,16 +538,11 @@ public sealed partial class RetroArchFilter : PictureFilter
 
     private void ShowFrameCount()
     {
-        if (_materials.Count != _passes.Count)
-            return;
-
         // RetroArch counts a shader's frames from when the content starts, on across a change of shader (#4729): here the
         // game's updates since it started, which Godot counts as its physics frames.
         long frames = (long)Godot.Engine.GetPhysicsFrames();
-        int material = 0;
-        foreach (Pass pass in _passes)
+        foreach ((Pass pass, ShaderMaterial shown) in _materials)
         {
-            ShaderMaterial shown = _materials[material++];
             foreach (Binding binding in pass.Bindings.Where(binding => binding.Meaning is FrameCount))
             {
                 long count = pass.Settings.FrameCountMod > 0 ? frames % pass.Settings.FrameCountMod : frames;
