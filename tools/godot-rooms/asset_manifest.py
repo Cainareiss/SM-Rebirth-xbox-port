@@ -5,7 +5,9 @@
 The Godot project commits no assets: the asset extractor writes them. This writes down what it must write, as
 godot/engine/content/asset-manifest.md, by reading the project's scenes and scripts as text:
 
-- each data file a scene gives a thing, with the type that reads it and the values that type takes from it by name;
+- each data file a scene gives a thing, with the type that reads it and the values that type takes from it by name:
+  the names its values class (core/Rebirth.Core/Values, named by the type's NewValues) reads, as the generated JSON
+  reader names them;
 - each room layout, with the terrain patches the project asks it for by name;
 - every other file a scene or a script names: pictures, timelines, shots, effects.
 
@@ -18,6 +20,7 @@ import os
 import re
 
 GODOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..', 'godot'))
+VALUES = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..', 'core', 'Rebirth.Core', 'Values'))
 ASSET = re.compile(r'"([a-z0-9_]+(?:/[a-z0-9_{}]+)+\.(?:json|png|ogg|wav))"')
 
 
@@ -35,13 +38,70 @@ def read(path: str) -> str:
         return source.read()
 
 
-class Types:
-    """The project's types that take values from data files: each one's base, and the values it reads by name."""
+def snake(name: str) -> str:
+    """A property's name in snake case, as the generated JSON reader writes it (Rebirth.Json.Generator's Snake)."""
+    out = ''
+    for index, letter in enumerate(name):
+        if letter.isupper():
+            after_word = index > 0 and (name[index - 1].islower() or name[index - 1].isdigit())
+            ends_capitals = index > 0 and name[index - 1].isupper() and index + 1 < len(name) and name[index + 1].islower()
+            if (after_word or ends_capitals) and out and out[-1] != '_':
+                out += '_'
+            out += letter.lower()
+        else:
+            out += letter
+    return out
+
+
+class ValueClasses:
+    """The values classes of core/Rebirth.Core/Values: each one's base, and the names its JSON reader reads."""
+
+    PROPERTY = re.compile(r'\b(\w+)\s*\{\s*get;\s*(?:\w+\s+)?set;')
 
     def __init__(self) -> None:
         self.base: dict[str, str] = {}
-        self.values: dict[str, list[str]] = {}
+        self.names: dict[str, list[str]] = {}
+        for folder, _, names in os.walk(VALUES):
+            for file in sorted(name for name in names if name.endswith('.cs')):
+                self.read(read(os.path.join(folder, file)))
+
+    def read(self, text: str) -> None:
+        declared = re.search(r'\bclass (\w+)\s*(?::\s*(\w+))?', text)
+        if not declared:
+            return
+        name = declared.group(1)
+        pascal = 'JsonCase.Pascal' in text[:declared.start()]
+        self.base[name] = declared.group(2) or ''
+        found = self.names.setdefault(name, [])
+        attributes = ''
+        for line in text[declared.end():].split('\n'):
+            stripped = line.strip()
+            if stripped.startswith('['):
+                attributes += stripped
+                continue
+            matched = self.PROPERTY.search(stripped)
+            if matched and ' static ' not in f' {stripped} ' and 'JsonIgnore' not in attributes:
+                named = re.search(r'JsonName\("([^"]+)"\)', attributes)
+                found.append(named.group(1) if named else matched.group(1) if pascal else snake(matched.group(1)))
+            if stripped and not stripped.startswith('///'):
+                attributes = ''
+
+    def all_names(self, name: str) -> list[str]:
+        names: list[str] = []
+        while name:
+            names += self.names.get(name, [])
+            name = self.base.get(name, '')
+        return names
+
+
+class Types:
+    """The project's types that take values from data files: each one's base, and the values class it reads them into."""
+
+    def __init__(self) -> None:
+        self.base: dict[str, str] = {}
+        self.reads: dict[str, str] = {}
         self.of_script: dict[str, str] = {}
+        self.classes = ValueClasses()
         for path in files('.cs'):
             text = read(path)
             declared = re.search(r'\bclass (\w+)(?:<[^>]*>)?\s*(?:\([^)]*\))?\s*:\s*(\w+)', text) or re.search(r'\bclass (\w+)', text)
@@ -49,16 +109,15 @@ class Types:
                 continue
             name = declared.group(1)
             self.base[name] = declared.group(2) if declared.lastindex and declared.lastindex > 1 else ''
-            self.values.setdefault(name, [])
-            self.values[name] += re.findall(r'DataValue\("(\w+)"', text)
+            values = re.search(r'\b(?:override|virtual) (\w+) NewValues\(\)', text)
+            if values:
+                self.reads[name] = values.group(1)
             self.of_script['res://' + os.path.relpath(path, GODOT).replace(os.sep, '/')] = name
 
     def all_values(self, name: str) -> list[str]:
-        values: list[str] = []
-        while name:
-            values += self.values.get(name, [])
+        while name and name not in self.reads:
             name = self.base.get(name, '')
-        return sorted(set(values))
+        return sorted(set(self.classes.all_names(self.reads[name]))) if name else []
 
 
 def scene_nodes(path: str, types: Types, roots: dict[str, tuple[str, str]]):
@@ -132,8 +191,8 @@ def main() -> None:
              "project's scenes and scripts name. What lies inside each kind of file is in",
              '[asset-formats.md](asset-formats.md).', '',
              '## Data files given to things', '',
-             'Each is read by the type shown, which takes the listed values from it by name, besides whatever the',
-             "type's own remarks say it reads (timelines, colliders, shots, lists of its own).", '',
+             'Each is read by the type shown, which takes the listed values from it by name: every value its values',
+             'class in core/Rebirth.Core/Values reads, as its JSON reader names them.', '',
              '| File | Read by | Values by name |', '| --- | --- | --- |']
     for file in sorted(data):
         kinds = sorted(kind for kind in data[file] if kind)
