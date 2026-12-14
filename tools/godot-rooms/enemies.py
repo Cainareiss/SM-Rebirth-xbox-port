@@ -696,7 +696,7 @@ BOSSES = {
     'PhantoonBody': ('phantoon/phantoon.tscn', 'phantoon', {
         'FightMusic': '"kraid_and_phantoon_battle"', 'VictoryMusic': '"elevator"'}),
     'DraygonBody': ('draygon/draygon.tscn', 'draygon', {'VictoryMusic': '"elevator"'}),
-    'Ridley': ('ridley/ridley.tscn', 'ridley', {'FightMusic': '"ridley_and_draygon_battle"'}),
+    'Ridley': ('ridley/ridley.tscn', 'ridley', {'FightMusic': '"ridley_and_draygon_battle"', 'VictoryMusic': '"elevator"'}),
     'SporeSpawn': ('spore_spawn/spore_spawn.tscn', 'spore_spawn', {}),
     'Botwoon': ('botwoon/botwoon.tscn', 'botwoon', {'VictoryMusic': '"elevator"'}),
     'BombTorizo': ('torizo/torizo.tscn', 'bomb_torizo', {
@@ -827,7 +827,7 @@ def baby_metroid(p, index, listed):
     victim = next(at for at, other in enumerate(listed)
                   if other.enemy == 'CorpseSidehopper' and legacy.last_name(other.settings['Layout']) == 'BabyMetroidVictim')
     return Placed(E + 'baby_metroid/baby_metroid.tscn', 'BabyMetroid', {
-        'AttackMusic': quoted('kraid_and_phantoon_battle'), 'AfterwardMusic': quoted('baby_metroid_theme')}, {'Victim': victim})
+        'AttackMusic': quoted('kraid_and_phantoon_battle'), 'AfterwardMusic': quoted('silent_song')}, {'Victim': victim})
 
 
 @rule('CorpseSidehopper')

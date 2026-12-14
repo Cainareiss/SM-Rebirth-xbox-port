@@ -88,6 +88,7 @@ SamusStep = 0.78125
 [node name="Ridley" parent="." instance=ExtResource("6")]
 position = Vector2(48, -16)
 FightMusic = "ridley_and_draygon_battle"
+VictoryMusic = "elevator"
 AlwaysActive = true
 PresentWhen = SubResource("r4")
 

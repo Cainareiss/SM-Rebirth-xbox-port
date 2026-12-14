@@ -71,7 +71,7 @@ SamusStep = 0.78125
 [node name="BabyMetroid" parent="." instance=ExtResource("6")]
 position = Vector2(384, 64)
 AttackMusic = "kraid_and_phantoon_battle"
-AfterwardMusic = "baby_metroid_theme"
+AfterwardMusic = "silent_song"
 AlwaysActive = true
 Victim = NodePath("../Sidehopper")
 ToldOfRoom = Array[NodePath]([NodePath("../BabyMetroidScreen1x0"), NodePath("../BabyMetroidScreen3x0")])
