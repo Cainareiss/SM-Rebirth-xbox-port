@@ -2,6 +2,7 @@ using Engine.Actors.Components;
 using Engine.Core;
 using Engine.Shared;
 using Engine.World;
+using Engine.World.Objects;
 using Godot;
 
 namespace Game.Effects;
@@ -17,6 +18,8 @@ namespace Game.Effects;
 /// dark as the picture would; and it shines strongly over that (the owner's, #4382), drawn again on itself brought back up
 /// to its own colours whatever the dark, but never past them, and throws a light about it in its core's colour. With
 /// effects in depth switched off the item's pictures show and the light alone is left, thrown from them (#4638).
+/// Every item carries one (game/objects/item/item.tscn), and it is the Morph Ball's alone, wherever a world lays it: on
+/// an item of any other type it leaves at once, that item's pictures shown as they are (#4935).
 /// Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class MorphBallInDepth : Node2D
@@ -142,6 +145,14 @@ public partial class MorphBallInDepth : Node2D
         if (GetParent().GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual || FindRoom() is not { } room)
         {
             Hide3D();
+            return;
+        }
+
+        // The item has its pictures, so it has read its type: on any but the Morph Ball the model has nothing to show.
+        if (GetParent<Item>().Type.GrantsEquipment != Data.Equipment.MorphBall)
+        {
+            Hide3D();
+            QueueFree();
             return;
         }
 

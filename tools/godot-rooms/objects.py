@@ -180,11 +180,9 @@ class Objects:
         kind = named(setup, 'InWorldCollectibleKind')
         name = snake(named(setup, 'ItemLocationDefinitions'))
         ITEM_LOCATIONS.add(name)
-        # The Morph Ball lies as a 3D model in place of its pictures (the experiment of #3999).
-        models = [('Model', 'res://game/effects/MorphBallInDepth.cs', {})] if kind == 'MorphBall' else []
         item = Placed(O + 'item/item.tscn', kind, {
             'TypeFile': quoted(f'items/{snake(kind)}.json'), 'RememberedAs': quoted(name)},
-            at=(block[0] * BLOCK + BLOCK // 2, block[1] * BLOCK + BLOCK // 2), enemy=False, children=models)
+            at=(block[0] * BLOCK + BLOCK // 2, block[1] * BLOCK + BLOCK // 2), enemy=False)
         self.placed.append(item)
         # The Speed Booster in its Chozo orb sets its room's lava rising as its message closes
         # (the old CollectibleObjects.Acquire: LavaRisingPlacements).

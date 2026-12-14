@@ -312,7 +312,13 @@ public partial class FxShots : Node
         // the Wrecked Ship's energy tank room, its power off; and that room as it is, its tiles' looks unchanged (#4935).
         // The Pit Room before Zebes wakes, Old Tourian's tiles: its tank lies there only in a randomizer game, whose items lie
         // in every state of their room (#4935).
+        // The Morph Ball Room with a super missile tank at the Morph Ball's place, as the owner's randomizer game laid it
+        // (#4935): the tank is drawn, not the Morph Ball's 3D model; and that room as it is, the Morph Ball in 3D.
+        ("morphball_everyitem-super_missile_tank", "res://game/rooms/brinstar/morph_ball.tscn", "ToElevatorToBlueBrinstar", 1150, 650, Facing.Left, false, 60),
+        ("morphball", "res://game/rooms/brinstar/morph_ball.tscn", "ToElevatorToBlueBrinstar", 1150, 650, Facing.Left, false, 60),
         ("pit_everyitem-super_missile_tank", "res://game/rooms/crateria/pit.tscn", "ToClimb", 140, 400, Facing.Left, false, 60),
+        // A Morph Ball laid elsewhere lies as its 3D model there too (#4935).
+        ("pit_everyitem-morph_ball", "res://game/rooms/crateria/pit.tscn", "ToClimb", 140, 400, Facing.Left, false, 60),
         ("hijumptank_everyitem-super_missile_tank", "res://game/rooms/norfair/hi_jump_energy_tank.tscn", "ToBusinessCenter", -1, -1, Facing.Left, false, 60),
         ("wsenergytank_everyitem-super_missile_tank", "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn", "ToElectricDeath", -1, -1, Facing.Left, false, 60),
         ("wsenergytank", "res://game/rooms/wrecked_ship/wrecked_ship_energy_tank.tscn", "ToElectricDeath", -1, -1, Facing.Left, false, 60),
