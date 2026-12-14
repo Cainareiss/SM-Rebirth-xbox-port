@@ -132,7 +132,21 @@ public partial class DoorTransitionMode : GameMode
         _showsTilesThrough = door.ShowsTilesThrough && arrival.ShowsTilesThrough;
         _exchangesExploredMaps = door.ExchangesExploredMaps;
         _samusStep = Pixels.FromNumber(arrival.SamusStep);
+
+        // The cartridge keeps her place within her screen across a doorway up or down, as its own doors line up within
+        // their screens. A door the world joins to another the game never did (the randomizer's maps) need not line up:
+        // through one she is put across at the place the door she arrives by puts her, or she arrived in the rock beside
+        // it, as through a Botwoon quicksand into East Sand Hole's sand fall (#4948).
+        if (_way is Door.Way.Down or Door.Way.Up && session.WorldIndex.Authored.LeadsTo(from) != to)
+            _arrivesAcross = WithinScreen(arrival.ArrivalPoint.X.Whole);
     }
+
+    /// <summary>
+    /// Where across her screen she arrives through a door up or down that the world joins otherwise than the game does
+    /// (#4948): the place the door she arrives by puts her; none through the doors the game joins, through which she
+    /// keeps her place within her screen, as on the cartridge.
+    /// </summary>
+    private readonly int? _arrivesAcross;
 
     private readonly bool _exchangesExploredMaps;
 
@@ -664,7 +678,7 @@ public partial class DoorTransitionMode : GameMode
         PixelPosition moved = _way == Door.Way.Down ? _sourceSamus : Stepped(_sourceSamus);
         Vector2I setup = SetupView;
         var rebased = new PixelPosition(
-            moved.X.WithWhole(setup.X + WithinScreen(moved.X.Whole)), moved.Y.WithWhole(setup.Y + WithinScreen(moved.Y.Whole)));
+            moved.X.WithWhole(setup.X + (_arrivesAcross ?? WithinScreen(moved.X.Whole))), moved.Y.WithWhole(setup.Y + WithinScreen(moved.Y.Whole)));
         (_stoodAtX, _stoodAtY) = (rebased.X.Whole, rebased.Y.Whole);
 
         // A ride that was leaving the room arrives in the next.

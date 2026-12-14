@@ -79,6 +79,38 @@ public sealed class RandomizerChecks
     }
 
     /// <summary>
+    /// A drop the world's layout joins to another than its scenes do puts Samus where the drop she arrives by puts her,
+    /// across (#4948): Botwoon's right quicksand, joined to East Sand Hole's sand fall as a randomizer map joins them,
+    /// lets her through 80 pixels into its screen, where East Sand Hole has rock between its shafts; she arrives in the sand fall
+    /// and falls to its floor, not stuck in the rock beside it, out of sight.
+    /// </summary>
+    [Check]
+    public void ADropJoinedAnewPutsSamusWhereTheDropSheArrivesByPutsHer()
+    {
+        const string tank = "res://game/rooms/maridia/botwoon_energy_tank.tscn", hole = "res://game/rooms/maridia/east_sand_hole.tscn";
+        using var play = new Glitches.GlitchPlay(tank, PixelPosition.FromWhole(848, 200), Facing.Right);
+        WorldIndex index = play.Session.WorldIndex;
+        var leads = new Dictionary<ExitRef, ExitRef?>(index.Authored.Leads)
+        {
+            [new ExitRef(tank, "ToBotwoonQuicksandRight")] = new ExitRef(hole, "FromEastAqueductQuicksandToEastSandHole"),
+        };
+        play.Session.UseLayout(index.Laid(leads, index.Authored.Items, index.Authored.Places, new Dictionary<string, Vector2I>()));
+
+        int? arrivedAcross = null;
+        for (int update = 0; update < 1500 && arrivedAcross is null; update++)
+        {
+            play.Step();
+            if (play.Session.Mode is Engine.Core.PlayingMode playing && playing.Room.SceneFilePath == hole)
+                arrivedAcross = play.Samus.Position.X.Whole;
+        }
+
+        Expect.True(arrivedAcross is not null, "she comes into East Sand Hole through Botwoon's right quicksand");
+        Expect.True(Math.Abs(arrivedAcross!.Value - 128) <= 8, $"she arrives in the sand fall, about 128 across, not at {arrivedAcross}");
+        play.Steps(200);
+        Expect.True(play.Samus.Position.Y.Whole > 400, $"she falls to the floor of East Sand Hole, not held at {play.Samus.Position}");
+    }
+
+    /// <summary>
     /// A door the world's layout joins to another than its scenes do carries Samus there: Main Hall's door to the Acid
     /// Statue room, joined to a door of Brinstar that Samus leaves by going right, brings her into that door's room at
     /// that door, the passage taking what it knows of the door from the door she arrives at.
