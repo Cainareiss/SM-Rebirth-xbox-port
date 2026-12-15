@@ -25,10 +25,29 @@ done <<EOF
 $pushed
 EOF
 
+# Refuse a tag that is neither a full version (vX.Y.Z) nor an unstable build of one (vX.Y.Z-unstable.N): the owner's rule,
+# 2026-12-14, "Add a hook to force us to only tag with full versions or test tags, but the new test word is "unstable" and
+# not test, so like "*-unstable.1" or whatever". tools/require-tag-name.py refuses making one.
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -z "$local_sha" ] && continue
+    [ "$local_sha" = "$zero" ] && continue
+    case "$remote_ref" in
+        refs/tags/*) ;;
+        *) continue ;;
+    esac
+    tag=${remote_ref#refs/tags/}
+    if ! printf '%s\n' "$tag" | grep -Eqx 'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-unstable\.[1-9][0-9]*)?'; then
+        echo "Push blocked: the tag $tag is neither a full version (vX.Y.Z) nor an unstable build of one (vX.Y.Z-unstable.N); the word for a test build is \"unstable\", not \"test\"." >&2
+        exit 1
+    fi
+done <<EOF
+$pushed
+EOF
+
 # Refuse a release tag on a commit of main: one made on main, on its first-parent line, not one of a release branch's
 # commits that its merge back into main brought in. A release is cut from its release branch (release/vX.Y.Z), never from
 # main: the owner's rule, 2026-12-10, "I want to start blocking pushing version tags to main because in every instance
-# I said to push from the branch". A test tag (vX.Y.Z-test.N) is still tagged on main. Main is main as last fetched,
+# I said to push from the branch". An unstable build's tag (vX.Y.Z-unstable.N, the test tag, 2026-12-14) is still tagged on main. Main is main as last fetched,
 # the local main, and main as this push leaves it.
 #
 # Refuse a release tag, too, until the commit it is on has been merged back into main and main pushed: the owner's
@@ -61,7 +80,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     esac
     tag=${remote_ref#refs/tags/}
     case "$tag" in
-        *-test.*) continue ;;
+        *-unstable.*) continue ;;
     esac
     commit=$(git rev-parse "$local_sha^{commit}")
     for main in $mains; do
@@ -69,7 +88,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         # main, as its work is, stay its own and may be tagged on it.
         on_main=$(git rev-list --first-parent "$main")
         if printf '%s\n' "$on_main" | grep -qx "$commit"; then
-            echo "Push blocked: the release tag $tag is on $commit, a commit of main. A release is tagged on its release branch (release/vX.Y.Z), never on main; only test tags (vX.Y.Z-test.N) are tagged on main." >&2
+            echo "Push blocked: the release tag $tag is on $commit, a commit of main. A release is tagged on its release branch (release/vX.Y.Z), never on main; only unstable builds' tags (vX.Y.Z-unstable.N) are tagged on main." >&2
             exit 1
         fi
     done

@@ -343,7 +343,7 @@ def stamp_android(presets, version_name, code):
 
 def stamp_windows(presets, version_name, code):
     # The Windows executable's version is the release's, as Windows reads one: four numbers, the last the release's
-    # code. Godot cannot make one of a prerelease's name (1.2.3-test.7), and would write 1.0.0.0 (#4777).
+    # code. Godot cannot make one of a prerelease's name (1.2.3-unstable.7), and would write 1.0.0.0 (#4777).
     match = TAG.fullmatch("v" + version_name)
     if not match or not re.fullmatch(r"[1-9]\d*", code):
         raise ValueError("The Windows version must be the release's version and a positive whole code.")

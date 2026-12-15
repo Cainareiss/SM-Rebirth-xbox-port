@@ -5,8 +5,9 @@ The workflow builds the tagged source, stages the download in a draft GitHub
 Release, and publishes it only after the build and asset checks pass. Tags with a
 suffix become prereleases. Ordinary branch pushes and pull requests do not publish.
 
-A release tag is pushed from the release's own branch (`release/vX.Y.Z`), never on a commit of main; only a test tag
-(`vX.Y.Z-test.N`) is tagged on main. `.githooks/pre-push` refuses a release tag on a commit of main (one made on main, on its first-parent line; a release branch's commits merged back into main stay the branch's), and
+A release tag is pushed from the release's own branch (`release/vX.Y.Z`), never on a commit of main; only an unstable build's
+tag (`vX.Y.Z-unstable.N`, the test tag) is tagged on main. A tag is a full version or an unstable build's and nothing else
+(the owner's rule, 2026-12-14): `.githooks/pre-push` refuses pushing any other, and `tools/require-tag-name.py` making one. `.githooks/pre-push` refuses a release tag on a commit of main (one made on main, on its first-parent line; a release branch's commits merged back into main stay the branch's), and
 `tools/require-release-tag-push.py` refuses making a tag on GitHub by any route but a push (`gh release create`,
 `gh api` on tags). The owner's rule, 2026-12-10: "I want to start blocking pushing version tags to main because in
 every instance I said to push from the branch", and "-test tags on main should still be allowed".
@@ -225,7 +226,7 @@ Repository Actions secrets:
 
 Repository Actions variables `DISCORD_RELEASES_CHANNEL_ID` and `DISCORD_TEST_RELEASES_CHANNEL_ID`
 identify those channels. A full release (`v1.2.0`) is announced in the releases channel; a test
-release, any tag with a pre-release suffix (`v1.2.12-test.7`), in the test releases channel.
+release, any tag with a pre-release suffix (`v2.0.0-unstable.2`; earlier test builds were `-test.N`), in the test releases channel.
 The notifier additionally verifies server `1547270817312809112` before sending.
 Keep the keystore backed up privately. The workflow decodes it into a temporary file,
 passes passwords using MSBuild's `env:` mechanism, and deletes its temporary copy in

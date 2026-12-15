@@ -22,6 +22,11 @@
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/tools/require-release-tag-push.py\"",
             "statusMessage": "Requiring a release tag be pushed from its branch"
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/require-tag-name.py\"",
+            "statusMessage": "Requiring a tag be a full version or an unstable build"
           }
         ]
       }
