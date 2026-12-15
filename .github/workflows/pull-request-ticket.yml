@@ -1,0 +1,83 @@
+name: Pull request tickets
+
+# A pull request has a ticket, so that the tickets are the one queue. One opened, a draft too, opens a ticket, or takes
+# the open ticket its description says it closes ("Fixes #123"). Merged, its ticket is closed; closed without merging,
+# the ticket it opened is closed as not planned, and one that was there before it stays open; reopened, the ticket it
+# opened is too.
+#
+# The ticket is named in a comment on the pull request, "Ticket: #123", by this workflow or by the repository's owner:
+# the last such comment is the one that counts, so the owner can give a pull request another ticket by commenting.
+#
+# GitHub starts no workflow for what another workflow does to an issue, so this one starts the Discord sync itself.
+#
+# pull_request_target runs this file as main holds it, for pull requests from forks too: it checks out nothing, and
+# takes the pull request's words only as text. GitHub allows it through a policy of this repository's for this path
+# (Settings, Actions, Policies).
+on:
+  pull_request_target:
+    types: [opened, closed, reopened]
+
+permissions:
+  actions: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  ticket:
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: pull-request-ticket-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_ACTION: ${{ github.event.action }}
+      PR_MERGED: ${{ github.event.pull_request.merged }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+    steps:
+      - name: Open, close or reopen the ticket
+        shell: bash
+        run: |
+          sync() { gh workflow run discord-sync.yml --ref main -f issue="$1"; }
+
+          # The first open ticket the description says it closes, if it names one.
+          named_ticket() {
+            local open number
+            open="$(gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" --jq '.[] | select(.pull_request | not) | .number')"
+            while read -r number; do
+              if grep -qx "$number" <<< "$open"; then echo "$number"; return; fi
+            done < <(grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' <<< "$PR_BODY" | grep -oE '[0-9]+$')
+          }
+
+          if [ "$PR_ACTION" = opened ]; then
+            line="Pull request #$PR_NUMBER by $PR_AUTHOR: $PR_URL"
+            ticket="$(named_ticket)"
+            if [ -n "$ticket" ]; then
+              gh issue comment "$ticket" --body "$line"
+            else
+              printf '%s\n\n%s\n' "$line" "$PR_BODY" > "$RUNNER_TEMP/body.md"
+              address="$(gh issue create --title "$PR_TITLE" --body-file "$RUNNER_TEMP/body.md" --label 'pull request')"
+              ticket="${address##*/}"
+            fi
+            gh pr comment "$PR_NUMBER" --body "Ticket: #$ticket"
+            sync "$ticket"
+            exit 0
+          fi
+
+          ticket="$(gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments" --jq '.[]
+            | select(.user.login == "github-actions[bot]" or .author_association == "OWNER")
+            | .body | capture("^Ticket: #(?<number>[0-9]+)\\s*$").number' | tail -n 1)"
+          if [ -z "$ticket" ]; then echo "Pull request #$PR_NUMBER has no comment naming its ticket." >&2; exit 1; fi
+          opened_here="$(gh issue view "$ticket" --json labels --jq 'any(.labels[]; .name == "pull request")')"
+
+          case "$PR_ACTION:$PR_MERGED:$opened_here" in
+            closed:true:*) gh issue close "$ticket" --reason completed ;;
+            closed:false:true) gh issue close "$ticket" --reason 'not planned' ;;
+            reopened:*:true) gh issue reopen "$ticket" ;;
+            *) echo "Ticket #$ticket was there before the pull request, and stays as it is."; exit 0 ;;
+          esac
+          sync "$ticket"
