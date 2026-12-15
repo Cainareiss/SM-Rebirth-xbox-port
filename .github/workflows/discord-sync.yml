@@ -5,7 +5,8 @@ name: Discord sync
 # workflow has no post, and its events are passed over; a manual run makes one for it.
 #
 # Each post carries one of the forum's tags: PR for a pull request's ticket (the label "pull request"), Internal for an
-# issue the repository's owner opened, External for anyone else's.
+# issue the repository's owner opened, External for anyone else's. It is named "#<number> <title>": the forum is this
+# repository's alone, so the repository's name, which Kairo's script puts first for the forum its apps share, is left out.
 #
 # The Discord message IDs are committed to the discord-sync branch, not to main as Kairo's are, so that main's history is
 # the project's own.
@@ -68,10 +69,12 @@ jobs:
           SYNC_ISSUE: ${{ inputs.issue }}
           PYTHONPATH: kairo/.github/actions/discord-sync
         run: |
-          python3 kairo/.github/actions/discord-sync/sync.py
           python3 - <<'PYTHON'
           import os
           import sync
+
+          sync.thread_name = lambda issue: sync.clip(f"#{issue['number']} {issue['title']}", 100)
+          sync.main()
 
           issue = sync.github(f"/issues/{os.environ['ISSUE_NUMBER']}")
           if "pull request" in [label["name"] for label in issue["labels"]]:
