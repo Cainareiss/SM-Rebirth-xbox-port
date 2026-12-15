@@ -26,8 +26,11 @@ namespace MapMaker;
 /// part of Map Rando's maps, stays as it is. Whether a world on a map can be finished is judged as the world is made, its
 /// doors dealt and its items placed, as Map Rando's randomizer judges it, and not here.</para>
 /// <para>The pool only grows within a version of the mod, since the maps already shipped stay in it: a run adds --count
-/// new maps after those the file holds, never one it holds already. Its seed is by default the number of maps held, so
-/// each run makes new ones. A new version of the mod may begin its pool anew: 1.2.0 did, and 1.4.0.</para>
+/// new maps after those the file holds, never one it holds already. A run makes the pool in a file of its own, making/maps.json
+/// beside this, which Git ignores, and puts it in the mod whole as it ends; one stopped part way leaves it there, and the next
+/// goes on from it. Its seed is by default the number of maps held, so each run makes new ones. A new version of the mod may
+/// begin its pool anew, with its file taken away and a --seed no version's pool was begun with: 1.2.0 did, 1.4.0 (0) and
+/// 1.5.0 (5004).</para>
 /// <code>dotnet run --project tools/map-maker -c Release -- [--count 50] [--seed N] [--device cuda|cpu]</code>
 /// </remarks>
 internal static partial class Program
@@ -80,13 +83,14 @@ internal static partial class Program
         string root = Root();
         string godot = Path.Combine(root, "godot");
         string modFolder = NewestMod(Path.Combine(root, "Mods", "randomizer"));
-        string output = Path.Combine(modFolder, RandomizerSettings.MapsFile);
+        string output = Path.Combine(modFolder, RandomizerSettings.MapsFile), making = Path.Combine(root, "tools", "map-maker", "making", "maps.json");
         var watch = Stopwatch.StartNew();
         ModelFiles files = ModelFiles.In(Path.Combine(root, "tools", "map-maker", "model"));
         Scenes scenes = Scenes.Read(godot, Path.Combine(godot, "game", "game_definition.tres"), Path.Combine(root, "tools", "godot-rooms", "legacy-definitions.json"));
         var world = new World(scenes, files.Rooms, LogicNames(Path.Combine(modFolder, "randomizer", "logic.json")));
         var graph = new StartGraph(files.StartWays, world, files.Rooms);
-        List<PoolMap> pool = File.Exists(output) ? MapPool.Read(File.ReadAllText(output)).Maps : [];
+        string held = File.Exists(making) ? making : output;
+        List<PoolMap> pool = File.Exists(held) ? MapPool.Read(File.ReadAllText(held)).Maps : [];
         var seen = new HashSet<string>(pool.Select(Key), StringComparer.Ordinal);
         int first = seed ?? pool.Count;
         set_grad_enabled(false);
@@ -94,9 +98,10 @@ internal static partial class Program
         using (var weights = new Weights(files.Weights, device))
             generator = new Generator(world, graph, weights, device, AtOnce, first);
         Console.WriteLine($"{world.Pieces.Length} rooms with {world.Ends.Length} ends to join, {world.Missing.Length} ways to give round them; "
-            + $"{pool.Count} maps held in {Path.GetRelativePath(root, output)}, seed {first}, {AtOnce} maps at once on {device}; read in {watch.Elapsed.TotalSeconds:F1} s");
+            + $"{pool.Count} maps held in {Path.GetRelativePath(root, held)}, seed {first}, {AtOnce} maps at once on {device}; read in {watch.Elapsed.TotalSeconds:F1} s");
 
-        // The pool is written with each map as it is made, so that a run stopped part way keeps those it made.
+        // The pool is written with each map as it is made, so that a run stopped part way keeps those it made and the next goes
+        // on from them. It is made apart from the mod, whose file others read meanwhile, and put there whole at the end.
         var maps = new List<PoolMap>();
         long tries = 0, laid = 0, open = 0, steps = 0;
         while (maps.Count < count)
@@ -108,7 +113,7 @@ internal static partial class Program
                 if (map is null || maps.Count >= count || !seen.Add(Key(map)))
                     continue;
                 maps.Add(map);
-                Write(output, [.. pool, .. maps]);
+                Write(making, [.. pool, .. maps]);
                 Console.WriteLine($"{maps.Count} of {count} maps made, of {tries} tries; {watch.Elapsed.TotalSeconds:F0} s");
             }
 
@@ -119,6 +124,7 @@ internal static partial class Program
             }
         }
 
+        File.Move(making, output, overwrite: true);
         Console.WriteLine($"{maps.Count} maps added to the {pool.Count} held: {pool.Count + maps.Count} in "
             + $"{Path.GetRelativePath(root, output)} ({new FileInfo(output).Length / 1024} KiB), in {watch.Elapsed.TotalSeconds:F0} s");
         return 0;

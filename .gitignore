@@ -32,6 +32,7 @@ tools/**/bin/
 tools/**/obj/
 # Map Rando's trained model and room list, which the map maker fetches from its authors (tools/map-maker/ModelFiles.cs).
 /tools/map-maker/model/
+/tools/map-maker/making/
 diagnostic/**/bin/
 diagnostic/**/obj/
 *.csproj.user
