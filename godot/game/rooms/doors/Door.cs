@@ -54,11 +54,15 @@ public partial class Door : RoomExit
     [Export]
     public bool ExchangesExploredMaps { get; set; } = true;
 
+    /// <summary>The width and height of a tile of this game's rooms, in pixels.</summary>
+    private const int TileSize = 16;
+
     /// <inheritdoc/>
     public override AuthoredExit Authored(string room)
     {
         AuthoredExit exit = base.Authored(room);
         return new AuthoredDoor(exit.Ref, exit.LeadsTo, exit.ArrivalPoint, Travel, SamusStep, ShowsTilesThrough,
-            PixelPosition.FromWhole(Mathf.RoundToInt(Position.X), Mathf.RoundToInt(Position.Y)));
+            PixelPosition.FromWhole(Mathf.RoundToInt(Position.X), Mathf.RoundToInt(Position.Y)), Size,
+            [.. HeadsOf(GetParent().GetChildren().OfType<Engine.World.Objects.Barrier>(), TileSize).Select(cap => cap.DataFile)]);
     }
 }

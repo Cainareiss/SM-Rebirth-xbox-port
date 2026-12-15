@@ -522,9 +522,16 @@ game's `AuthoredDoor`, which also says where the door stands, the cell the rando
 (`ShapeOf`, `Room.MapCells`), and the room of every entry point (`RoomOfEntry`); it gives the authored world
 (`Authored`) and makes any other (`Laid`), refusing one that leaves out or adds an exit, a place or a room. A world
 whose rooms all lie on one map, its areas parts of the whole rather than maps apart, says where each area's map lies
-on it (`JoinedAt`, #4928): a world of the randomizer's MAP with its doors between areas left as the map joins them,
+on it (`JoinedAt`, #4928), and one whose rooms do not all take the cells of the map their scenes give them says which
+they take (`Shapes`, #4956: Map Rando's rooms take their own screens alone, so its maps have other rooms where the
+cartridge draws some a passage or a shaft besides; a save keeps them, `SavedLayout.Shapes`, as `RoomCells` writes
+them). One on one map is a world of the randomizer's MAP with its doors between areas left as the map joins them,
 which `JoinedMap` (`game/randomizer/`) finds from the doors joined across areas as the pool's maps were made; a save
-keeps it (`SavedLayout.Joined`). The session holds the game's
+keeps it (`SavedLayout.Joined`). What stands at an exit may be the layout's too (`Heads`, an `ExitHead` by the exit: the
+barrier's data file, what its opening is remembered by, which both doors of a pair may share, and the fact that once
+recorded leaves it plain; #4956): the room puts that up in place of the barriers its scene has there
+(`RoomExit.HeadsOf`), held by no condition, and `AreaMaps` draws the door in its colour; a save keeps it
+(`SavedLayout.Heads`). The session holds the game's
 (`GameSession.Layout`, `UseLayout`): the authored world until a game says otherwise, a loaded game its file's, a
 new game the one it is begun with, a demo the authored world; beginning again keeps it, as a death does. Play asks
 the layout and never the scenes: a door's passage where it leads, an item what it is, a room where it lies
@@ -553,11 +560,13 @@ MAP lays touching the rooms they lead to, so the two are not both had), each say
 START with nothing randomized begins the authored world, and with anything has
 `WorldRandomizer` make one on a worker while the page waits: the rooms laid out on a map drawn from the pool
 (`MapPool`, `randomizer/maps.json`: maps made ahead of time by the map maker, `tools/map-maker`, by Map Rando's rules,
-each laying every room of Zebes on one map, a door joined only to one of its kind it meets there and the rest leading
-nowhere, the Toilet crossing one room, the map parted into the six areas each grown from its landmark, and each kept as
-Map Rando's randomizer keeps one, an item reached from the ship holding nothing and back, the escape's way there, and
-proven by the game's own logic, fill and solver as it is made; the map grows from the Landing Site as from any other end,
-no room laid beside the ship for its item (#4929); the pool only grows within a version of the mod, each run adding new
+each laying every room of Zebes on one map, every door joined to one of its kind facing it, the Toilet crossing one room,
+the map parted into the six areas each with its landmark and one map station. Map Rando's own trained model chooses each
+room: the map maker runs it on the graphics card, from its authors' files, which it fetches and this repository does not
+hold (`tools/map-maker/ModelFiles.cs`). A world of MAP has Map Rando's doors (`DoorRules`, `DoorHeads`, #4956): the
+cartridge's own caps go but for those that hold the bosses' rooms and a few more shut, and so many red, green and yellow
+as the settings give (`doors`) are dealt to pairs of its doors, both of a pair alike, anew with each attempt. Whether a world on a map can be finished is judged as the world is made, not
+ahead of time; the pool only grows within a version of the mod, each run adding new
 maps after those it holds, and a new version may begin it anew; #4886), its escape timed as Map Rando times it (`EscapeTimes`,
 `randomizer/escape.json`, Map Rando's timings written in this game's rooms: the
 shortest way from Mother Brain to the ship, recorded as a fact of the game, `Escape.ZebesTimeFact`), the doors between areas shuffled (`AreaShuffle`, each door
@@ -565,10 +574,10 @@ between the areas of the world drawn joined anew to another of its kind facing t
 keep left as they are, two pairs trading partners while a player holding everything misses a room, a door they can
 leave by taking one of a room not reached, since on a map MAP drew a pairing at random almost never reaches it all), the items
 placed by a forward fill (`ItemFiller`), and the world proven finishable from where play begins (`Solver`, by
-`Traversal`, which judges what a player holding what they hold reaches). The randomizer's logic, fill, solver and
+`Traversal`, which judges what a player holding what they hold reaches and can come back from, #4954). The randomizer's logic, fill, solver and
 files (`Logic`, `Requirement`, `Traversal`, `Holdings`, `ItemFiller`, `Solver`, `Budget`, `RandomizerSettings`,
 `EscapeTimes`, `MapPool`, `RoomRandomizing`) are a library of their own, `core/Rebirth.Randomizer`, without Godot, so
-that the map maker, a .NET program, judges its maps as the game will: it reads its files from their text, an item by
+that the map maker, a .NET program, writes its maps as the game reads them: it reads its files from their text, an item by
 what it gives (`ItemGrant`), and the game hands it its content's (`RandomizerFiles`, which also pictures a map's places
 as the engine's). It tries again within the settings' attempts
 and processor time, and says so on the page when it can make no world. The world made is given to the opening

@@ -90,6 +90,9 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     [Export]
     public RememberedAsWhat Remembered { get; set; }
 
+    /// <summary>The fact that, once recorded, has it set up plain, as one opened and remembered so (<see cref="RememberedAsWhat.Plain"/>); empty for none.</summary>
+    public string PlainOnce { get; set; } = "";
+
     /// <summary>The things told when it opens.</summary>
     [Export]
     public Godot.Collections.Array<NodePath> TellsWhenOpened { get; set; } = [];
@@ -208,6 +211,9 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
                 _health = 1;
             }
         }
+
+        if (PlainOnce.Length > 0 && Room.Session.Progress.Has(PlainOnce))
+            (_plain, _health) = (true, 1);
 
         // One its condition holds open stands open for now: it is not gone, and nothing is remembered or told.
         if (!IsOpen && HeldOpenBy is not null && HeldOpenBy.IsTrue(Room))

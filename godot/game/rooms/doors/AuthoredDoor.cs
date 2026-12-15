@@ -1,5 +1,6 @@
 using Engine.Shared;
 using Engine.World;
+using Godot;
 
 namespace Game;
 
@@ -15,6 +16,8 @@ namespace Game;
 /// <param name="ShowsTilesThrough">Whether its room's tiles are shown through a passage's scroll.</param>
 /// <param name="At">Where it stands in its room, its node's place: whose map cell is the one it joins the next room's
 /// at, as the randomizer's maps join rooms (#4928).</param>
+/// <param name="Size">How large its doorway is, in pixels.</param>
+/// <param name="Caps">The data files of the caps that stand at it (<see cref="RoomExit.HeadsOf"/>), in its room's order; none for a door without one.</param>
 public sealed record AuthoredDoor(
     ExitRef Ref,
     ExitRef? LeadsTo,
@@ -22,4 +25,18 @@ public sealed record AuthoredDoor(
     Door.Way Travel,
     double SamusStep,
     bool ShowsTilesThrough,
-    PixelPosition At) : AuthoredExit(Ref, LeadsTo, ArrivalPoint);
+    PixelPosition At,
+    Vector2I Size,
+    IReadOnlyList<string> Caps) : AuthoredExit(Ref, LeadsTo, ArrivalPoint)
+{
+    /// <summary>The cell of its room's map it stands in, of cells of <paramref name="cellSize"/>: where its node's place is.</summary>
+    public Vector2I CellAt(Vector2I cellSize) => new(At.X.Whole / cellSize.X, At.Y.Whole / cellSize.Y);
+
+    /// <summary>
+    /// The cell of its room's map it is left from, of cells of <paramref name="cellSize"/>: the one its room is on the side
+    /// of, where its doorway may stand in the cell beyond, as Mt. Everest's lower left one does.
+    /// </summary>
+    public Vector2I LeftFrom(Vector2I cellSize) => new(
+        Mathf.FloorToInt((Travel == Door.Way.Left ? At.X.Whole + Size.X : At.X.Whole - (Travel == Door.Way.Right ? 1 : 0)) / (float)cellSize.X),
+        Mathf.FloorToInt((Travel == Door.Way.Up ? At.Y.Whole + Size.Y : At.Y.Whole - (Travel == Door.Way.Down ? 1 : 0)) / (float)cellSize.Y));
+}

@@ -99,6 +99,9 @@ public sealed partial class EngineAssetWriter
             }
         }
 
+        // No red door of the cartridge lies in a floor; a randomizer's world may have one (#4956).
+        _ = DoorHalfPicture("red", RedDoor, AreaCellEdge.Bottom);
+
         var doors = new Dictionary<AreaId, List<AreaMarkerData>>();
         foreach (AreaId area in AreaIds.All)
         {

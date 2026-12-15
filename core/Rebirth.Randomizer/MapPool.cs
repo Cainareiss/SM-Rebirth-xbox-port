@@ -12,6 +12,14 @@ namespace Game.Randomizer;
 [JsonNaming(JsonCase.Snake)]
 public sealed partial class MapPool
 {
+    /// <summary>
+    /// The cells of the map each room takes on these maps that takes others than its scene gives it, by the room's name
+    /// (<see cref="PoolMap.NameOf"/>): its rows from its top-left screen, parted by "/", each cell taken a "#" and each not
+    /// a ".". Map Rando's rooms take their own screens; on the cartridge's maps some are given a passage or an elevator's
+    /// shaft besides, or share a cell. A pool laid with the rooms' own cells gives none (#4956).
+    /// </summary>
+    public Dictionary<string, string> Shapes { get; set; } = [];
+
     /// <summary>The maps.</summary>
     public List<PoolMap> Maps { get; set; } = [];
 
@@ -68,7 +76,7 @@ public sealed partial class PoolMap
 
     /// <summary>The exit a map writes as <paramref name="written"/>.</summary>
     /// <exception cref="InvalidDataException">It is not written as an exit.</exception>
-    private static ExitRef ExitOf(string written)
+    internal static ExitRef ExitOf(string written)
     {
         int bar = written.IndexOf('|', StringComparison.Ordinal);
         if (bar <= 0 || bar == written.Length - 1)

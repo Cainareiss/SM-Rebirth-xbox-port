@@ -4,17 +4,20 @@ namespace Game.Randomizer;
 
 /// <summary>
 /// The randomizer's logic: every room of the world as nodes (its doors, its items, places between) and the ways from
-/// one to another, each with what it requires; what leaving by each door requires; the flags reaching a node gives;
+/// one to another, each with what it requires; what leaving by each door requires with its room's own cap, and what opens
+/// a cap of each colour; the flags reaching a node gives;
 /// where play begins and what finishes the game. It is read from <see cref="RandomizerSettings.LogicFile"/>, made from
-/// sm-json-data by <c>tools/randomizer/convert_logic.py</c>, and names only this game's rooms, exits and items.
+/// sm-json-data, and names only this game's rooms, exits and items.
 /// </summary>
 public sealed class Logic
 {
     private readonly Dictionary<ExitRef, (int Room, int Node)> _doors = [];
 
-    private Logic(List<LogicRoom> rooms, (int Room, int Node) start, Requirement goal)
+    private readonly Dictionary<DoorColour, Requirement> _openings;
+
+    private Logic(List<LogicRoom> rooms, (int Room, int Node) start, Requirement goal, Dictionary<DoorColour, Requirement> openings)
     {
-        (Rooms, Start, Goal) = (rooms, start, goal);
+        (Rooms, Start, Goal, _openings) = (rooms, start, goal, openings);
         for (int room = 0; room < rooms.Count; room++)
         {
             foreach ((int node, string exit) in rooms[room].Doors)
@@ -30,6 +33,13 @@ public sealed class Logic
 
     /// <summary>What finishes the game.</summary>
     public Requirement Goal { get; }
+
+    /// <summary>What opening a cap of <paramref name="colour"/> requires: nothing of a blue one.</summary>
+    /// <exception cref="InvalidDataException">The logic says nothing of the colour.</exception>
+    public Requirement Opening(DoorColour colour) =>
+        colour == DoorColour.Blue ? Free.Instance
+        : _openings.TryGetValue(colour, out Requirement? opening) ? opening
+        : throw new InvalidDataException($"The logic does not say what opens a {colour} door.");
 
     /// <summary>The room and node of the door <paramref name="exit"/> is, when the logic knows it.</summary>
     public bool TryNodeOf(ExitRef exit, out (int Room, int Node) node) => _doors.TryGetValue(exit, out node);
@@ -51,6 +61,7 @@ public sealed class Logic
         var rooms = new List<LogicRoom>();
         (string Room, string Node)? start = null;
         Requirement? goal = null;
+        var openings = new Dictionary<DoorColour, Requirement>();
         reader.BeginObject();
         while (reader.NextProperty(out string name))
         {
@@ -74,6 +85,11 @@ public sealed class Logic
                 case "goal":
                     goal = Requirement.Read(reader, []);
                     break;
+                case "openings":
+                    reader.BeginObject();
+                    while (reader.NextProperty(out string colour))
+                        openings.Add(DoorColours.Named(colour), Requirement.Read(reader, []));
+                    break;
                 case "rooms":
                     reader.BeginObject();
                     while (reader.NextProperty(out string scene))
@@ -93,7 +109,7 @@ public sealed class Logic
         int startRoom = rooms.FindIndex(room => room.Scene == begin.Room);
         if (startRoom < 0)
             throw reader.Fail($"begins in a room it does not give, \"{begin.Room}\"");
-        return new Logic(rooms, (startRoom, rooms[startRoom].NodeOf(begin.Node)), goal ?? throw reader.Missing("goal"));
+        return new Logic(rooms, (startRoom, rooms[startRoom].NodeOf(begin.Node)), goal ?? throw reader.Missing("goal"), openings);
     }
 }
 
@@ -175,7 +191,7 @@ public sealed class LogicRoom
                 case "locks":
                     reader.BeginObject();
                     while (reader.NextProperty(out string id))
-                        room.Locks.Add(room.NodeOf(id), Requirement.Read(reader, Obstacles()));
+                        room.Locks.Add(room.NodeOf(id), Requirement.Read(reader, Obstacles(), room.NodeOf));
                     break;
                 case "yields":
                     reader.BeginObject();
@@ -211,7 +227,7 @@ public sealed class LogicRoom
                     to = reader.ReadString();
                     break;
                 case "requires":
-                    requires = Requirement.Read(reader, obstacles);
+                    requires = Requirement.Read(reader, obstacles, NodeOf);
                     break;
                 case "clears":
                     foreach (string obstacle in ReadList(reader))

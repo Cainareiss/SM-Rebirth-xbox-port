@@ -189,12 +189,14 @@ public partial class MapWorldThen(int map, bool revealAll, Func<GameMode> next, 
         Engine.World.WorldIndex index = Session.WorldIndex;
         if (map >= 0)
         {
-            Game.Randomizer.PoolMap drawn = Game.Randomizer.RandomizerFiles.Maps(Session.Content).Maps[map];
+            Game.Randomizer.MapPool pool = Game.Randomizer.RandomizerFiles.Maps(Session.Content);
+            Game.Randomizer.PoolMap drawn = pool.Maps[map];
+            IReadOnlyDictionary<string, IReadOnlyList<Vector2I>> shapes = Game.Randomizer.RandomizerFiles.ShapesOf(pool);
             IReadOnlyDictionary<ExitRef, ExitRef?> leads = drawn.LeadsIn(index.Exits.Select(exit => exit.Ref));
             IReadOnlyDictionary<string, Engine.World.RoomPlace> places = Game.Randomizer.RandomizerFiles.PlacesOf(drawn);
             // Laid apart, each area keeps a map of its own, as before a world of MAP was shown as one map (#4928).
             Session.UseLayout(index.Laid(leads, index.Authored.Items, places,
-                apart ? new Dictionary<string, Vector2I>() : Game.Randomizer.JoinedMap.Offsets(index, leads, places)));
+                apart ? new Dictionary<string, Vector2I>() : Game.Randomizer.JoinedMap.Offsets(index, leads, places, shapes), shapes));
         }
 
         if (everyItem is not null)

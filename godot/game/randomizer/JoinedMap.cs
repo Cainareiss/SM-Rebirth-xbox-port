@@ -10,7 +10,9 @@ namespace Game.Randomizer;
 /// where each area lay on the whole is found again from the doors joined across areas, as the maps are made
 /// (the map maker, <c>tools/map-maker</c>): two doors joined lead to each other, and each lies at the cell of the map one
 /// step the way it leaves from the other's. A door's cell is the one its place in its room is in; an elevator's, the end
-/// of its room's shaft. Doors that do not lead to each other (a fall through sand, a doorway's further blocks) join
+/// of its room's shaft. The maps laid with Map Rando's own cells for the rooms, which
+/// say so (<see cref="MapPool.Shapes"/>), join a door at the cell it is left from (<see cref="AuthoredDoor.LeftFrom"/>); those
+/// made before, at the one its place is in, which is another for one of Mt. Everest's. Doors that do not lead to each other (a fall through sand, a doorway's further blocks) join
 /// nothing here.
 /// </summary>
 public static class JoinedMap
@@ -20,12 +22,13 @@ public static class JoinedMap
 
     /// <summary>
     /// Where each area of Zebes lies on the one map of the world whose exits lead as <paramref name="leads"/> says and
-    /// whose rooms lie as <paramref name="places"/> says: how far its own map's cells are moved there. Ceres, laid apart,
+    /// whose rooms lie as <paramref name="places"/> says, taking the cells <paramref name="shapes"/> says: how far its own map's cells are moved there. Ceres, laid apart,
     /// is not joined.
     /// </summary>
     /// <exception cref="InvalidDataException">Two doors joined across areas place an area apart, or an area of Zebes is joined to none.</exception>
     public static IReadOnlyDictionary<string, Vector2I> Offsets(
-        WorldIndex index, IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, RoomPlace> places)
+        WorldIndex index, IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, RoomPlace> places,
+        IReadOnlyDictionary<string, IReadOnlyList<Vector2I>> shapes)
     {
         ArgumentNullException.ThrowIfNull(index);
         ArgumentNullException.ThrowIfNull(leads);
@@ -43,7 +46,7 @@ public static class JoinedMap
             if (here.Area == there.Area || here.Area.Length == 0 || there.Area.Length == 0)
                 continue;
             bool elevator = (door.Travel is Door.Way.Down or Door.Way.Up) && (door.SamusStep == 0 || other.SamusStep == 0);
-            Vector2I by = here.MapCell + EndCell(index, door, elevator) + Step(door.Travel) - there.MapCell - EndCell(index, other, elevator);
+            Vector2I by = here.MapCell + EndCell(index, shapes, door, elevator) + Step(door.Travel) - there.MapCell - EndCell(index, shapes, other, elevator);
             apart.Add((here.Area, there.Area, by, from));
         }
 
@@ -73,7 +76,7 @@ public static class JoinedMap
 
         // The whole begins where an area's own map's cells do.
         Vector2I least = places.Where(place => offsets.ContainsKey(place.Value.Area))
-            .SelectMany(place => index.ShapeOf(place.Key).Select(cell => place.Value.MapCell + cell + offsets[place.Value.Area]))
+            .SelectMany(place => index.ShapeOf(place.Key, shapes).Select(cell => place.Value.MapCell + cell + offsets[place.Value.Area]))
             .Aggregate(new Vector2I(int.MaxValue, int.MaxValue), (low, cell) => new Vector2I(Math.Min(low.X, cell.X), Math.Min(low.Y, cell.Y)));
         Vector2I shift = FirstCell - least;
         return offsets.Where(offset => zebes.Contains(offset.Key)).ToDictionary(offset => offset.Key, offset => offset.Value + shift, StringComparer.Ordinal);
@@ -81,13 +84,13 @@ public static class JoinedMap
 
     /// <summary>The cell of its room's map, from the room's top-left one, that <paramref name="door"/> joins the next room at.</summary>
     /// <exception cref="InvalidDataException">An elevator's room has no cell of its map in the elevator's column.</exception>
-    private static Vector2I EndCell(WorldIndex index, AuthoredDoor door, bool elevator)
+    private static Vector2I EndCell(WorldIndex index, IReadOnlyDictionary<string, IReadOnlyList<Vector2I>> shapes, AuthoredDoor door, bool elevator)
     {
         Vector2I size = index.CellSizeOf(door.Ref.Room);
-        var cell = new Vector2I(door.At.X.Whole / size.X, door.At.Y.Whole / size.Y);
+        Vector2I cell = shapes.Count > 0 ? door.LeftFrom(size) : door.CellAt(size);
         if (!elevator)
             return cell;
-        int[] column = [.. index.ShapeOf(door.Ref.Room).Where(own => own.X == cell.X).Select(own => own.Y)];
+        int[] column = [.. index.ShapeOf(door.Ref.Room, shapes).Where(own => own.X == cell.X).Select(own => own.Y)];
         if (column.Length == 0)
             throw new InvalidDataException($"The elevator {door.Ref}'s room has no cell of its map in its column {cell.X}.");
         return new Vector2I(cell.X, door.Travel == Door.Way.Down ? column.Max() : column.Min());

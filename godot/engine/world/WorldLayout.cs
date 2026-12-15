@@ -7,7 +7,8 @@ namespace Engine.World;
 /// scenes, which are the template it was made from. The authored world (<see cref="WorldIndex.Authored"/>) is one
 /// layout; any other is made from the index (<see cref="WorldIndex.Laid"/>), which checks it covers the whole world.
 /// A world whose rooms all lie on one map, its areas parts of it rather than maps apart, says where each area's map lies
-/// on the whole (<see cref="JoinedAt"/>, #4928).
+/// on the whole (<see cref="JoinedAt"/>, #4928); and one whose rooms do not all take the cells of the map their scenes give
+/// them says which they take (<see cref="Shapes"/>, #4956); what stands at its exits may be the layout's too (<see cref="Heads"/>).
 /// </summary>
 public sealed class WorldLayout
 {
@@ -15,12 +16,15 @@ public sealed class WorldLayout
     private readonly IReadOnlyDictionary<string, string> _items;
     private readonly IReadOnlyDictionary<string, RoomPlace> _places;
     private readonly IReadOnlyDictionary<string, Godot.Vector2I> _joinedAt;
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<Godot.Vector2I>> _shapes;
+    private readonly IReadOnlyDictionary<ExitRef, ExitHead> _heads;
 
     internal WorldLayout(
         IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items, IReadOnlyDictionary<string, RoomPlace> places,
-        IReadOnlyDictionary<string, Godot.Vector2I> joinedAt, bool isAuthored)
+        IReadOnlyDictionary<string, Godot.Vector2I> joinedAt, IReadOnlyDictionary<string, IReadOnlyList<Godot.Vector2I>> shapes,
+        IReadOnlyDictionary<ExitRef, ExitHead> heads, bool isAuthored)
     {
-        (_leads, _items, _places, _joinedAt, IsAuthored) = (leads, items, places, joinedAt, isAuthored);
+        (_leads, _items, _places, _joinedAt, _shapes, _heads, IsAuthored) = (leads, items, places, joinedAt, shapes, heads, isAuthored);
     }
 
     /// <summary>Whether this is the world as its scenes give it.</summary>
@@ -40,6 +44,16 @@ public sealed class WorldLayout
     /// (#4928). Empty for a world whose areas each have a map apart, as the authored world's do.
     /// </summary>
     public IReadOnlyDictionary<string, Godot.Vector2I> JoinedAt => _joinedAt;
+
+    /// <summary>
+    /// The cells of the map each room takes, from its top-left one, by its scene, where they are not those its scene gives
+    /// it (<see cref="WorldIndex.ShapeOf(string, IReadOnlyDictionary{string, IReadOnlyList{Godot.Vector2I}})"/>): a map laid
+    /// with other rooms beside a room than the authored one may have no place for a cell it draws of the way to those (#4956).
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<Godot.Vector2I>> Shapes => _shapes;
+
+    /// <summary>What stands at each exit where it is not what its room's scene puts there, by the exit (#4956).</summary>
+    public IReadOnlyDictionary<ExitRef, ExitHead> Heads => _heads;
 
     /// <summary>
     /// Where the room of the scene <paramref name="room"/> lies on the maps: the area whose map draws it, whose

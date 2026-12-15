@@ -38,6 +38,13 @@ STATIONS = {'Map': ('map_station', -2, 1), 'Energy': ('energy_station', -1, 1), 
 # there in Tourian (the owner's, 2026-12-03, #4420).
 OPEN_WAY_BACK = {'BigBoy', 'DustTorizo'}
 
+# The rooms whose grey door, shut behind Samus for good on the cartridge, is a plain door in a randomizer game, as Map
+# Rando's patches leave it and the randomizer's logic counts on: the Pit Room's while Zebes is asleep (#4954).
+PLAIN_IN_A_RANDOMIZER_GAME = {'Pit'}
+
+# The fact no game but a randomizer's records, as it begins (StoryEvents.AllItemsSpawn).
+RANDOMIZER_GAME_FACT = 'all_items_spawn'
+
 # What the old code places that is not a thing here: storage it kept for a room, and platforms that are part of the
 # room's blocks in the new layouts.
 NOT_THINGS = {'EscapeRoomHeldPlaceSetup', 'WreckedShipAtticHeldPlaceSetup', 'ElevatorPlatformSetup', 'MotherBrainEscapeRoomGateSetup'}
@@ -140,6 +147,14 @@ class Objects:
                 # Its door keeps the blue cap it would otherwise close with.
                 return
             opens = ctx.never()
+            if self.ctx.room.name in PLAIN_IN_A_RANDOMIZER_GAME:
+                way = named(setup, 'ColoredDoorOrientation')
+                grey = cap(block, 'grey', way, {'HeldShutBy': opens, **remembered(setup, stays_open)})
+                plain = cap(block, 'blue', way)
+                plain.only_when = ctx.fact(RANDOMIZER_GAME_FACT)
+                grey.only_when = ctx.none_of([plain.only_when])
+                self.place_cap(block, [grey, plain])
+                return
         elif condition == 'TourianStatueFinished':
             # It is let go once the statue's guardians rest, whatever bosses are beaten: the hall's sequence is gone
             # from the room then, sunk or not. Waiting for Tourian's unlocking shut in a player with bosses left.

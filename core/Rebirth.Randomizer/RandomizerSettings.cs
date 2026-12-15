@@ -63,6 +63,9 @@ public sealed partial class RandomizerSettings
     /// </summary>
     public double EscapeTimerMultiplier { get; set; }
 
+    /// <summary>How many pairs of doors a world of MAP is dealt of each colour, by its name: red, green and yellow (<see cref="DoorRules.Deal"/>).</summary>
+    public Dictionary<string, int> Doors { get; set; } = [];
+
     /// <summary>The capacity of each amount the player begins with, by the amount's name.</summary>
     public Dictionary<string, int> Starting { get; set; } = [];
 
@@ -71,6 +74,10 @@ public sealed partial class RandomizerSettings
 
     /// <summary>The most processor time the randomizer takes, in seconds, before it says it could make no game.</summary>
     public double Seconds { get; set; }
+
+    /// <summary><see cref="Doors"/>, by the colour.</summary>
+    /// <exception cref="InvalidDataException">It names a colour no door is dealt.</exception>
+    public IReadOnlyDictionary<DoorColour, int> DoorCounts() => Doors.ToDictionary(count => DoorColours.Named(count.Key), count => count.Value);
 
     private HashSet<string>? _techniques;
     private HashSet<string>? _notables;

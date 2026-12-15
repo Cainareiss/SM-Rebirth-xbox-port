@@ -10,10 +10,11 @@ namespace Game.Maps;
 /// The areas' maps as a world's layout lays its rooms (#4886): the one place the HUD, the pause screen, the save
 /// stations' map and the cartridge's kept explored maps read a map from. The authored world's maps are the area files
 /// as they are. Any other world's map of an area is made of the pieces of the rooms the layout puts on it: each room's
-/// own cells (<see cref="Room.MapCells"/>) as its own area's file draws them, in that area's sheets, with the markers
+/// cells there (<see cref="WorldLayout.Shapes"/>, its own <see cref="Room.MapCells"/> where the layout gives none) as its own area's file draws them, in that area's sheets, with the markers
 /// on them and the labels nearest them, moved by as far as the room has moved. A half of a door the layout walls off
 /// comes off (<see cref="AreaMarker.Edge"/>), and a label that names the area a way leads to names the area it leads
-/// to now, or is not drawn where it now leads nowhere, within the map, or to an area no label of the look names.
+/// to now, or is not drawn where it now leads nowhere, within the map, or to an area no label of the look names. A door is
+/// drawn in the colour of what the layout says stands there (<see cref="WorldLayout.Heads"/>, #4956).
 /// </summary>
 /// <remarks>
 /// Each look of the maps (the pause screen's, the HUD's, the save stations') is a folder of area files laid out alike;
@@ -26,6 +27,9 @@ public static class AreaMaps
 {
     /// <summary>The words of a label that names the area a way leads to: these, then the area's name.</summary>
     private const string AreaWordsPrefix = "map_";
+
+    /// <summary>The folder of the pictures of a half of a door, each its colour's, upright in a wall ("side") or lying in a floor or ceiling ("floor").</summary>
+    private const string DoorPictures = "areas/doors/";
 
     /// <summary>The maps made so far, by the layout and then by the look's folder and the area.</summary>
     private static readonly ConditionalWeakTable<WorldLayout, Dictionary<string, Area>> Made = [];
@@ -118,7 +122,7 @@ public static class AreaMaps
                 sources[authored.Area] = source = new Source(Area.Read(session.Content, FileOf(folder, authored.Area)), index, authored.Area);
             Vector2I moved = placed.MapCell - authored.MapCell;
             Vector2I movedPixels = moved * source.Map.TileSize;
-            var shape = new HashSet<Vector2I>(index.ShapeOf(room).Select(cell => authored.MapCell + cell));
+            var shape = new HashSet<Vector2I>(index.ShapeOf(room, layout.Shapes).Select(cell => authored.MapCell + cell));
             HashSet<(Vector2I Cell, AreaCellEdge Edge)> walled = WalledOff(index, layout, room, authored);
             foreach (Vector2I cell in shape.OrderBy(cell => cell.Y).ThenBy(cell => cell.X))
             {
@@ -130,7 +134,7 @@ public static class AreaMaps
                 }
             }
 
-            markers.AddRange(source.Map.Markers
+            markers.AddRange(Recoloured(index, layout, room, authored, source.Map.Markers)
                 .Where(marker => shape.Contains(marker.Place) && !(marker.Edge is { } edge && walled.Contains((marker.Place, edge))))
                 .Select(marker => marker with { Place = marker.Place + moved, At = marker.Picture.Length > 0 ? marker.At + movedPixels : marker.At }));
             foreach (AreaLabel label in source.LabelsOf(room))
@@ -144,6 +148,44 @@ public static class AreaMaps
     }
 
     /// <summary>
+    /// <paramref name="markers"/> with the halves of <paramref name="room"/>'s doors in the colours of what
+    /// <paramref name="layout"/> says stands at them: a door with a cap is drawn blue, and over it, until it is opened, in the
+    /// colour it was dealt. One that keeps its own cap, and every door of a layout that says nothing of them, is drawn as it was.
+    /// </summary>
+    private static IReadOnlyList<AreaMarker> Recoloured(WorldIndex index, WorldLayout layout, string room, RoomPlace authored, IReadOnlyList<AreaMarker> markers)
+    {
+        if (layout.Heads.Count == 0)
+            return markers;
+        var drawn = new List<AreaMarker>(markers);
+        foreach (AuthoredDoor door in index.Exits.OfType<AuthoredDoor>().Where(door => door.Ref.Room == room && door.Caps.Count > 0 && !Randomizer.DoorRules.Keeps(door.Ref)))
+        {
+            Vector2I cell = authored.MapCell + door.LeftFrom(index.CellSizeOf(room));
+            AreaCellEdge edge = EdgeOf(door);
+            List<AreaMarker> halves = [.. drawn.Where(marker => marker.Place == cell && marker.Edge == edge && marker.Picture.StartsWith(DoorPictures, StringComparison.Ordinal))];
+            if (halves.Count == 0)
+                continue;
+            _ = drawn.RemoveAll(halves.Contains);
+            string lying = edge is AreaCellEdge.Left or AreaCellEdge.Right ? "side" : "floor";
+            AreaMarker blue = halves[0] with { Picture = $"{DoorPictures}blue_{lying}.png", Unless = "" };
+            drawn.Add(blue);
+            if (layout.Heads.TryGetValue(door.Ref, out ExitHead? head) && head.RememberedAs.Length > 0)
+                drawn.Add(blue with { Picture = $"{DoorPictures}{Randomizer.DoorHeads.ColourOf(head.DataFile)}_{lying}.png", Unless = head.RememberedAs });
+        }
+
+        return drawn;
+    }
+
+    /// <summary>The edge of its cell a door leaves by, where the map draws its half and its gap.</summary>
+    private static AreaCellEdge EdgeOf(AuthoredDoor door) => door.Travel switch
+    {
+        Door.Way.Left => AreaCellEdge.Left,
+        Door.Way.Right => AreaCellEdge.Right,
+        Door.Way.Up => AreaCellEdge.Top,
+        Door.Way.Down => AreaCellEdge.Bottom,
+        _ => throw new InvalidOperationException($"The door {door.Ref} leaves by {door.Travel}, which is no way a door has."),
+    };
+
+    /// <summary>
     /// The cells and edges of <paramref name="room"/>'s doors that <paramref name="layout"/> walls off: those that lead
     /// somewhere as authored and nowhere in the layout, each at the cell of its own room it stands in (its node's place, as
     /// the randomizer's maps join doors), on the edge it leaves by, as the map draws its half and its gap there.
@@ -155,16 +197,7 @@ public static class AreaMaps
         {
             if (door.LeadsTo is null || layout.LeadsTo(door.Ref) is not null)
                 continue;
-            Vector2I size = index.CellSizeOf(room);
-            Vector2I cell = authored.MapCell + new Vector2I(door.At.X.Whole / size.X, door.At.Y.Whole / size.Y);
-            walled.Add((cell, door.Travel switch
-            {
-                Door.Way.Left => AreaCellEdge.Left,
-                Door.Way.Right => AreaCellEdge.Right,
-                Door.Way.Up => AreaCellEdge.Top,
-                Door.Way.Down => AreaCellEdge.Bottom,
-                _ => throw new InvalidOperationException($"The door {door.Ref} leaves by {door.Travel}, which is no way a door has."),
-            }));
+            walled.Add((authored.MapCell + door.CellAt(index.CellSizeOf(room)), EdgeOf(door)));
         }
 
         return walled;

@@ -30,6 +30,8 @@ public sealed class WorldIndex
             new Dictionary<string, string>(itemTypes, StringComparer.Ordinal),
             new Dictionary<string, RoomPlace>(places, StringComparer.Ordinal),
             new Dictionary<string, Vector2I>(StringComparer.Ordinal),
+            new Dictionary<string, IReadOnlyList<Vector2I>>(StringComparer.Ordinal),
+            new Dictionary<ExitRef, ExitHead>(),
             isAuthored: true);
     }
 
@@ -59,6 +61,14 @@ public sealed class WorldIndex
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
     public IReadOnlyList<Vector2I> ShapeOf(string room) => Shape(room).Cells;
 
+    /// <summary>The cells the room of the scene <paramref name="room"/> takes in a world of <paramref name="shapes"/> (<see cref="WorldLayout.Shapes"/>): its own where they say nothing of it.</summary>
+    /// <exception cref="InvalidOperationException">The world has no such room.</exception>
+    public IReadOnlyList<Vector2I> ShapeOf(string room, IReadOnlyDictionary<string, IReadOnlyList<Vector2I>> shapes)
+    {
+        ArgumentNullException.ThrowIfNull(shapes);
+        return shapes.TryGetValue(room, out IReadOnlyList<Vector2I>? cells) ? cells : ShapeOf(room);
+    }
+
     /// <summary>The width and height of one of its map's cells in the room of the scene <paramref name="room"/>, in its pixels (<see cref="Room.MapCellSize"/>).</summary>
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
     public Vector2I CellSizeOf(string room) => Shape(room).CellSize;
@@ -82,14 +92,18 @@ public sealed class WorldIndex
     /// <paramref name="items"/> says and the rooms lie on the maps as <paramref name="places"/> says: it must name
     /// every exit, every place an item lies and every room of the world, and nothing else. <paramref name="joinedAt"/> says
     /// where each area joined in one map of the world lies on it (<see cref="WorldLayout.JoinedAt"/>): none for a world
-    /// whose areas each have a map apart.
+    /// whose areas each have a map apart. <paramref name="shapes"/> says which cells the rooms take that take others than
+    /// their own (<see cref="WorldLayout.Shapes"/>): with none given, each takes its own. <paramref name="heads"/> says what stands at the exits where it
+    /// is not what their rooms' scenes put there (<see cref="WorldLayout.Heads"/>).
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// It leaves out or adds an exit, a place or a room, leads to an exit the world has not, or joins an area no room of it is in.
+    /// It leaves out or adds an exit, a place or a room, leads to an exit the world has not, joins an area no room of it is in,
+    /// or says what stands at an exit or which cells a room takes that the world has not.
     /// </exception>
     public WorldLayout Laid(
         IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items, IReadOnlyDictionary<string, RoomPlace> places,
-        IReadOnlyDictionary<string, Vector2I> joinedAt)
+        IReadOnlyDictionary<string, Vector2I> joinedAt, IReadOnlyDictionary<string, IReadOnlyList<Vector2I>>? shapes = null,
+        IReadOnlyDictionary<ExitRef, ExitHead>? heads = null)
     {
         ArgumentNullException.ThrowIfNull(leads);
         ArgumentNullException.ThrowIfNull(items);
@@ -105,6 +119,10 @@ public sealed class WorldIndex
         mistakes.AddRange(_places.Keys.Where(room => !places.ContainsKey(room)).Select(room => $"It says nothing of the place of the room \"{room}\"."));
         mistakes.AddRange(places.Keys.Where(room => !_places.ContainsKey(room)).Select(room => $"It places the room \"{room}\", which the world has not."));
         mistakes.AddRange(joinedAt.Keys.Where(area => !places.Values.Any(place => place.Area == area)).Select(area => $"It joins the area \"{area}\" in one map, which no room of it is in."));
+        shapes ??= new Dictionary<string, IReadOnlyList<Vector2I>>();
+        mistakes.AddRange(shapes.Keys.Where(room => !_places.ContainsKey(room)).Select(room => $"It shapes the room \"{room}\", which the world has not."));
+        heads ??= new Dictionary<ExitRef, ExitHead>();
+        mistakes.AddRange(heads.Keys.Where(exit => !_exits.ContainsKey(exit)).Select(exit => $"It says what stands at {exit}, which the world has not."));
         if (mistakes.Count > 0)
             throw new InvalidOperationException("The layout does not fit the world:\n" + string.Join("\n", mistakes));
         return new WorldLayout(
@@ -112,6 +130,8 @@ public sealed class WorldIndex
             new Dictionary<string, string>(items, StringComparer.Ordinal),
             new Dictionary<string, RoomPlace>(places, StringComparer.Ordinal),
             new Dictionary<string, Vector2I>(joinedAt, StringComparer.Ordinal),
+            new Dictionary<string, IReadOnlyList<Vector2I>>(shapes, StringComparer.Ordinal),
+            new Dictionary<ExitRef, ExitHead>(heads),
             isAuthored: false);
     }
 

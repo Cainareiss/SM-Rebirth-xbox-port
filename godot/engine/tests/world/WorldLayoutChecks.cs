@@ -103,7 +103,9 @@ public sealed class WorldLayoutChecks
             new Dictionary<ExitRef, ExitRef?> { [new ExitRef("Room", "East")] = null, [new ExitRef("Room", "West")] = null },
             new Dictionary<string, string> { ["tank in open room"] = "items/boots.json" },
             new Dictionary<string, RoomPlace> { ["Room"] = new("lake", new Vector2I(3, 9)) },
-            new Dictionary<string, Vector2I> { ["lake"] = new(4, -2) });
+            new Dictionary<string, Vector2I> { ["lake"] = new(4, -2) },
+            new Dictionary<string, IReadOnlyList<Vector2I>> { ["Room"] = [new(0, 0), new(2, 1)] },
+            new Dictionary<ExitRef, ExitHead> { [new ExitRef("Room", "East")] = new("objects/door.json", "opened: Room|East", "alarm") });
 
         world.Session.Saves.Write(1, new SaveData { Layout = SavedLayout.Of(laid) });
         WorldLayout restored = (world.Session.Saves.Read(1).Layout ?? throw new InvalidOperationException("The save kept no layout.")).Restore(index);
@@ -113,6 +115,9 @@ public sealed class WorldLayoutChecks
         Expect.False(restored.IsAuthored);
         // Where the area is joined in one map of the world comes back too (#4928).
         Expect.Equal(new Vector2I(4, -2), restored.JoinedAt["lake"]);
+        // So do the cells a room takes that are not its own (#4956).
+        Expect.Equal("(0, 0),(2, 1)", string.Join(",", index.ShapeOf("Room", restored.Shapes)));
+        Expect.Equal(new ExitHead("objects/door.json", "opened: Room|East", "alarm"), restored.Heads[new ExitRef("Room", "East")]);
 
         world.Session.Saves.Write(2, new SaveData());
         Expect.True(world.Session.Saves.Read(2).Layout is null);

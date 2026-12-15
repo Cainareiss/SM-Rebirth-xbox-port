@@ -38,9 +38,7 @@ public sealed partial class EngineAssetWriter
 
             foreach (ColoredDoorColor colour in Enum.GetValues<ColoredDoorColor>())
             {
-                // The old game has no red cap that faces up or down, and the Godot project asks for none.
-                if (colour == ColoredDoorColor.Red && way is ColoredDoorOrientation.Up or ColoredDoorOrientation.Down)
-                    continue;
+                // The cartridge puts up no red cap that faces up or down, though it has both: a randomizer's world may (#4956).
                 ColoredDoorColorDefinition rules = ColoredDoorDefinitions.Colors[colour];
                 ColoredDoorSequences looks = ColoredDoorDefinitions.Sequences[new ColoredDoorVariant(colour, way)];
                 string own = colour.ToString().ToLowerInvariant();

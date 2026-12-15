@@ -27,6 +27,15 @@ public sealed partial class SavedLayout
     /// </summary>
     public Dictionary<string, string>? Joined { get; set; }
 
+    /// <summary>
+    /// The cells of the map each room takes that takes others than its own, as <see cref="RoomCells"/> writes them, by the
+    /// room's scene (<see cref="WorldLayout.Shapes"/>, #4956); none for a world whose rooms all take their own.
+    /// </summary>
+    public Dictionary<string, string>? Shapes { get; set; }
+
+    /// <summary>What stands at each exit where it is not what its room's scene puts there, each as <see cref="ExitHead.Written"/> writes it, by the exit (<see cref="WorldLayout.Heads"/>, #4956); none where there is none.</summary>
+    public Dictionary<string, string>? Heads { get; set; }
+
     /// <summary><paramref name="layout"/> as a save keeps it.</summary>
     public static SavedLayout Of(WorldLayout layout)
     {
@@ -37,11 +46,13 @@ public sealed partial class SavedLayout
             Items = new Dictionary<string, string>(layout.Items),
             Places = layout.Places.ToDictionary(place => place.Key, place => place.Value.Written),
             Joined = layout.JoinedAt.Count == 0 ? null : layout.JoinedAt.ToDictionary(joined => joined.Key, joined => $"{joined.Value.X}|{joined.Value.Y}"),
+            Shapes = layout.Shapes.Count == 0 ? null : layout.Shapes.ToDictionary(shape => shape.Key, shape => RoomCells.Written(shape.Value)),
+            Heads = layout.Heads.Count == 0 ? null : layout.Heads.ToDictionary(head => head.Key.Written, head => head.Value.Written),
         };
     }
 
     /// <summary>The layout kept here, of the world <paramref name="index"/> gives.</summary>
-    /// <exception cref="InvalidDataException">An exit or a room's place is not written as one.</exception>
+    /// <exception cref="InvalidDataException">An exit, what stands at one, a room's place or its cells are not written as such.</exception>
     /// <exception cref="InvalidOperationException">It does not fit the world (<see cref="WorldIndex.Laid"/>).</exception>
     public WorldLayout Restore(WorldIndex index)
     {
@@ -50,7 +61,9 @@ public sealed partial class SavedLayout
             Exits.ToDictionary(lead => ExitRef.Read(lead.Key), lead => lead.Value.Length == 0 ? (ExitRef?)null : ExitRef.Read(lead.Value)),
             Items,
             Places.ToDictionary(place => place.Key, place => RoomPlace.Read(place.Value)),
-            (Joined ?? []).ToDictionary(joined => joined.Key, joined => ReadJoined(joined.Key, joined.Value)));
+            (Joined ?? []).ToDictionary(joined => joined.Key, joined => ReadJoined(joined.Key, joined.Value)),
+            (Shapes ?? []).ToDictionary(shape => shape.Key, shape => RoomCells.Read(shape.Value)),
+            (Heads ?? []).ToDictionary(head => ExitRef.Read(head.Key), head => ExitHead.Read(head.Value)));
     }
 
     /// <summary>Where the area <paramref name="area"/> lies on one map of the world, as <paramref name="written"/> writes it.</summary>

@@ -529,7 +529,6 @@ ALL_ITEMS_SPAWN = {
     'wrecked_ship_energy_tank_exposed_energy_tank', 'wrecked_ship_west_super_exposed_super_missile_tank',
     'final_missile_exposed_missile_tank', 'morph_ball_exposed_power_bomb_tank', 'pit_exposed_missile_tank',
 }
-ALL_ITEMS_SPAWN_FACT = 'all_items_spawn'
 
 
 # The enemies whose fights keep the room's background: while one is in the room the X-ray scope shows none of the
@@ -1224,7 +1223,7 @@ class Generator:
             if placed.properties.get('RememberedAs', '').strip('"') in ALL_ITEMS_SPAWN:
                 if present is None:
                     raise ValueError(f'{room.name}\'s {placed.name} is listed in ALL_ITEMS_SPAWN and is there in every state already')
-                spawned = scene.resource(CONDITION, {'Kind': '0', 'About': quoted(ALL_ITEMS_SPAWN_FACT)})
+                spawned = scene.resource(CONDITION, {'Kind': '0', 'About': quoted(objects.RANDOMIZER_GAME_FACT)})
                 present = scene.resource(CONDITION, {'Kind': '5', 'Parts': scene.listed(CONDITION, [present, spawned])})
             if present is not None:
                 properties['PresentWhen'] = present

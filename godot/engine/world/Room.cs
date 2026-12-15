@@ -376,6 +376,7 @@ public partial class Room : Node2D
         if (asksForMusic)
             Session.Sounds.EnterRoom(this);
 
+        PutUpHeads();
         foreach (Node child in GetChildren())
         {
             if (child is IPlaced { PresentWhen: { } present } && !present.IsTrue(this))
@@ -1676,6 +1677,39 @@ public partial class Room : Node2D
     }
 
     /// <summary>
+    /// Puts up at each exit what the world's layout says stands there (<see cref="WorldLayout.Heads"/>, #4956): its barriers
+    /// (<see cref="RoomExit.HeadsOf"/>) are made of that kind, held shut and open by nothing, each there when it was.
+    /// Of one remembered there is one alone, there always.
+    /// </summary>
+    private void PutUpHeads()
+    {
+        foreach (RoomExit exit in GetChildren().OfType<RoomExit>())
+        {
+            if (!Session.Layout.Heads.TryGetValue(new ExitRef(Scene, exit.Name), out ExitHead? head))
+                continue;
+            List<Objects.Barrier> barriers = exit.HeadsOf(GetChildren().OfType<Objects.Barrier>(), _terrain!.TileSize);
+            if (head.RememberedAs.Length > 0)
+            {
+                foreach (Objects.Barrier other in barriers.Skip(1))
+                {
+                    RemoveChild(other);
+                    other.Free();
+                }
+
+                barriers = [.. barriers.Take(1)];
+                foreach (Objects.Barrier barrier in barriers)
+                    barrier.PresentWhen = null;
+            }
+
+            foreach (Objects.Barrier barrier in barriers)
+            {
+                (barrier.DataFile, barrier.RememberedAs, barrier.PlainOnce) = (head.DataFile, head.RememberedAs, head.PlainOnce);
+                (barrier.HeldShutBy, barrier.HeldOpenBy, barrier.Remembered) = (null, null, World.Objects.Barrier.RememberedAsWhat.Plain);
+            }
+        }
+    }
+
+    /// <summary>
     /// Walls up every exit the world's layout leads nowhere that its scene leads somewhere (#4886), as a world laid out
     /// anew leaves a door no room meets: its doorway takes the tile above it (<see cref="Terrain.WallUp"/>), its head,
     /// a barrier whose corner lies within a tile of the doorway across it, is not there, its tiles as large as the
@@ -1690,11 +1724,7 @@ public partial class Room : Node2D
         {
             PixelRect doorway = exit.Area;
             _terrain.WallUp(new Rect2I(doorway.Left / size, doorway.Top / size, doorway.Width / size, doorway.Height / size));
-            PixelRect head = doorway.Height > doorway.Width
-                ? new PixelRect(doorway.Left - size, doorway.Top, doorway.Width + 2 * size, doorway.Height)
-                : new PixelRect(doorway.Left, doorway.Top - size, doorway.Width, doorway.Height + 2 * size);
-            foreach (Objects.Barrier barrier in GetChildren().OfType<Objects.Barrier>()
-                         .Where(barrier => head.Contains(Mathf.RoundToInt(((Node2D)barrier).Position.X), Mathf.RoundToInt(((Node2D)barrier).Position.Y))).ToList())
+            foreach (Objects.Barrier barrier in GetChildren().OfType<Objects.Barrier>().Where(barrier => exit.StandsAt(barrier, size)).ToList())
             {
                 var corner = new Vector2I(Mathf.RoundToInt(((Node2D)barrier).Position.X) / size, Mathf.RoundToInt(((Node2D)barrier).Position.Y) / size);
                 _terrain.ClearToAir(new Rect2I(corner, doorway.Width / size, doorway.Height / size));

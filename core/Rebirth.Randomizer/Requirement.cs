@@ -6,7 +6,8 @@ namespace Game.Randomizer;
 /// What a way through a room, or leaving a room by a door, requires, as the randomizer's logic writes it
 /// (<c>randomizer/logic.json</c>): "free", "never", an item of equipment ("item:morph_ball"), a technique
 /// ("tech:canWallJump"), a strat the settings allow by name ("notable:Room|Strat"), a flag of the world reached
-/// ("flag:f_DefeatedKraid"), an obstacle of the room cleared or not ("obstacle:A", "!obstacle:A"), or an object: all
+/// ("flag:f_DefeatedKraid"), an obstacle of the room cleared or not ("obstacle:A", "!obstacle:A"), a door of the room
+/// the player can have stand open, by its node ("door:2"), or an object: all
 /// of a list ("and"), any of one ("or"), a capacity of an amount ("capacity": [amount, at least]), energy to take a
 /// strat's damage ("energy": damage) or a runway long enough to charge the speed booster on ("runway": tiles).
 /// </summary>
@@ -17,22 +18,25 @@ public abstract record Requirement
 
     /// <summary>
     /// The requirement <paramref name="reader"/> is at, of a room whose obstacles are <paramref name="obstacles"/>, each
-    /// a bit of the room's cleared obstacles by its place in the list.
+    /// a bit of the room's cleared obstacles by its place in the list, and whose nodes <paramref name="nodeOf"/> numbers.
     /// </summary>
+    /// <param name="reader">The reader.</param>
+    /// <param name="obstacles">The room's obstacles.</param>
+    /// <param name="nodeOf">The number of a node of the room by its name; null for a requirement of no room.</param>
     /// <exception cref="JsonReadException">It is none of the requirements above.</exception>
-    public static Requirement Read(JsonReader reader, IReadOnlyList<string> obstacles)
+    public static Requirement Read(JsonReader reader, IReadOnlyList<string> obstacles, Func<string, int>? nodeOf = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(obstacles);
         if (reader.AtString())
-            return Word(reader, reader.ReadString(), obstacles);
+            return Word(reader, reader.ReadString(), obstacles, nodeOf);
         reader.BeginObject();
         if (!reader.NextProperty(out string kind))
             throw reader.Fail("is an empty requirement");
         Requirement read = kind switch
         {
-            "and" => new AllOf(ReadList(reader, obstacles)),
-            "or" => new AnyOf(ReadList(reader, obstacles)),
+            "and" => new AllOf(ReadList(reader, obstacles, nodeOf)),
+            "or" => new AnyOf(ReadList(reader, obstacles, nodeOf)),
             "capacity" => ReadCapacity(reader),
             "energy" => new HasEnergy((int)reader.ReadInteger(0, int.MaxValue)),
             "runway" => new RunwayAtLeast((int)reader.ReadInteger(0, int.MaxValue)),
@@ -43,7 +47,7 @@ public abstract record Requirement
         return read;
     }
 
-    private static Requirement Word(JsonReader reader, string word, IReadOnlyList<string> obstacles)
+    private static Requirement Word(JsonReader reader, string word, IReadOnlyList<string> obstacles, Func<string, int>? nodeOf)
     {
         int colon = word.IndexOf(':', StringComparison.Ordinal);
         string kind = colon < 0 ? word : word[..colon];
@@ -57,6 +61,7 @@ public abstract record Requirement
             "notable" => new NotableAllowed(what),
             "flag" => new FlagReached(what),
             "obstacle" or "!obstacle" => new ObstacleCleared(Bit(reader, what, obstacles), kind == "obstacle"),
+            "door" => new DoorStandsOpen((nodeOf ?? throw reader.Fail($"asks for a door of no room, \"{word}\""))(what)),
             _ => throw reader.Fail($"is a requirement of no known kind, \"{word}\""),
         };
     }
@@ -67,12 +72,12 @@ public abstract record Requirement
         return bit >= 0 && bit < 31 ? bit : throw reader.Fail($"names an obstacle the room has not, \"{obstacle}\"");
     }
 
-    private static Requirement[] ReadList(JsonReader reader, IReadOnlyList<string> obstacles)
+    private static Requirement[] ReadList(JsonReader reader, IReadOnlyList<string> obstacles, Func<string, int>? nodeOf)
     {
         var parts = new List<Requirement>();
         reader.BeginArray();
         while (reader.NextItem())
-            parts.Add(Read(reader, obstacles));
+            parts.Add(Read(reader, obstacles, nodeOf));
         return [.. parts];
     }
 
@@ -91,12 +96,15 @@ public abstract record Requirement
     }
 }
 
-/// <summary>What a requirement is judged by: what the player holds, the flags reached, the settings and the room's obstacles cleared.</summary>
+/// <summary>What a requirement is judged by: what the player holds, the flags reached, the settings, the room's obstacles cleared, and the room and the world it is in.</summary>
 /// <param name="Holdings">What the player holds.</param>
 /// <param name="Flags">The flags of the world reached.</param>
 /// <param name="Settings">The randomizer's settings: the techniques and strats it counts on.</param>
 /// <param name="Obstacles">The room's obstacles cleared, a bit each.</param>
-public readonly record struct Situation(Holdings Holdings, IReadOnlySet<string> Flags, RandomizerSettings Settings, int Obstacles);
+/// <param name="Room">The room; null where what is asked is of no room.</param>
+/// <param name="World">The world the room is in.</param>
+public readonly record struct Situation(
+    Holdings Holdings, IReadOnlySet<string> Flags, RandomizerSettings Settings, int Obstacles, LogicRoom? Room, LogicWorld World);
 
 /// <summary>Nothing is required.</summary>
 public sealed record Free : Requirement
@@ -151,6 +159,14 @@ public sealed record ObstacleCleared(int Bit, bool Cleared) : Requirement
 {
     /// <inheritdoc/>
     public override bool Holds(in Situation here) => ((here.Obstacles >> Bit) & 1) == (Cleared ? 1 : 0);
+}
+
+/// <summary>The player can have a door of the room stand open (<see cref="LogicWorld.StandsOpen"/>), as a run begun in its doorway asks.</summary>
+public sealed record DoorStandsOpen(int Node) : Requirement
+{
+    /// <inheritdoc/>
+    public override bool Holds(in Situation here) =>
+        here.World.StandsOpen(here.Room ?? throw new InvalidOperationException("A door is asked for in no room."), Node, here);
 }
 
 /// <summary>Every one of its parts holds.</summary>

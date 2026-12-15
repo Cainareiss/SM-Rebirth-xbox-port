@@ -116,7 +116,7 @@ public static class AreaShuffle
                 leads[block] = leads[door];
         }
 
-        Reached Reach() => Traversal.Of(logic, exit => leads.TryGetValue(exit, out ExitRef? to) ? to : null, everything, settings);
+        Reached Reach() => Traversal.Of(new LogicWorld(logic, exit => leads.TryGetValue(exit, out ExitRef? to) ? to : null), everything, settings);
 
         bool IsReached(AuthoredDoor door) => roomOf.TryGetValue(door.Ref.Room, out int room) && reached.Rooms.Contains(room);
 

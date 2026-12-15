@@ -55,6 +55,14 @@ public static class RandomizerFiles
         return map.Places.ToDictionary(place => PoolMap.SceneOf(place.Key), place => RoomPlace.Read(place.Value), StringComparer.Ordinal);
     }
 
+    /// <summary>The cells the rooms take on the maps of <paramref name="pool"/> that take others than their own, by their scenes (<see cref="WorldLayout.Shapes"/>).</summary>
+    /// <exception cref="InvalidDataException">A room's cells are not written as such.</exception>
+    public static Dictionary<string, IReadOnlyList<Godot.Vector2I>> ShapesOf(this MapPool pool)
+    {
+        ArgumentNullException.ThrowIfNull(pool);
+        return pool.Shapes.ToDictionary(shape => PoolMap.SceneOf(shape.Key), shape => RoomCells.Read(shape.Value), StringComparer.Ordinal);
+    }
+
     private static T Read<T>(ContentLibrary content, string file, Func<string, T> read)
     {
         ArgumentNullException.ThrowIfNull(content);

@@ -110,6 +110,8 @@ public partial class RandomizerMode : GameMode
                 // A world of MAP records the time of its own escape, which goes with the game.
                 if (made.EscapeTime is { } escapeTime)
                     _newGameFacts.Add(Escape.ZebesTimeFact(escapeTime));
+                if (layout.Heads.Count > 0)
+                    _newGameFacts.AddRange(DoorHeads.EyesBeaten);
                 FadeOutTo(() => GameLoad.OfNewGameAtGunship(_newGameFacts, layout));
                 return this;
             }
@@ -180,7 +182,7 @@ public partial class RandomizerMode : GameMode
         RandomizerSettings settings = RandomizerFiles.Settings(Session.Content);
         Logic logic = RandomizerFiles.Logic(Session.Content);
         Engine.World.WorldIndex index = Session.WorldIndex;
-        IReadOnlyList<PoolMap> maps = chosen.Rooms == RoomRandomizing.Map ? RandomizerFiles.Maps(Session.Content).Maps : [];
+        MapPool maps = chosen.Rooms == RoomRandomizing.Map ? RandomizerFiles.Maps(Session.Content) : new MapPool();
         EscapeTimes escape = RandomizerFiles.Escape(Session.Content);
         Dictionary<string, ItemGrant> types = RandomizerFiles.Grants(Session.Content, index);
         int seed = System.Random.Shared.Next();

@@ -37,6 +37,29 @@ public partial class RoomExit : Node2D
     /// <summary>Where a player arriving by this exit appears.</summary>
     public PixelPosition ArrivalPoint => PixelPosition.FromWhole(Area.Left + ArrivalOffset.X, Area.Top + ArrivalOffset.Y);
 
+    /// <summary>
+    /// The barriers of <paramref name="barriers"/> that stand at the exit: those that close behind whoever comes in by it, or,
+    /// where none does, those whose corner lies within a tile of <paramref name="tileSize"/> pixels of its doorway across it.
+    /// </summary>
+    public List<Objects.Barrier> HeadsOf(IEnumerable<Objects.Barrier> barriers, int tileSize)
+    {
+        List<Objects.Barrier> all = [.. barriers];
+        List<Objects.Barrier> closing = [.. all.Where(barrier => barrier.ClosesBehindEntry == Name)];
+        return closing.Count > 0 ? closing : [.. all.Where(barrier => StandsAt(barrier, tileSize))];
+    }
+
+    /// <summary>Whether <paramref name="barrier"/>'s corner lies within a tile of <paramref name="tileSize"/> pixels of the doorway across it.</summary>
+    public bool StandsAt(Objects.Barrier barrier, int tileSize)
+    {
+        ArgumentNullException.ThrowIfNull(barrier);
+        PixelRect doorway = Area;
+        PixelRect head = doorway.Height > doorway.Width
+            ? new PixelRect(doorway.Left - tileSize, doorway.Top, doorway.Width + 2 * tileSize, doorway.Height)
+            : new PixelRect(doorway.Left, doorway.Top - tileSize, doorway.Width, doorway.Height + 2 * tileSize);
+        Vector2 corner = ((Node2D)barrier).Position;
+        return head.Contains(Mathf.RoundToInt(corner.X), Mathf.RoundToInt(corner.Y));
+    }
+
     /// <summary>The exit as authored, apart from its room, the scene <paramref name="room"/>.</summary>
     /// <exception cref="InvalidOperationException">It names a room to lead to and no exit there, or an exit and no room.</exception>
     public virtual AuthoredExit Authored(string room)

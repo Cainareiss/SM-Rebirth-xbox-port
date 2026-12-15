@@ -249,11 +249,11 @@ Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#pr
   lógica (`techniques`, `notables`), la pista más corta en que cuenta con cargar el Speed Booster (`runway`), cuántas
   veces el daño de una estrategia pide que el jugador lleve en energía (`energy_share`), cuántas veces los tiempos de
   Map Rando da a un mundo de MAP para escapar (`escape_timer_multiplier`), las capacidades con que empieza
-  el jugador (`starting`), y cuántas disposiciones y segundos de procesador puede tomar (`attempts`, `seconds`). Su
+  el jugador (`starting`), cuántos pares de puertas de cada color se reparten en un mundo de MAP (`doors`: `red`, `green`, `yellow`), y cuántas disposiciones y segundos de procesador puede tomar (`attempts`, `seconds`). Su
   lógica es el `randomizer/logic.json` a su lado, los mapas de los que saca MAP, `randomizer/maps.json` (cada mapa: el
   lugar de cada sala, `places`, como su sala y `área|columna|fila`, y adónde lleva cada salida que lleva a alguna
   parte, `leads`, cada una como `sala|salida`, una sala nombrada por la ruta de su escena dentro de `res://game/rooms/`
-  sin `.tscn`, como `crateria/landing_site`; una salida que no nombra no lleva a ninguna parte y se tapia), y los
+  sin `.tscn`, como `crateria/landing_site`; una salida que no nombra no lleva a ninguna parte y se tapia; junto a los mapas, `shapes`, las celdas que una sala ocupa en ellos cuando no son las suyas, en filas de `#` y `.` separadas por `/`), y los
   tiempos de la huida con que se cronometra un mundo de MAP, `randomizer/escape.json` (dónde empieza, `start`, y acaba,
   `ship`, cada uno una `room`, nombrada como los mapas nombran las salas, y una `exit`, y los `ways` de cada sala de una salida a otra, `from` y `to`, en `seconds`,
   la parte que el multiplicador no escala, `unscaled`, y las condiciones de Map Rando con que vale, `requires`). El mod
