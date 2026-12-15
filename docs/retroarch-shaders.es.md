@@ -27,8 +27,8 @@ En la pantalla de título, elige **MODS**, luego **IMPORT**, y elige el zip que 
 juego instala el paquete como un mod propio, con el nombre del paquete (`shaders_slang`, `shaders_glsl`). Funciona en
 todas las plataformas, Android incluido, y las actualizaciones del juego lo dejan como está.
 
-- Importa un paquete o los dos; cada uno es su propio mod. Con los dos, las carpetas con el mismo nombre (`crt`, por
-  ejemplo) aparecen dos veces en el menú, primero la de GLSL.
+- Importa un paquete o los dos; cada uno es su propio mod. Con los dos, un preset que está en ambos
+  paquetes aparece dos veces en la lista, primero el de GLSL.
 - Importar un paquete otra vez, una descarga más nueva por ejemplo, reemplaza al instalado.
 - En la página del mod, en **INSTALLED**, **ENABLED** lo activa y lo desactiva. Mientras está desactivado, sus presets
   no aparecen en el menú.
@@ -36,20 +36,25 @@ todas las plataformas, Android incluido, y las actualizaciones del juego lo deja
 
 Un solo shader también sirve: importa con **IMPORT** un archivo `.slang` o `.glsl` por sí solo. El juego lo instala
 como un mod con el nombre del archivo, con un preset de una pasada que lo dibuja, como hace RetroArch con un shader
-cargado por sí solo. Aparece en la carpeta `FILTERS` con su nombre. Un preset (`.slangp`, `.glslp`) no se puede
+cargado por sí solo. Aparece en la lista con su nombre, antes de los presets de los paquetes. Un preset (`.slangp`, `.glslp`) no se puede
 importar solo, porque necesita los archivos de shader que nombra: importa el zip de su paquete.
 
 ## 3. Elige un preset
 
 Abre **Options → GRAPHICS → FILTER**:
 
-- **FOLDER** recorre todas las carpetas que contienen presets, mostradas por su propio nombre (`CRT`, `HANDHELD`, ...).
-  `FILTERS`, la propia carpeta de filtros, va primero, para los presets puestos directamente en ella. Muestra `NONE`
-  mientras ningún mod da un preset.
-- **PRESET** recorre los presets de esa carpeta. `OFF` va antes del primero y desactiva el filtro.
-- **STATUS** muestra `ON` cuando la imagen se dibuja a través del preset, `OFF` sin ninguno, y `CAN'T USE` cuando el
-  preset no se puede dibujar, o cuando el mod que lo dio está desactivado o desinstalado. El motivo se escribe en el
-  registro del juego (`logs/godot.log`).
+- Se muestran todos los presets que dan los mods, en el orden de sus carpetas. Cuando dos presets tienen el mismo
+  nombre, cada uno muestra delante el de su carpeta (`crt/crt-geom`). La lista muestra `NONE` mientras ningún mod da un
+  preset.
+- **SEARCH**, arriba del todo, reduce la lista según escribes a los presets que tienen esas letras en su nombre o en el
+  de sus carpetas: `crt`, por ejemplo. Intro conserva la búsqueda; Escape, o cancelar en un mando, recupera la anterior.
+- Elige un preset para dibujar la imagen a través de él; `ON` aparece tras su nombre. Elígelo otra vez para desactivar el
+  filtro.
+- `CAN'T USE` aparece en lugar de `ON` cuando el preset no se puede dibujar. El motivo se escribe en el registro del
+  juego (`logs/godot.log`).
+
+Antes de la versión 2.0.0, la página tiene en su lugar tres filas: **FOLDER** y **PRESET** eligen un preset, y `OFF`,
+antes del primero de una carpeta, desactiva el filtro; **STATUS** indica si la imagen se dibuja a través de él.
 
 El filtro cubre toda la imagen, incluidos el HUD y los menús. El juego recuerda la elección como cualquier otra opción.
 

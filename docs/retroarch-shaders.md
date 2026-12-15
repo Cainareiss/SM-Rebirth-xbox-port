@@ -25,29 +25,32 @@ On the title screen, choose **MODS**, then **IMPORT**, and choose the zip you do
 installs the pack as a mod of its own, named for the pack (`shaders_slang`, `shaders_glsl`). It works on every
 platform, Android included, and updates of the game leave it as it is.
 
-- Import one pack or both; each is its own mod. With both, folders with the same name (`crt`, for example) appear twice
-  in the menu, the GLSL one first.
+- Import one pack or both; each is its own mod. With both, a preset that both packs give is listed
+  twice, the GLSL one first.
 - Importing a pack again, a newer download say, takes the place of the one installed.
 - On the mod's page under **INSTALLED**, **ENABLED** switches it on and off. While it is off, its presets are not in the
   menu.
 - A filter is only look, so a shader pack stays on with **TAS SYNC** on.
 
 A single shader works too: **IMPORT** a `.slang` or a `.glsl` file by itself. The game installs it as a mod named for
-the file, with a preset of one pass that draws it, as RetroArch does with a shader loaded by itself. It is listed in
-the `FILTERS` folder by its name. A preset (`.slangp`, `.glslp`) cannot be imported alone, since it needs the shader
+the file, with a preset of one pass that draws it, as RetroArch does with a shader loaded by itself. It is listed by
+its name, before the packs' presets. A preset (`.slangp`, `.glslp`) cannot be imported alone, since it needs the shader
 files it names: import the zip of its pack.
 
 ## 3. Choose a preset
 
 Open **Options → GRAPHICS → FILTER**:
 
-- **FOLDER** steps through every folder that holds presets, shown by its own name (`CRT`, `HANDHELD`, ...). `FILTERS`,
-  the filters folder itself, comes first, for presets placed directly in it. It shows `NONE` while no mod gives a
-  preset.
-- **PRESET** steps through that folder's presets. `OFF` comes before the first and turns the filter off.
-- **STATUS** shows `ON` when the picture is drawn through the preset, `OFF` with none, and `CAN'T USE` when the preset
-  cannot be drawn, or when the mod that gave it is switched off or uninstalled. The reason is written to the game's log
+- Every preset the mods give is listed, in order of its folder. Where two presets have the same name, each shows its
+  folder's name before it (`crt/crt-geom`). The list shows `NONE` while no mod gives a preset.
+- **SEARCH**, at the top, narrows the list as you type to the presets with those letters in their name or their folders'
+  names: `crt`, for example. Enter keeps the search; Escape, or cancel on a controller, puts back the one before.
+- Choose a preset to draw the picture through it; `ON` shows after its name. Choose it again to turn the filter off.
+- `CAN'T USE` shows in place of `ON` when the preset cannot be drawn. The reason is written to the game's log
   (`logs/godot.log`).
+
+Before version 2.0.0 the page has three rows instead: **FOLDER** and **PRESET** choose a preset, `OFF` before a folder's
+first preset turning the filter off, and **STATUS** says whether the picture is drawn through it.
 
 The filter covers the whole picture, including the HUD and the menus. The game remembers the choice like any other
 option.

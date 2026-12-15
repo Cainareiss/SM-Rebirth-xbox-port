@@ -57,6 +57,7 @@ All optional, except the map tiles.
 - 3D effects
 - [Mods](docs/mods.md) ([Español](docs/mods.es.md)): music packs, shader filters, sprite sets, languages and physics, installed from the title screen's MODS page
 - [Making mods](docs/modding.md) ([Español](docs/modding.es.md)): a guide to making, testing and publishing mods, with options, tags and previews
+- Randomizer, as a mod on the MODS page: items, the doors between areas, or a whole new map (from 2.0.0)
 - [RetroArch shader filters](docs/retroarch-shaders.md) ([Español](docs/retroarch-shaders.es.md))
 - [Custom music (MSU-1 packs)](docs/custom-music.md) ([Español](docs/custom-music.es.md))
 - [Samus sprite sets](docs/samus-sprites.md) ([Español](docs/samus-sprites.es.md)): SpriteSomething sheets imported as mods, or sprite sets made by hand
@@ -70,6 +71,8 @@ All optional, except the map tiles.
 - Map tiles (VARIA)
 - Super Metroid Redux's physics, Heavy Physics and weapon cooldowns, as a mod on the MODS page, each an option of it
 - [Classic, GBA and Modern controls](#control-styles)
+- Languages: English, Japanese and Brazilian Portuguese, with Spanish and French from 2.0.0; mods can add more
+- Saved games imported from a cartridge's or an emulator's `.srm` or `.sav` file (from 2.0.0)
 - Auto run
 - Charge saw: the charge at the arm cannon strikes what it touches
 - Clear time to the second
@@ -102,7 +105,7 @@ Releases named `-unstable.N` are test builds for playtesting.
 ## How to set up and play
 
 You need your own **Super Metroid Japan/USA NTSC v1.0 ROM** (`.smc` or `.sfc`), unheadered or with a 512-byte copier
-header. ZIP archives, PAL images, other revisions and patched ROMs are not supported.
+header, or a ZIP that holds that one ROM. PAL images, other revisions and patched ROMs are not supported.
 
 ### Windows
 

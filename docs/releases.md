@@ -1,6 +1,6 @@
 # Tagged application releases
 
-Push a tag such as `v1.0.0` or `v1.1.0-rc.1` to run `.github/workflows/release.yml`.
+Push a tag such as `v1.0.0` or `v1.1.0-unstable.1` to run `.github/workflows/release.yml`.
 The workflow builds the tagged source, stages the download in a draft GitHub
 Release, and publishes it only after the build and asset checks pass. Tags with a
 suffix become prereleases. Ordinary branch pushes and pull requests do not publish.
@@ -50,7 +50,9 @@ tagged. Pushes to `main` that change what a build fetches (a project file, our G
 packages, `release.py`, the workflow), and a weekly run, build it too and publish nothing: they
 keep its caches (NuGet's packages, the Godot download, the .NET SDK) filled on `main`, which runs
 of every tag read. A cache saved by a tag's run is read only by that tag's runs, so before these,
-every release fetched everything afresh. Their builds are kept for a day. The repository has no other workflow. Tag builds require the persistent signing secrets.
+every release fetched everything afresh. Their builds are kept for a day. It is the one workflow that builds anything: the others mirror tickets
+to Discord (`discord-sync.yml`), open a ticket for a pull request (`pull-request-ticket.yml`) and ask for a report's
+files (`missing-files-reply.yml`). Tag builds require the persistent signing secrets.
 
 Every build's game is compiled ahead of time (NativeAOT), Windows, Linux and Android alike (#4778, #4865): Godot loads
 the game's own native library in place of a .NET runtime, and `release.py` refuses a desktop build that carries one.
@@ -68,7 +70,7 @@ turned out to be the device's GPU hanging on one of our shaders, not Godot.)
 ### The Windows game's export template (#4864)
 
 **What it is.** Godot's C# Windows release template, x86_64, built from the branch `rebirth-4.7.2-windows-template` of our
-fork, MrJackSpade/godot: Godot's `4.7.2-stable` with two changes. A native file dialog is modal to the window that
+fork, MrJackSpade/godot: Godot's `4.7.2-stable` with three changes. A native file dialog is modal to the window that
 opened it. Godot showed it over a hidden window owned by no window of the game's, so the game's window stayed enabled and in
 front, and the dialog could open unseen behind it. And godot's OpenGL 2D renderer gave a material's textures the units its own textures used: on a GPU with 16, a RetroArch pass of nine pictures or more read Godot's default normal and specular maps in place of two of its own (#4918, #4919). Godot's own canvas textures now have the lowest units and a material's follow them. And its SDL lets go of a removed controller: it counted a removed joystick's buttons with a `Uint8` as it let them go, which never ended for a joystick of 256 or more, and the game froze for good as an 8BitDo pad went to sleep (#4754; SDL's own fix, #15304, came in SDL 3.4.4, and Godot 4.7.2 carries 3.2.28). It is built as Godot builds its official one, with every renderer
 the official one carries: OpenGL, Direct3D 11 through ANGLE, Vulkan and Direct3D 12, which the game's RENDERER offers
@@ -142,8 +144,8 @@ workflow again, then name the new release in `release.py` and put its sum in `gr
 ### The Android game's engine (#4818)
 
 **What it is.** The Android game runs on our own build of Godot's engine. It is Godot's C# Android release template,
-built from Godot's own release with only a build profile added: the classes and build options the game does not use
-are left out.
+built from Godot's own release with a build profile, which leaves out the classes and build options the game does not
+use, and three changes of ours to Godot's code, below.
 
 **Where it is built.**
 - The branch `rebirth-4.7.2-android-engine` of our fork, MrJackSpade/godot, holds Godot's `4.7.2-stable`, the profile
@@ -263,7 +265,7 @@ run counter would require choosing a higher code before shipping another update.
 ## Discord delivery and retries
 
 The announcement runs in the publishing job after release publication. It disables
-mentions/link embeds, and waits for Discord's message receipt. It reports the release link and both target platforms.
+mentions/link embeds, and waits for Discord's message receipt. It names the version and links the release.
 Missing configuration or a failed send makes the job fail visibly while keeping the
 already-published GitHub release available.
 
