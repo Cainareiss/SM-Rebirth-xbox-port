@@ -1823,7 +1823,7 @@ public sealed class MovementChecks
                 return inUse switch
                 {
                     <= 40 => [Actions.AngleUp],
-                    200 when switchesOff => [GameAction.Down],
+                    200 when switchesOff => [GameAction.MenuDown],
                     210 when switchesOff => [GameAction.Jump, GameAction.Confirm],
                     220 when mode == 2 => [GameAction.Jump, GameAction.Confirm],
                     > 240 => [GameAction.Pause],
@@ -2193,7 +2193,9 @@ public sealed class MovementChecks
                     lift.GoesDown = true;
                     lift.TurnsWithEnemies = true;
                     lift.RestsOn = new Rect2I(128, 256, 16, 16);
-                    return [lift];
+                    // Its shaft's door, at the room's foot: an elevator whose shaft has none takes no ride (#4941).
+                    var shaft = new Game.Door { Name = "Shaft", Travel = Game.Door.Way.Down, Size = new Vector2I(32, 16), Position = new Vector2(120, 624) };
+                    return [lift, shaft];
                 } : () => [],
             };
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(elevator ? 136 : 256, elevator ? 235 : 400), Facing.Right, assets: assets);

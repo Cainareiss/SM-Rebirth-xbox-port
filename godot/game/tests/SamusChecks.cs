@@ -1,16 +1,18 @@
+using Engine.Shared;
 using Engine.Tests;
 using Game.Data;
-using Godot;
+using Game.Tests.Glitches;
 
 namespace Game.Tests;
 
-/// <summary>Checks of Samus as her scene sets her up on the engine's player controller.</summary>
+/// <summary>Checks of Samus as her scene and her data file set her up on the engine's player controller.</summary>
 public sealed class SamusChecks
 {
     [Check]
     public void TheMorphBallSwitchesOnTheLowFormAndTheSpringBallItsJump()
     {
-        Samus samus = MakeSamus();
+        using GlitchPlay play = InPlay();
+        Samus samus = play.Samus;
         Expect.False(samus.MayCrawl);
         Expect.False(samus.MayJumpWhileCrawling);
 
@@ -23,18 +25,17 @@ public sealed class SamusChecks
 
         samus.Inventory.Switch(Equipment.MorphBall, false);
         Expect.False(samus.MayCrawl);
-        samus.Free();
     }
 
     [Check]
-    public void TheEquipmentHerSceneNamesIsEquipmentTheGameHas()
+    public void TheEquipmentHerDataNamesIsEquipmentTheGameHas()
     {
-        Samus samus = MakeSamus();
-        foreach (string needed in new[] { samus.Values.CrawlNeeds, samus.Values.JumpWhileCrawlingNeeds })
+        using GlitchPlay play = InPlay();
+        foreach (string needed in new[] { play.Samus.Values.CrawlNeeds, play.Samus.Values.JumpWhileCrawlingNeeds })
             Expect.True(needed.Length == 0 || Equipment.All.Contains(needed), needed);
-        samus.Free();
     }
 
-    /// <summary>Samus, as her scene makes her.</summary>
-    private static Samus MakeSamus() => ResourceLoader.Load<PackedScene>("res://game/samus/samus.tscn").Instantiate<Samus>();
+    /// <summary>Samus in play with nothing, her data file read as she entered the room.</summary>
+    private static GlitchPlay InPlay() =>
+        new(GlitchRoom.Open("samus", 16, 16, (_, row) => row == 14), PixelPosition.FromWhole(128, 203), Facing.Right);
 }

@@ -49,9 +49,14 @@ public sealed class GlitchAssets : IDisposable
 
     private ContentLibrary? _library;
 
+    /// <summary>The library of each layout written, with what the layout held, by its path.</summary>
+    private readonly Dictionary<string, (string Layout, ContentLibrary Library)> _ofLayouts = new(StringComparer.Ordinal);
+
     /// <summary>
-    /// The assets, the project's and the synthetic layouts and data written so far: a library reads the folder as it is
-    /// when made (<see cref="AssetTree"/>), so one is made again after each is written.
+    /// The assets, the project's with the synthetic layout written last and the data written so far: a library reads the
+    /// folder as it is when made (<see cref="AssetTree"/>), so one is made for each layout, and kept while the layout and
+    /// the data stand. What is worked out once for a library, the world of its rooms among it, is then worked out once
+    /// for a room and not for each of the cases played in it.
     /// </summary>
     public ContentLibrary Library => _library ??= new ContentLibrary(Root);
 
@@ -81,8 +86,14 @@ public sealed class GlitchAssets : IDisposable
             });
         }
         string path = $"{LayoutFolder}/{room.Name}.json";
-        File.WriteAllText(Path.Combine(Root, path), JsonSerializer.Serialize(layout));
-        _library = null;
+        string text = JsonSerializer.Serialize(layout);
+        if (!_ofLayouts.TryGetValue(path, out (string Layout, ContentLibrary Library) kept) || kept.Layout != text)
+        {
+            File.WriteAllText(Path.Combine(Root, path), text);
+            _ofLayouts[path] = kept = (text, new ContentLibrary(Root));
+        }
+
+        _library = kept.Library;
         return path;
     }
 
@@ -97,6 +108,7 @@ public sealed class GlitchAssets : IDisposable
         string path = $"{DataFolder}/{name}.json";
         File.WriteAllText(Path.Combine(Root, path), data.ToJsonString());
         _library = null;
+        _ofLayouts.Clear();
         return path;
     }
 

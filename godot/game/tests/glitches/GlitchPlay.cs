@@ -57,13 +57,17 @@ public sealed class GlitchPlay : IDisposable
         IReadOnlyList<ProjectMod>? projectMods = null, bool tasSync = true)
     {
         _room = scene;
-        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        Engine.Content.ContentLibrary content;
         (GlitchRoom Room, string Layout)? built = null;
         if (synthetic is not null)
         {
             GlitchAssets assets = shared ?? (_ownAssets = new GlitchAssets());
             built = (synthetic, assets.WriteLayout(synthetic));
             content = assets.Library;
+        }
+        else
+        {
+            content = Engine.Content.ContentLibrary.ForProject();
         }
 
         var definition = _definition = GlitchGame.Of(ProjectDefinition.Loaded, scene, Arrival(at, facing, viewAt), built);
@@ -77,6 +81,10 @@ public sealed class GlitchPlay : IDisposable
         Engine.Content.InstalledMods mods = projectMods is { Count: > 0 } ids
             ? ProjectMods.InstallInto(Path.Combine(_saves, Engine.Content.InstalledMods.Folder), ids)
             : Engine.Content.InstalledMods.None;
+
+        // The world of the rooms is worked out first, which makes each room once: what a check keeps of what it furnishes
+        // its room with is then the room's in play, made last.
+        WorldIndex.Of(definition, content);
         _loop.Start(definition, new NothingPressed(), content, mods, new SaveFile(_saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(_loop);
         _loop.SetPhysicsProcess(false);
