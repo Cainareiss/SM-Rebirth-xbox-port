@@ -296,7 +296,9 @@ SCREENS_CLOSED_TO_DISPLAY = {
 # about the shaft's one screen as Samus climbed it, between the room's edge below and above (#4612). Kraid's room's
 # screen right of its door from the Kraid eye door room, closed until Kraid has grown (#4779). The Hi Jump energy tank
 # room's screen right of its lower left, at its door from the Hi Jump Boots room, closed while Samus is on that floor
-# (#4924).
+# (#4924). Bubble Mountain's bottom left screen: in the bottom row's right, the reach from where Samus can get there
+# begins a little within the room's left screen, and the display stood about what was left and showed past the room's
+# right edge (#4953).
 SCREENS_SHOWN_TO_DISPLAY = {
     'Kraid': [(1, 1)],
     'HiJumpEnergyTank': [(1, 1)],
@@ -309,6 +311,7 @@ SCREENS_SHOWN_TO_DISPLAY = {
     'Wasteland': [(1, 0)],
     'LowerNorfairSpringBallMaze': [(1, 0)],
     'ThreeMusketeers': [(2, 0), (2, 1)],
+    'BubbleMountain': [(0, 3)],
 }
 
 

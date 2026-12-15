@@ -311,6 +311,10 @@ public partial class FxShots : Node
         ("ending_t4945_atrest_lang-spanish", "-", "-", -1, -1, Facing.Right, false, 40000),
         // Frog Speedway's ceiling over Samus, its top-row tiles from column 64 read halfway through by a beam on update 30, as a
         // Wave shot's scan past the ceiling reads them: each shows the respawning shot block's breaking (#4388).
+        ("bubble_t4953_300x960", "res://game/rooms/norfair/bubble_mountain.tscn", "ToPurpleShaft", 300, 960, Facing.Right, false, 90),
+        ("bubble_t4953_400x960", "res://game/rooms/norfair/bubble_mountain.tscn", "ToPurpleShaft", 400, 960, Facing.Right, false, 90),
+        ("bubble_t4953_470x960", "res://game/rooms/norfair/bubble_mountain.tscn", "ToPurpleShaft", 470, 960, Facing.Right, false, 90),
+        ("bubble_t4953_470x840", "res://game/rooms/norfair/bubble_mountain.tscn", "ToPurpleShaft", 470, 840, Facing.Right, false, 90),
         ("frog_t4388_halfway", "res://game/rooms/norfair/frog_speedway.tscn", "ToFrogSave", 1080, 160, Facing.Right, false, 34),
         // The choice of saved game with IMPORT on EXIT's row; IMPORT's page as it opens, with the fixture's cartridge memory
         // read (its saved game A on FROM, then TO), and with a file of no saved game (#4944).

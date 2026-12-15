@@ -1,18 +1,19 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
 [ext_resource type="Script" path="res://engine/world/Terrain.cs" id="3"]
-[ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="4"]
-[ext_resource type="PackedScene" path="res://game/enemies/ripper/ripper.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://game/enemies/crawler/crawler.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://game/enemies/waver/waver.tscn" id="7"]
-[ext_resource type="PackedScene" path="res://game/enemies/cacatac/cacatac.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="9"]
-[ext_resource type="PackedScene" path="res://game/objects/item/item.tscn" id="10"]
-[ext_resource type="Script" path="res://engine/world/Liquid.cs" id="11"]
-[ext_resource type="Script" path="res://game/effects/HeatShimmer.cs" id="12"]
-[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="13"]
+[ext_resource type="Script" path="res://engine/world/ScreenShownToDisplay.cs" id="4"]
+[ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="5"]
+[ext_resource type="PackedScene" path="res://game/enemies/ripper/ripper.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://game/enemies/crawler/crawler.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://game/enemies/waver/waver.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://game/enemies/cacatac/cacatac.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://game/objects/item/item.tscn" id="11"]
+[ext_resource type="Script" path="res://engine/world/Liquid.cs" id="12"]
+[ext_resource type="Script" path="res://game/effects/HeatShimmer.cs" id="13"]
+[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="14"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -36,8 +37,12 @@ StatusUpdates = Dictionary[String, int]({"frozen": 300})
 script = ExtResource("3")
 LayoutFile = "rooms/norfair/bubble_mountain_in_heated_norfair.json"
 
-[node name="ToBatCave" type="Node2D" parent="."]
+[node name="ShownToDisplay0x3" type="Node2D" parent="."]
 script = ExtResource("4")
+position = Vector2(0, 768)
+
+[node name="ToBatCave" type="Node2D" parent="."]
+script = ExtResource("5")
 position = Vector2(496, 96)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/norfair/bat_cave.tscn"
@@ -47,7 +52,7 @@ Travel = 0
 SamusStep = 0.78125
 
 [node name="ToBubbleMountainSave" type="Node2D" parent="."]
-script = ExtResource("4")
+script = ExtResource("5")
 position = Vector2(0, 352)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/norfair/bubble_mountain_save.tscn"
@@ -57,7 +62,7 @@ Travel = 1
 SamusStep = 0.78125
 
 [node name="ToGreenBubblesMissiles" type="Node2D" parent="."]
-script = ExtResource("4")
+script = ExtResource("5")
 position = Vector2(0, 96)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/norfair/green_bubbles_missiles.tscn"
@@ -67,7 +72,7 @@ Travel = 1
 SamusStep = 0.78125
 
 [node name="ToPurpleShaft" type="Node2D" parent="."]
-script = ExtResource("4")
+script = ExtResource("5")
 position = Vector2(96, 1008)
 Size = Vector2i(64, 16)
 LeadsToRoom = "res://game/rooms/norfair/purple_shaft.tscn"
@@ -77,7 +82,7 @@ Travel = 2
 SamusStep = 1.75
 
 [node name="ToRisingTide" type="Node2D" parent="."]
-script = ExtResource("4")
+script = ExtResource("5")
 position = Vector2(0, 608)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/norfair/rising_tide.tscn"
@@ -87,7 +92,7 @@ Travel = 1
 SamusStep = 0.78125
 
 [node name="ToSingleChamber" type="Node2D" parent="."]
-script = ExtResource("4")
+script = ExtResource("5")
 position = Vector2(496, 352)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/norfair/single_chamber.tscn"
@@ -97,7 +102,7 @@ Travel = 0
 SamusStep = 0.78125
 
 [node name="ToUpperNorfairFarming" type="Node2D" parent="."]
-script = ExtResource("4")
+script = ExtResource("5")
 position = Vector2(0, 864)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/norfair/upper_norfair_farming.tscn"
@@ -106,14 +111,14 @@ ArrivalOffset = Vector2i(40, 40)
 Travel = 1
 SamusStep = 0.78125
 
-[node name="JetRipper" parent="." instance=ExtResource("5")]
+[node name="JetRipper" parent="." instance=ExtResource("6")]
 position = Vector2(376, 880)
 DataFile = "enemies/jet_ripper.json"
 Speed = 2
 StartsFacing = 0
 AlwaysActive = true
 
-[node name="Sova" parent="." instance=ExtResource("6")]
+[node name="Sova" parent="." instance=ExtResource("7")]
 position = Vector2(280, 896)
 DataFile = "enemies/sova.json"
 StartsOn = 1
@@ -121,7 +126,7 @@ PressesLeft = false
 PressesUp = true
 CrawlSpeed = 0.75
 
-[node name="Sova2" parent="." instance=ExtResource("6")]
+[node name="Sova2" parent="." instance=ExtResource("7")]
 position = Vector2(337, 730)
 DataFile = "enemies/sova.json"
 StartsOn = 0
@@ -129,7 +134,7 @@ PressesLeft = true
 PressesUp = false
 CrawlSpeed = 0.75
 
-[node name="Sova3" parent="." instance=ExtResource("6")]
+[node name="Sova3" parent="." instance=ExtResource("7")]
 position = Vector2(72, 809)
 DataFile = "enemies/sova.json"
 StartsOn = 0
@@ -137,24 +142,24 @@ PressesLeft = true
 PressesUp = false
 CrawlSpeed = 0.75
 
-[node name="Waver" parent="." instance=ExtResource("7")]
+[node name="Waver" parent="." instance=ExtResource("8")]
 position = Vector2(185, 440)
 StartsFacing = 0
 AlwaysActive = true
 Look = "bubble_mountain"
 
-[node name="Waver2" parent="." instance=ExtResource("7")]
+[node name="Waver2" parent="." instance=ExtResource("8")]
 position = Vector2(448, 544)
 StartsFacing = 1
 Look = "bubble_mountain"
 
-[node name="Waver3" parent="." instance=ExtResource("7")]
+[node name="Waver3" parent="." instance=ExtResource("8")]
 position = Vector2(147, 222)
 StartsFacing = 0
 AlwaysActive = true
 Look = "bubble_mountain"
 
-[node name="Cacatac" parent="." instance=ExtResource("8")]
+[node name="Cacatac" parent="." instance=ExtResource("9")]
 position = Vector2(268, 149)
 StartsFacing = 0
 StartsStopped = false
@@ -163,64 +168,64 @@ TravelDistance = 16
 Speed = 0
 Look = "crocomire_speedway"
 
-[node name="GreenCap" parent="." instance=ExtResource("9")]
+[node name="GreenCap" parent="." instance=ExtResource("10")]
 position = Vector2(16, 96)
 DataFile = "objects/door_cap_green_right.json"
 RememberedAs = "bubble_mountain_green_door_facing_right"
 Remembered = 1
 ClosesBehindEntry = "ToGreenBubblesMissiles"
 
-[node name="GreenCap2" parent="." instance=ExtResource("9")]
+[node name="GreenCap2" parent="." instance=ExtResource("10")]
 position = Vector2(480, 96)
 DataFile = "objects/door_cap_green_left.json"
 RememberedAs = "bubble_mountain_green_door_facing_left"
 Remembered = 1
 ClosesBehindEntry = "ToBatCave"
 
-[node name="MissileTank" parent="." instance=ExtResource("10")]
+[node name="MissileTank" parent="." instance=ExtResource("11")]
 position = Vector2(328, 968)
 TypeFile = "items/missile_tank.json"
 RememberedAs = "bubble_mountain_exposed_missile_tank"
 
-[node name="BlueCap" parent="." instance=ExtResource("9")]
+[node name="BlueCap" parent="." instance=ExtResource("10")]
 position = Vector2(16, 352)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToBubbleMountainSave"
 
-[node name="BlueCap2" parent="." instance=ExtResource("9")]
+[node name="BlueCap2" parent="." instance=ExtResource("10")]
 position = Vector2(480, 352)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToSingleChamber"
 
-[node name="BlueCap3" parent="." instance=ExtResource("9")]
+[node name="BlueCap3" parent="." instance=ExtResource("10")]
 position = Vector2(16, 608)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToRisingTide"
 
-[node name="BlueCap4" parent="." instance=ExtResource("9")]
+[node name="BlueCap4" parent="." instance=ExtResource("10")]
 position = Vector2(16, 864)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToUpperNorfairFarming"
 
-[node name="BlueCap5" parent="." instance=ExtResource("9")]
+[node name="BlueCap5" parent="." instance=ExtResource("10")]
 position = Vector2(96, 976)
 DataFile = "objects/door_cap_blue_up.json"
 ClosesBehindEntry = "ToPurpleShaft"
 
 [node name="Liquid" type="Node2D" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 position = Vector2(0, 0)
 TypeFile = "liquids/lava.json"
 LiesBelowRoom = true
 
 [node name="HeatShimmer" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(0, 0)
 EffectName = "heat_shimmer"
 WaveFile = "effects/backdrop_wave_heat.json"
 
 [node name="Backdrop" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("14")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/norfair_bubbles.png"
 ScrollShare = Vector2(0.75, 0.75)
