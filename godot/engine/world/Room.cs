@@ -1678,8 +1678,9 @@ public partial class Room : Node2D
 
     /// <summary>
     /// Puts up at each exit what the world's layout says stands there (<see cref="WorldLayout.Heads"/>, #4956): its barriers
-    /// (<see cref="RoomExit.HeadsOf"/>) are made of that kind, held shut and open by nothing, each there when it was.
-    /// Of one remembered there is one alone, there always.
+    /// (<see cref="RoomExit.HeadsOf"/>) are made of that kind, held shut and open by nothing, each there when it was:
+    /// a room of two halves has each half's barriers only while the player is in that half. One that was there only as the
+    /// player came in by its own exit is there always, beside the doorway, where it is one to be opened and remembered.
     /// </summary>
     private void PutUpHeads()
     {
@@ -1688,23 +1689,15 @@ public partial class Room : Node2D
             if (!Session.Layout.Heads.TryGetValue(new ExitRef(Scene, exit.Name), out ExitHead? head))
                 continue;
             List<Objects.Barrier> barriers = exit.HeadsOf(GetChildren().OfType<Objects.Barrier>(), _terrain!.TileSize);
-            if (head.RememberedAs.Length > 0)
-            {
-                foreach (Objects.Barrier other in barriers.Skip(1))
-                {
-                    RemoveChild(other);
-                    other.Free();
-                }
-
-                barriers = [.. barriers.Take(1)];
-                foreach (Objects.Barrier barrier in barriers)
-                    barrier.PresentWhen = null;
-            }
-
             foreach (Objects.Barrier barrier in barriers)
             {
                 (barrier.DataFile, barrier.RememberedAs, barrier.PlainOnce) = (head.DataFile, head.RememberedAs, head.PlainOnce);
                 (barrier.HeldShutBy, barrier.HeldOpenBy, barrier.Remembered) = (null, null, World.Objects.Barrier.RememberedAsWhat.Plain);
+                if (head.RememberedAs.Length > 0 && barrier.PresentWhen is { Kind: ConditionKind.EnteredAt } entered && entered.About == exit.Name)
+                {
+                    barrier.PresentWhen = null;
+                    exit.PutBeside(barrier, _terrain.TileSize);
+                }
             }
         }
     }

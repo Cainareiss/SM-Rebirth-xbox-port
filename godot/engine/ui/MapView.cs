@@ -60,6 +60,9 @@ public partial class MapView : Node2D
     private readonly Dictionary<AreaLabel, Node2D> _labelWords = [];
     private readonly Dictionary<string, Texture2D> _markers = new(StringComparer.Ordinal);
 
+    /// <summary>The library the pictures were loaded from.</summary>
+    private ContentLibrary? _content;
+
     /// <summary>Shows <paramref name="area"/>'s map as <paramref name="progress"/> has it, with pictures from <paramref name="content"/>.</summary>
     /// <remarks>A label's words are written over it in text nodes (#4829), in <paramref name="text"/>'s language.</remarks>
     public void Present(Area area, Progress progress, ContentLibrary content, Shared.GameText text)
@@ -68,8 +71,13 @@ public partial class MapView : Node2D
         ArgumentNullException.ThrowIfNull(progress);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(text);
-        _area = area;
+        QueueRedraw();
         _progress = progress;
+        // The pictures are the map's: a view told of the same one again, as the status bar's is on every update, has them.
+        // One with words laid over it lays them again, for their language may have changed.
+        if (ReferenceEquals(area, _area) && ReferenceEquals(content, _content) && _labelWords.Count == 0)
+            return;
+        (_area, _content) = (area, content);
         _sheets.Clear();
         foreach (AreaSheet sheet in area.Cells.Select(cell => cell.Sheet).Concat(area.Markers.Select(marker => marker.Sheet)).Distinct())
         {
@@ -102,16 +110,15 @@ public partial class MapView : Node2D
         _markers.Clear();
         foreach (string picture in area.Markers.SelectMany(marker => new[] { marker.Picture, marker.ChangedPicture }).Where(picture => picture.Length > 0))
             _markers[picture] = content.LoadTexture(picture);
-        QueueRedraw();
     }
+
+    /// <summary>The columns and rows of the map in the window being drawn; none for a view of the whole map.</summary>
+    private Rect2I? Windowed => Window.X <= 0 || Window.Y <= 0 ? null : new Rect2I(Centre - Window / 2, Window);
 
     /// <summary>Whether a cell of the map is inside the window being drawn.</summary>
     public bool IsInWindow(Vector2I cell)
     {
-        if (Window.X <= 0 || Window.Y <= 0)
-            return true;
-        Vector2I first = Centre - Window / 2;
-        return cell.X >= first.X && cell.X < first.X + Window.X && cell.Y >= first.Y && cell.Y < first.Y + Window.Y;
+        return Windowed is not { } window || window.HasPoint(cell);
     }
 
     /// <summary>Whether the player has been in a cell: in it as its part of the map keeps it (<see cref="Area.PartAt"/>).</summary>
@@ -143,8 +150,8 @@ public partial class MapView : Node2D
         return !cell.Secret && (Reveals == MapReveal.Charted || (revealedBy.Length > 0 && progress.Has(revealedBy)));
     }
 
-    /// <summary>The cells drawn at the moment, in the map's order.</summary>
-    public IReadOnlyList<AreaCell> CellsDrawn() => Shown().Area.Cells.Where(cell => IsInWindow(cell.Place) && Shows(cell)).ToList();
+    /// <summary>The cells drawn at the moment.</summary>
+    public IReadOnlyList<AreaCell> CellsDrawn() => (Windowed is { } window ? Shown().Area.CellsIn(window) : Shown().Area.Cells).Where(Shows).ToList();
 
     /// <summary>
     /// The markers drawn at the moment: each by its own rule, on a cell that shows, on a cell that has been explored,
@@ -153,7 +160,7 @@ public partial class MapView : Node2D
     public IReadOnlyList<AreaMarker> MarkersDrawn()
     {
         (Area area, Progress progress) = Shown();
-        return area.Markers.Where(marker => IsInWindow(marker.Place) && (marker.Unless.Length == 0 || !progress.Has(marker.Unless)) && marker.When switch
+        return (Windowed is { } window ? area.MarkersIn(window) : area.Markers).Where(marker => (marker.Unless.Length == 0 || !progress.Has(marker.Unless)) && marker.When switch
         {
             AreaMarkerShows.Always => true,
             AreaMarkerShows.Explored => IsExploredAt(marker.Place),

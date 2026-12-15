@@ -60,6 +60,17 @@ public partial class RoomExit : Node2D
         return head.Contains(Mathf.RoundToInt(corner.X), Mathf.RoundToInt(corner.Y));
     }
 
+    /// <summary>Puts <paramref name="barrier"/>'s corner a tile of <paramref name="tileSize"/> pixels from the doorway, on the side of it that the barrier is on.</summary>
+    public void PutBeside(Objects.Barrier barrier, int tileSize)
+    {
+        ArgumentNullException.ThrowIfNull(barrier);
+        PixelRect doorway = Area;
+        Vector2 at = ((Node2D)barrier).Position;
+        ((Node2D)barrier).Position = doorway.Height > doorway.Width
+            ? new Vector2(at.X < doorway.Left ? doorway.Left - tileSize : doorway.Left + doorway.Width, doorway.Top)
+            : new Vector2(doorway.Left, at.Y < doorway.Top ? doorway.Top - tileSize : doorway.Top + doorway.Height);
+    }
+
     /// <summary>The exit as authored, apart from its room, the scene <paramref name="room"/>.</summary>
     /// <exception cref="InvalidOperationException">It names a room to lead to and no exit there, or an exit and no room.</exception>
     public virtual AuthoredExit Authored(string room)

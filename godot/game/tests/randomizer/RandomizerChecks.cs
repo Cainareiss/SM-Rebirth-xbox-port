@@ -365,6 +365,39 @@ public sealed class RandomizerChecks
         }
     }
 
+    /// <summary>
+    /// The door from Green Brinstar's main shaft to its own right half, dealt green, shows in each half that half's cap
+    /// alone, though the two are one pair in one room; and the Crocomire Speedway's door to the save room, whose cap the
+    /// cartridge has only as Samus comes in by it and two screens short of the door, stands beside the door (#4956).
+    /// </summary>
+    [Check]
+    public void ADealtDoorsCapStandsAtItsDoorAndInItsOwnHalfOfTheRoom()
+    {
+        const string shaft = "res://game/rooms/brinstar/green_brinstar_main_shaft.tscn", speedway = "res://game/rooms/norfair/crocomire_speedway.tscn";
+        var left = new ExitRef(shaft, "ToItsRightSide");
+        var right = new ExitRef(shaft, "ToItsLeftSide");
+        var save = new ExitRef(speedway, "ToCrocomireSave");
+        using var play = new Glitches.GlitchPlay(shaft, PixelPosition.FromWhole(128, 1900), Facing.Right, null);
+        WorldIndex index = play.Session.WorldIndex;
+        play.Session.UseLayout(index.Laid(index.Authored.Leads, index.Authored.Items, index.Authored.Places, new Dictionary<string, Vector2I>(), null, new Dictionary<ExitRef, ExitHead>
+        {
+            [left] = new("objects/door_cap_green_left.json", "door opened: halves", ""),
+            [right] = new("objects/door_cap_green_right.json", "door opened: halves", ""),
+            [save] = new("objects/door_cap_red_left.json", "door opened: save", ""),
+        }));
+        play.Restart(PixelPosition.FromWhole(128, 1900), Facing.Right);
+        Expect.Equal("objects/door_cap_green_left.json at 224, 1888", CapsIn(play.Room, "green"));
+
+        using var norfair = new Glitches.GlitchPlay(speedway, PixelPosition.FromWhole(3200, 390), Facing.Right, null);
+        norfair.Session.UseLayout(play.Session.Layout);
+        norfair.Restart(PixelPosition.FromWhole(3200, 390), Facing.Right);
+        Expect.Equal("objects/door_cap_red_left.json at 3296, 352", CapsIn(norfair.Room, "red_left"));
+
+        static string CapsIn(Room room, string kind) => string.Join("; ", room.GetChildren().OfType<Engine.World.Objects.Barrier>()
+            .Where(cap => cap.DataFile.StartsWith($"objects/door_cap_{kind}", StringComparison.Ordinal))
+            .Select(cap => $"{cap.DataFile} at {cap.Position.X.Whole}, {cap.Position.Y.Whole}"));
+    }
+
     private static Door.Way Opposite(Door.Way way) => way switch
     {
         Door.Way.Right => Door.Way.Left,

@@ -39,6 +39,9 @@ public sealed class Area
 {
     private readonly Dictionary<Vector2I, AreaCell> _cells = [];
 
+    /// <summary>The markers on each cell, each with its place in <see cref="Markers"/>: a view of a few cells of a large map looks at theirs alone.</summary>
+    private readonly Dictionary<Vector2I, List<(int Order, AreaMarker Marker)>> _markersAt = [];
+
     /// <summary>The part of a joined map each cell and marker lies in, by its place; empty for a map of one part.</summary>
     private readonly Dictionary<Vector2I, AreaPart> _partAt = [];
 
@@ -129,6 +132,7 @@ public sealed class Area
                 throw new InvalidDataException($"The area {name} gives the cell at column {cell.Place.X}, row {cell.Place.Y} twice.");
         }
 
+        area.PlaceMarkers();
         foreach ((AreaSheet sheet, string shows) in area.Cells.Select(cell => (cell.Sheet, cell.Shows))
                      .Concat(area.Markers.Where(marker => marker.Picture.Length == 0).Select(marker => (marker.Sheet, marker.Shows))))
         {
@@ -203,7 +207,48 @@ public sealed class Area
             whole._cells[place] = cell;
         foreach ((Vector2I place, AreaPart part) in partAt)
             whole._partAt[place] = part;
+        whole.PlaceMarkers();
         return whole;
+    }
+
+    /// <summary>The cells in <paramref name="window"/>, its columns and rows of the map, row by row.</summary>
+    public IEnumerable<AreaCell> CellsIn(Rect2I window)
+    {
+        for (int row = window.Position.Y; row < window.End.Y; row++)
+        {
+            for (int column = window.Position.X; column < window.End.X; column++)
+            {
+                if (CellAt(column, row) is { } cell)
+                    yield return cell;
+            }
+        }
+    }
+
+    /// <summary>The markers on the cells in <paramref name="window"/>, its columns and rows of the map, in the map's order.</summary>
+    public IEnumerable<AreaMarker> MarkersIn(Rect2I window)
+    {
+        var found = new List<(int Order, AreaMarker Marker)>();
+        for (int row = window.Position.Y; row < window.End.Y; row++)
+        {
+            for (int column = window.Position.X; column < window.End.X; column++)
+            {
+                if (_markersAt.TryGetValue(new Vector2I(column, row), out List<(int Order, AreaMarker Marker)>? here))
+                    found.AddRange(here);
+            }
+        }
+
+        found.Sort((one, other) => one.Order.CompareTo(other.Order));
+        return found.Select(each => each.Marker);
+    }
+
+    private void PlaceMarkers()
+    {
+        for (int order = 0; order < Markers.Count; order++)
+        {
+            if (!_markersAt.TryGetValue(Markers[order].Place, out List<(int Order, AreaMarker Marker)>? here))
+                _markersAt.Add(Markers[order].Place, here = []);
+            here.Add((order, Markers[order]));
+        }
     }
 
     /// <summary>The cell at a column and row of the map, when the map has one there.</summary>
