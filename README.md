@@ -1,3 +1,5 @@
+> **Fork para Xbox Dev Mode (UWP/DirectX 12):** o trabalho experimental baseado na release **v1.5.9** está em [xbox/README.md](xbox/README.md). O motor e a cena de teste foram compilados; o **jogo completo ainda não roda neste port** porque a biblioteca C# NativeAOT UWP e os testes no Xbox estão pendentes. A ROM e os assets extraídos não são publicados.
+
 [![Join the Discord server — releases, playtesting, and project discussion](docs/images/discord-banner.svg)](https://discord.gg/N2W9pE7qWM)
 
 <p align="center"><strong><a href="https://discord.gg/N2W9pE7qWM">Join the Discord server</a> · <a href="https://github.com/MrJackSpade/SuperMetroidDecomp/releases">Download releases</a></strong></p>
