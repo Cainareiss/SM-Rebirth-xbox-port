@@ -39,6 +39,14 @@ public sealed class MoviePlayback : IDisposable
     /// <summary>The states of the cartridge's sound handler in the record of the update last played; null when that update had none.</summary>
     private int[]? _soundStates;
 
+    /// <summary>The names of the settings the cartridge keeps with a file.</summary>
+    private static readonly string[] FileSettings =
+        [Settings.PlayerSettings.IconCancel.Name, Settings.PlayerSettings.Moonwalk.Name, Settings.PlayerSettings.Language.Name];
+
+    /// <summary>The special settings and the controls the cartridge has with each file, by its slot; and the slot of the file being played.</summary>
+    private readonly Dictionary<int, (Dictionary<string, string> Settings, Dictionary<string, string> Controls)> _ofFile = [];
+    private int? _playing;
+
     /// <summary>
     /// Opens the movie whose trace is the folder <paramref name="folder"/>, played from <paramref name="folders"/>, and
     /// begins its game under <paramref name="host"/>: <paramref name="directorOf"/> makes the host of a game's sounds,
@@ -72,6 +80,7 @@ public sealed class MoviePlayback : IDisposable
                     continue;
                 CartridgeSave save = CartridgeSave.OfSlot(_file.KeptMemory, slot, Engine.Content.ContentLibrary.ForProject());
                 kept.Write(slot + 1, save.Data);
+                _ofFile[slot + 1] = (save.FileSettings, save.FileControls);
                 Console.WriteLine($"SAVED GAME in slot {slot + 1} of the cartridge: {save.Data.Room} at {save.Data.EntryPoint}, {save.Data.Facts.Count} facts, {save.Data.Explored.Count} cells explored.");
                 foreach (string missing in save.NotCarried)
                     Console.WriteLine("  not carried: " + missing);
@@ -81,7 +90,7 @@ public sealed class MoviePlayback : IDisposable
             Begin();
 
             // The cartridge keeps controls and special settings with each file; the game keeps one set (#4647): the
-            // file the choice begins on gives them, as the file a movie mostly takes up.
+            // file the choice begins on gives them until the movie takes one (TakeFile).
             int chosen = kept.ChosenSlot - 1;
             if (CartridgeSave.Holds(_file.KeptMemory, chosen))
                 CartridgeSave.OfSlot(_file.KeptMemory, chosen, Engine.Content.ContentLibrary.ForProject()).ApplySettings(Session.Options, _definition.AllActions);
@@ -90,6 +99,7 @@ public sealed class MoviePlayback : IDisposable
         {
             Begin();
             IReadOnlyList<string> missed = MovieStart.FromSnapshot(Session, Trace.InitialMemory(), Step, InputOf);
+            _playing = Session.Slot;
             Console.WriteLine("BEGUN from the snapshot. Not carried from it yet:");
             foreach (string missing in missed)
                 Console.WriteLine("  " + missing);
@@ -121,7 +131,10 @@ public sealed class MoviePlayback : IDisposable
             ExpectSounds(update);
             ((MovieGame)_definition).Loads.Expect(updates, index);
             ((MovieGame)_definition).MusicLoads.Expect(updates, index);
+            bool choosing = Session.Mode is Menus.FileSelectMode;
             Step(InputOf(update.Buttons, update.Pressed));
+            if (choosing && Session.Mode is not (Menus.FileSelectMode or Menus.TitleMode))
+                TakeFile(Session.Slot);
 
             var differences = new List<string>();
             foreach (MovieStep within in PlayMessageBox(update, next, boxContinues, differences))
@@ -132,6 +145,7 @@ public sealed class MoviePlayback : IDisposable
                 // The cartridge's record at a reset is of the console before its start-up has run: it is not
                 // compared, and the game is ended and begun again on the same saves.
                 Console.WriteLine($"RESET of the console before update {next.Number} (movie frame {next.SourceFrame}).");
+                PutFileAway();
                 End();
                 Begin();
                 _soundStates = null;
@@ -189,6 +203,46 @@ public sealed class MoviePlayback : IDisposable
     {
         Session.Step(input);
         (_director ?? throw new InvalidOperationException("The game has not been begun.")).Step();
+    }
+
+    /// <summary>
+    /// Makes the player's settings those of the file the movie has just taken, as the cartridge does, which keeps its own
+    /// with each (the game keeps one set, #4647): a saved game's, or a new one's, the special settings off, in English, with
+    /// the standard controls. What the movie then changes in the options it changes from there.
+    /// </summary>
+    private void TakeFile(int slot)
+    {
+        Options options = Session.Options;
+        PutFileAway();
+        _playing = slot;
+        if (!Session.Saves.Has(slot))
+        {
+            var begun = new Dictionary<string, string>();
+            Settings.PlayerSettings.IconCancel.Set(begun, false);
+            Settings.PlayerSettings.Moonwalk.Set(begun, false);
+            Settings.PlayerSettings.Language.Set(begun, Settings.LanguageSetting.Default);
+            _ofFile[slot] = (begun, new Dictionary<string, string>(_definition.StandardControls));
+        }
+
+        if (!_ofFile.TryGetValue(slot, out (Dictionary<string, string> Settings, Dictionary<string, string> Controls) file))
+            throw new InvalidOperationException($"The movie took the saved game of slot {slot}, whose settings on the cartridge are not known.");
+        foreach ((string name, string value) in file.Settings)
+            options.Settings[name] = value;
+        options.Controls = new Dictionary<string, string>(file.Controls);
+        options.ApplyBindings(_definition.AllActions);
+    }
+
+    /// <summary>
+    /// Keeps the settings of the file being played as they are now, as the cartridge has them with it, for the movie to
+    /// take it again: as it takes another file, or the console is reset, whose game begins with settings of its own.
+    /// </summary>
+    private void PutFileAway()
+    {
+        if (_playing is not { } slot)
+            return;
+        Options options = Session.Options;
+        _ofFile[slot] = (FileSettings.Where(options.Settings.ContainsKey).ToDictionary(name => name, name => options.Settings[name]), new Dictionary<string, string>(options.Controls));
+        _playing = null;
     }
 
     private GameInput InputOf(int held, int pressed) =>
