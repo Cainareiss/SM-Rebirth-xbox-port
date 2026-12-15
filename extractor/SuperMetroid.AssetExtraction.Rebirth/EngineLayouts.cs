@@ -859,7 +859,7 @@ internal sealed partial class EngineLayouts
         _graphicsSets.Add(tileset);
         foreach ((int x, int y, SpecialAirReaction kind) in plants)
             PatchPlant(room, state, x, y, kind);
-        HalfwayReads(room, level, layout);
+        HalfwayReads(room, level, tileset, layout);
     }
 
     /// <summary>
@@ -868,7 +868,7 @@ internal sealed partial class EngineLayouts
     /// there, where a beam breaks it: the terrain straddling that block and the next in the room's reading order, with
     /// the behaviour of the block the read starts in. The game strikes them as the scan reaches them (#4123).
     /// </summary>
-    private void HalfwayReads(RoomDefinition room, RoomLevel level, Layout layout)
+    private void HalfwayReads(RoomDefinition room, RoomLevel level, string tileset, Layout layout)
     {
         int width = level.Size.X, cells = width * level.Size.Y, rows = Math.Min(level.Size.Y, layout.Rows.Count);
         foreach (int cell in HalfwayReached(width, rows).Order())
@@ -883,7 +883,7 @@ internal sealed partial class EngineLayouts
                 continue;
             }
 
-            layout.Halfway.Add(new HalfwayReadData { Column = cell % width, Row = cell / width, Block = BlockType(block) });
+            layout.Halfway.Add(new HalfwayReadData { Column = cell % width, Row = cell / width, Block = BlockTypeIn(tileset, block) });
         }
     }
 
@@ -1021,14 +1021,7 @@ internal sealed partial class EngineLayouts
                 if (Reacting(terrain.Collision, behavior) is { } block)
                 {
                     tile.Kind = TileKind.Block;
-                    tile.Block = BlockType(block);
-
-                    // What it shows as it breaks, and for what it is, every set of graphics that has it must hold.
-                    foreach (int shared in block.Pictures ?? [])
-                    {
-                        if (Picture(tileset, shared, BlockMirroring.None) is null)
-                            throw new InvalidDataException($"The graphics {tileset} draw nothing for the block {shared}, which the block {block.Name} shows.");
-                    }
+                    tile.Block = BlockTypeIn(tileset, block);
                     if (block.Width > 1)
                         tile.Width = block.Width;
                     if (block.Height > 1)
@@ -1316,6 +1309,23 @@ internal sealed partial class EngineLayouts
         : reaction.EndsWith("2x1", StringComparison.Ordinal) ? (2, 1)
         : reaction.EndsWith("1x2", StringComparison.Ordinal) ? (1, 2)
         : (1, 1);
+
+    /// <summary>
+    /// The data file of a reacting block (<see cref="BlockType"/>) that a layout drawn with the graphics
+    /// <paramref name="tileset"/> names, its pictures written for them: what it shows as it breaks, and for what it is,
+    /// every set of graphics that has it must hold.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The graphics draw nothing for a picture the block shows.</exception>
+    private string BlockTypeIn(string tileset, ReactingBlock block)
+    {
+        foreach (int shared in block.Pictures ?? [])
+        {
+            if (Picture(tileset, shared, BlockMirroring.None) is null)
+                throw new InvalidDataException($"The graphics {tileset} draw nothing for the block {shared}, which the block {block.Name} shows.");
+        }
+
+        return BlockType(block);
+    }
 
     /// <summary>The data file of a reacting block's rules, written the first time a layout names it.</summary>
     private string BlockType(ReactingBlock block)

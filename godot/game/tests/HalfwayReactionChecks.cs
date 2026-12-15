@@ -44,4 +44,37 @@ public sealed class HalfwayReactionChecks
             terrain.Free();
         }
     }
+
+    /// <summary>
+    /// Every picture the reaction of a read halfway through a tile of Crocomire's ceiling shows is one its graphics have:
+    /// no block of its own breaks there, so nothing else had them written, and the room's shadows, which read the
+    /// picture of a tile that changes, ended the game as a Wave shot's scan set it off.
+    /// </summary>
+    [Check]
+    public void CrocomiresGraphicsHaveThePicturesItsCeilingsReactionShows()
+    {
+        ContentLibrary content = ContentLibrary.ForProject();
+        var terrain = new Terrain { LayoutFile = "rooms/norfair/crocomire_in_crocomire.json", Places = new RoomObjectPlaces(8) };
+        terrain.Load(content);
+        try
+        {
+            (int column, int row) = (64, 1);
+            terrain.TakeHitHalfway(new Hit(1, HitSide.Player, new HitKind(Data.HitKinds.Beam)), column, row);
+            var shown = new HashSet<string>();
+            for (int update = 0; update < 500; update++)
+            {
+                if (terrain.PictureShownAt(row, column) is { Length: > 0 } picture)
+                    shown.Add(picture);
+                terrain.StepChanges();
+            }
+
+            Expect.True(shown.Any(picture => picture.EndsWith("/83.png", StringComparison.Ordinal)), "the reaction's breaking is shown");
+            foreach (string picture in shown)
+                Expect.True(content.DrawnWith(terrain.Graphics).Has(picture), $"Crocomire's graphics have {picture}");
+        }
+        finally
+        {
+            terrain.Free();
+        }
+    }
 }
