@@ -17,7 +17,8 @@ owner's rule, 2026-12-10: "Can you make the hook refuse to accept a tag push unt
 into main cleanly?" and "I'm trying to enforce a workflow here".
 
 Downloads are Rebirth for Windows (`SuperMetroid-Rebirth-windows-x64.zip`), for Linux
-(`SuperMetroid-Rebirth-linux-x86_64.tar.gz`, a tar so that its two programs keep their leave to run, #4708) and
+(`SuperMetroid-Rebirth-linux-x86_64.tar.gz`, a tar so that its two programs keep their leave to run, #4708, and
+`SuperMetroid-Rebirth-linux-x86_64.AppImage`, #4966, each for ARM64 too, `-linux-arm64`, #4810) and
 for Android (`SuperMetroid-Rebirth-android-arm64.apk`), and `SHA256SUMS.txt`. None contains a ROM or extracted
 game resources. Players supply their ROM at first launch.
 
@@ -84,9 +85,30 @@ it on a Windows runner and publishes it with its SHA-256 as the tag's release.
 Godot's own template. Its debug template names a file the fork does not publish, so a debug export fails too. A new template: tag the fork, then name the
 release in `release.py` and put its sum in `template.sha256`.
 
+### The Linux AppImage (#4966)
+
+**What it is.** The same files as the machine's tar, packed as an AppImage: one file to download and run, whatever the
+distribution. `release.py package-rebirth-appimage-<machine>` makes it: the AppImage project's own runtime
+(`APPIMAGE_RUNTIME_RELEASE`, checked against `tools/appimage/runtime.sha256`) with a SquashFS of the files after it.
+
+**How it runs.** An AppImage is mounted where nothing can be written, and the game keeps its assets, saves, options, mods
+and renderer in its own folder. So its `AppRun` (`tools/appimage/AppRun`) lays the game out in the folder
+`SuperMetroidRebirth` beside the AppImage, once for each build (told by a hash of its files, `build`), and runs it from
+there: the game itself knows nothing of AppImages. A newer AppImage lays its programs over the old ones and leaves the
+player's files.
+
+**What checks it.** The Linux job runs each AppImage once (`--appimage-extract-and-run`, as a runner has no FUSE), and the
+game laid out of it says its version.
+
+### The Linux build for ARM64 (#4810)
+
+The Linux job builds for x86_64 and for ARM64, each on a runner of its own kind, as the game is compiled ahead of time only
+for the machine it is compiled on. Both run on our own template, below; the ARM64 one is the preset `Linux ARM64`, whose
+pictures are in the formats ARM's graphics chips have, as Android's are.
+
 ### The Linux game's export template (#4946)
 
-**What it is.** Godot's C# Linux release template, x86_64, built from the branch `rebirth-4.7.2-linux-template` of our
+**What it is.** Godot's C# Linux release template, for x86_64 and for ARM64, built from the branch `rebirth-4.7.2-linux-template` of our
 fork: the Windows template's branch, so it carries the same SDL fix (#4754), with a workflow of its own. Godot reads
 controllers through SDL on Linux as on Windows, and the official template froze the same way. It is built against
 glibc 2.28, as Godot's official one is, in the manylinux 2.28 image, so it runs wherever the official one does (the
@@ -95,9 +117,10 @@ game compiled ahead of time asks for the runner's newer glibc in any case, #4708
 **Where it is built.** A pushed `rebirth-<Godot version>-linux-template-<n>` tag runs the fork's `rebirth_linux_template.yml`,
 which builds it in that image and publishes it with its SHA-256, and the glibc it needs, as the tag's release.
 
-**How the game uses it.** As the Windows one: `DESKTOP_TEMPLATES` names the release, `fetch-template linux` fetches it
-into `godot/.rebirth-engine` and checks it against `tools/linux-template/template.sha256`, and the Linux preset names
-that file as its release template; its debug template names a file the fork does not publish.
+**How the game uses it.** As the Windows one: `DESKTOP_TEMPLATES` names each machine's release, `fetch-template linux`
+(x86_64) and `fetch-template linux-arm64` fetch it into `godot/.rebirth-engine` and check it against
+`tools/linux-template/template.sha256` and `tools/linux-arm64-template/template.sha256`, and each Linux preset names its
+file as its release template; its debug template names a file the fork does not publish.
 
 ### The Android build's Gradle dependencies
 

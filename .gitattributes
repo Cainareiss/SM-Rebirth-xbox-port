@@ -5,3 +5,5 @@ godot/game/tests/glitches/fixtures/*.zip filter=lfs diff=lfs merge=lfs -text
 tools/android-engine/rebirth.gdbuild text eol=lf
 # Godot writes a picture's or a font's import settings with plain line ends whenever it imports it.
 godot/**/*.import text eol=lf
+# The AppImage runs this shell script as it is (tools/release.py).
+tools/appimage/AppRun text eol=lf

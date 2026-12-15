@@ -22,7 +22,16 @@ packed its report, opening the folder of parts to send: send every file in it wi
 
 ## Linux
 
-One build for x86_64 Linux, whatever the distribution.
+A build for x86_64 and one for ARM64, whatever the distribution; the names below are the x86_64 one's. Each comes as an
+AppImage and as an archive.
+
+**The AppImage:** put it in a folder you can write to, let it run (`chmod +x SuperMetroid-Rebirth-linux-x86_64.AppImage`,
+or its properties in your file manager), and start it. It lays the game out in a folder `SuperMetroidRebirth` beside
+itself, which then holds the game, its assets, your saves and your options, and runs it from there; go on from step 2
+below. Put a newer AppImage in its place, and it updates the game in that folder and leaves the rest. Move the two
+together.
+
+**The archive:**
 
 1. Unpack the archive into a folder of its own, one you can write to: `tar -xzf SuperMetroid-Rebirth-linux-x86_64.tar.gz`.
 2. Start `SuperMetroidRebirth.x86_64`. The first time, your desktop's file chooser opens for you to choose your ROM.
@@ -61,7 +70,8 @@ the folder the launcher has for it instead.
 
 A new version may read assets the old one did not write.
 
-- **Windows and Linux:** unpacked over the old version, it makes them again from the ROM it kept, the first time it starts.
+- **Windows and Linux:** unpacked over the old version, or its AppImage put in the old one's place, it makes them again
+  from the ROM it kept, the first time it starts.
   Unpacked into a new folder, it asks for the ROM again.
 - **Android:** nothing to do. A new version sees that the assets were made by another, and makes them again from
   the ROM it kept, the first time it starts. To have it ask for a ROM again, clear the game's storage in the

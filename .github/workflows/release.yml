@@ -170,8 +170,14 @@ jobs:
 
   linux:
     needs: version
-    # The oldest runner GitHub keeps: the game compiled ahead of time links against the glibc it is built on (#4708).
-    runs-on: ubuntu-22.04
+    # Each machine's build on a runner of its own kind, as the game is compiled ahead of time only for the machine it is
+    # compiled on (#4810). The oldest runners GitHub keeps: the game links against the glibc it is built on (#4708).
+    strategy:
+      matrix:
+        include:
+          - { machine: x86_64, runtime: linux-x64, runner: ubuntu-22.04, preset: Linux, template: linux, cache: '' }
+          - { machine: arm64, runtime: linux-arm64, runner: ubuntu-22.04-arm, preset: Linux ARM64, template: linux-arm64, cache: '-arm64' }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
       GODOT_RELEASE: 4.7.2-stable
@@ -184,7 +190,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/dotnet
-          key: dotnet-${{ runner.os }}-10.0.405
+          key: dotnet-${{ runner.os }}${{ matrix.cache }}-10.0.405
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
@@ -194,18 +200,18 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**') }}
-          restore-keys: nuget-${{ runner.os }}-
+          key: nuget-${{ runner.os }}${{ matrix.cache }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**') }}
+          restore-keys: nuget-${{ runner.os }}${{ matrix.cache }}-
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/godot-download
-          key: godot-${{ env.GODOT_RELEASE }}-mono-linux-and-templates
+          key: godot-${{ env.GODOT_RELEASE }}-mono-linux${{ matrix.cache }}-and-templates
       - name: Fetch the Godot editor and its export templates
         run: |
           set -euo pipefail
           mkdir -p ~/godot-download && cd ~/godot-download
           base="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
-          editor="Godot_v${GODOT_RELEASE}_mono_linux_x86_64.zip"
+          editor="Godot_v${GODOT_RELEASE}_mono_linux_${{ matrix.machine }}.zip"
           templates="Godot_v${GODOT_RELEASE}_mono_export_templates.tpz"
           for file in "$editor" "$templates" SHA512-SUMS.txt; do
             [ -f "$file" ] || curl --fail --silent --show-error --location --retry 6 --output "$file" "$base/$file"
@@ -218,32 +224,45 @@ jobs:
           unzip -q "$templates" -d "$RUNNER_TEMP/templates"
           mkdir -p ~/.local/share/godot/export_templates
           mv "$RUNNER_TEMP/templates/templates" ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
-          godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.x86_64')"
+          godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.${{ matrix.machine }}')"
           [ -x "$godot" ]
           echo "GODOT=$godot" >> "$GITHUB_ENV"
       - name: Build the game and import the project
         run: |
           set -euo pipefail
-          python tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
+          python3 tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
           dotnet build godot/Engine.csproj --configuration Debug --nologo
           "$GODOT" --headless --path godot --import
       - name: Export Rebirth for Linux
         run: |
           set -euo pipefail
           # The Linux game runs on our template, whose SDL lets go of a removed controller (#4946). See docs/releases.md.
-          python tools/release.py fetch-template linux godot/.rebirth-engine
+          python3 tools/release.py fetch-template ${{ matrix.template }} godot/.rebirth-engine
           mkdir -p out/rebirth-linux
-          "$GODOT" --headless --path godot --export-release "Linux" "$PWD/out/rebirth-linux/SuperMetroidRebirth.x86_64"
-          [ -s out/rebirth-linux/SuperMetroidRebirth.x86_64 ]
-          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r linux-x64 -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
+          "$GODOT" --headless --path godot --export-release "${{ matrix.preset }}" "$PWD/out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }}"
+          [ -s out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }} ]
+          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r ${{ matrix.runtime }} -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
           cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
           cp godot/REBIRTH-SETUP.md godot/CREDITS.md out/rebirth-linux/
-          python tools/release.py package-rebirth-linux out/rebirth-linux out/artifacts
+          python3 tools/release.py package-rebirth-linux-${{ matrix.machine }} out/rebirth-linux out/artifacts
+          sudo apt-get install -y -q squashfs-tools
+          python3 tools/release.py package-rebirth-appimage-${{ matrix.machine }} out/rebirth-linux out/artifacts
+      - name: Run the AppImage once
+        run: |
+          set -euo pipefail
+          # It lays its game out beside itself and runs it, which says its version and ends: the game's own programs, for
+          # this machine, started as a player starts them, without the FUSE a runner has not.
+          mkdir -p out/appimage && cp out/artifacts/SuperMetroid-Rebirth-linux-${{ matrix.machine }}.AppImage out/appimage/
+          out/appimage/SuperMetroid-Rebirth-linux-${{ matrix.machine }}.AppImage --appimage-extract-and-run --headless --version
+          [ -x out/appimage/SuperMetroidRebirth/SuperMetroidRebirth.${{ matrix.machine }} ]
+          [ -x out/appimage/SuperMetroidRebirth/SuperMetroidRebirthAssets ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: linux-release
+          name: linux-${{ matrix.machine }}-release
           retention-days: ${{ (github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')) && 1 || 0 }}
-          path: out/artifacts/*.tar.gz
+          path: |
+            out/artifacts/*.tar.gz
+            out/artifacts/*.AppImage
           if-no-files-found: error
 
   android:

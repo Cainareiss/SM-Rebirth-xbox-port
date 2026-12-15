@@ -91,10 +91,13 @@ Each [release](https://github.com/MrJackSpade/SuperMetroidDecomp/releases) carri
 | File | What it is |
 | --- | --- |
 | `SuperMetroid-Rebirth-windows-x64.zip` | Windows |
-| `SuperMetroid-Rebirth-linux-x86_64.tar.gz` | Linux (x86_64) |
+| `SuperMetroid-Rebirth-linux-x86_64.AppImage` | Linux (x86_64), one file to run |
+| `SuperMetroid-Rebirth-linux-x86_64.tar.gz` | Linux (x86_64), an archive |
+| `SuperMetroid-Rebirth-linux-arm64.AppImage` | Linux (ARM64), one file to run |
+| `SuperMetroid-Rebirth-linux-arm64.tar.gz` | Linux (ARM64), an archive |
 | `SuperMetroid-Rebirth-android-arm64.apk` | Android (ARM64), signed |
 
-Releases named `-test.N` are test builds for playtesting.
+Releases named `-unstable.N` are test builds for playtesting.
 
 ## How to set up and play
 
@@ -111,11 +114,14 @@ Keep `SuperMetroidRebirthAssets.exe`, which makes the assets, beside the game.
 
 ### Linux
 
-1. Unpack the archive into a folder of its own: `tar -xzf SuperMetroid-Rebirth-linux-x86_64.tar.gz`.
-2. Start `SuperMetroidRebirth.x86_64`. The first time, choose your ROM.
+1. Put the AppImage in a folder you can write to, let it run (`chmod +x`, or its properties in your file manager) and
+   start it. It makes a folder `SuperMetroidRebirth` beside itself, which holds the game and your saves.
+2. The first time, choose your ROM.
 3. Wait while the game makes its assets from the ROM; a bar shows the progress. The game then begins.
 
-Keep `SuperMetroidRebirthAssets`, which makes the assets, beside the game.
+Or unpack the archive instead (`tar -xzf SuperMetroid-Rebirth-linux-x86_64.tar.gz`), and start
+`SuperMetroidRebirth.x86_64`. Keep `SuperMetroidRebirthAssets`, which makes the assets, beside it. On an ARM64 computer
+take the files named `arm64`.
 
 ### Android
 

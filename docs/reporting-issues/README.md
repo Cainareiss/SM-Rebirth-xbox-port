@@ -53,7 +53,8 @@ The recording also names the other programs running on the computer at the time,
 
 ### Linux (v1.5.9 or later)
 
-1. In a terminal, in the game's folder, run `./SuperMetroidRebirth.x86_64 --diagnose`.
+1. In a terminal, in the game's folder (the AppImage's is `SuperMetroidRebirth`, beside it), run
+   `./SuperMetroidRebirth.x86_64 --diagnose`, or `./SuperMetroidRebirth.arm64 --diagnose` on ARM64.
 2. Attach both files it writes into `diagnostics/<date and time>/`, in the game's folder: `summary.txt` and `frames.csv`.
 
 ### Android

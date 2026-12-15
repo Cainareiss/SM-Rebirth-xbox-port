@@ -1,0 +1,23 @@
+#!/bin/sh
+# What the Linux AppImage runs (docs/releases.md). An AppImage is mounted where nothing can be written, and the game keeps
+# its assets, saves, options and mods in its own folder, so the game is laid out of it, once for each build, in the folder
+# SuperMetroidRebirth beside the AppImage, and run from there. A new AppImage put in the old one's place lays its programs
+# over the old ones and leaves what the player has there as it is.
+set -e
+: "${APPIMAGE:?is not set: this is run by the AppImage it lies in}"
+here="$(dirname "$(readlink -f "$0")")"
+home="$(dirname "$(readlink -f "$APPIMAGE")")/SuperMetroidRebirth"
+build="$(cat "$here/build")"
+if [ ! -f "$home/.appimage" ] || [ "$(cat "$home/.appimage")" != "$build" ]; then
+    mkdir -p "$home"
+    cp -Rf "$here/game/." "$home/"
+    # Written last, so that a laying out cut short is begun again.
+    printf '%s\n' "$build" > "$home/.appimage"
+fi
+for game in "$home"/SuperMetroidRebirth.x86_64 "$home"/SuperMetroidRebirth.arm64; do
+    if [ -x "$game" ]; then
+        exec "$game" "$@"
+    fi
+done
+echo "$home holds no game to run." >&2
+exit 1

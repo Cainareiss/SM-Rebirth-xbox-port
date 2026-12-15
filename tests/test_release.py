@@ -47,12 +47,12 @@ class ReleaseTests(unittest.TestCase):
             (source / "data_Engine_linuxbsd_x86_64").mkdir(parents=True)
             (source / "SuperMetroidRebirth.x86_64").write_bytes(b"synthetic executable")
             with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthAssets"):
-                release.package("rebirth-linux", source, Path(root) / "out")
+                release.package("rebirth-linux-x86_64", source, Path(root) / "out")
             (source / "SuperMetroidRebirthAssets").write_bytes(b"synthetic tool")
             (source / "REBIRTH-SETUP.md").write_text("setup")
             (source / "CREDITS.md").write_text("credits")
             (source / "data_Engine_linuxbsd_x86_64/SuperMetroidRebirth.dll").write_bytes(b"synthetic")
-            release.package("rebirth-linux", source, Path(root) / "out")
+            release.package("rebirth-linux-x86_64", source, Path(root) / "out")
             with tarfile.open(Path(root) / "out/SuperMetroid-Rebirth-linux-x86_64.tar.gz") as archive:
                 modes = {member.name: member.mode for member in archive.getmembers()}
             self.assertEqual(modes, {
@@ -63,7 +63,32 @@ class ReleaseTests(unittest.TestCase):
             (source / "assets").mkdir()
             (source / "assets/room.json").write_text("{}")
             with self.assertRaisesRegex(ValueError, "never ship"):
-                release.package("rebirth-linux", source, Path(root) / "out")
+                release.package("rebirth-linux-x86_64", source, Path(root) / "out")
+
+    def test_appimage_lays_the_game_out_beside_itself_and_runs_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            source, folder = Path(root) / "export", Path(root) / "AppDir"
+            (source / "data_Engine_linuxbsd_arm64").mkdir(parents=True)
+            folder.mkdir()
+            for name in (*release.REBIRTH_DESKTOP_FILES["rebirth-appimage-arm64"], "data_Engine_linuxbsd_arm64/Engine.so"):
+                (source / name).write_text(name)
+            files = [p for p in source.rglob("*") if p.is_file()]
+            release.lay_out_appimage(source, files, "arm64", folder)
+            first = (folder / "build").read_text()
+            self.assertEqual((folder / "game/data_Engine_linuxbsd_arm64/Engine.so").read_text(), "data_Engine_linuxbsd_arm64/Engine.so")
+            self.assertNotIn(b"\r", (folder / "AppRun").read_bytes())
+            (source / "SuperMetroidRebirth.arm64").write_text("another build")
+            release.lay_out_appimage(source, files, "arm64", folder)
+            self.assertNotEqual((folder / "build").read_text(), first, "another build is told from the first")
+
+    def test_an_appimage_is_told_by_its_marks(self):
+        with tempfile.TemporaryDirectory() as root:
+            image = Path(root) / release.ARTIFACTS["rebirth-appimage-x86_64"]
+            image.write_bytes(b"\x7fELF" + bytes(4) + b"AI\x02" + bytes(100))
+            release.check_archive(image)
+            image.write_bytes(b"\x7fELF" + bytes(107))
+            with self.assertRaisesRegex(ValueError, "not an AppImage"):
+                release.check_archive(image)
 
     def test_linux_archive_rejects_wrong_leave_to_run_and_links(self):
         cases = [("CREDITS.md", 0o755, tarfile.REGTYPE, "leave to run"),
@@ -73,7 +98,7 @@ class ReleaseTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as root:
                 path = Path(root) / "SuperMetroid-Rebirth-linux-x86_64.tar.gz"
                 with tarfile.open(path, "w:gz") as archive:
-                    for program in release.REBIRTH_LINUX_PROGRAMS:
+                    for program in release.linux_programs("x86_64"):
                         if program != name:
                             info = tarfile.TarInfo(program)
                             info.mode = 0o755

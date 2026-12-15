@@ -42,28 +42,53 @@ def check_archive(path):
     if path.name.endswith(".tar.gz"):
         check_tarball(path)
         return
+    if path.name.endswith(".AppImage"):
+        check_appimage(path)
+        return
     with zipfile.ZipFile(path) as archive:
         check_names(archive.namelist())
         if archive.testzip() is not None:
             raise ValueError(f"Corrupt release archive: {path.name}")
 
 
-# The programs of the Linux build, which the player runs: the archive gives them leave to run, and nothing else.
-REBIRTH_LINUX_PROGRAMS = ("SuperMetroidRebirth.x86_64", "SuperMetroidRebirthAssets")
+# The machines the Linux build is made for, as Godot names them (#4708, #4810).
+LINUX_MACHINES = ("x86_64", "arm64")
+
+
+def linux_programs(machine):
+    # The programs of the Linux build, which the player runs: the archive gives them leave to run, and nothing else.
+    return (f"SuperMetroidRebirth.{machine}", "SuperMetroidRebirthAssets")
+
+
+def linux_machine(name):
+    # The machine the Linux build in the file `name` is for, which its name ends in.
+    for machine in LINUX_MACHINES:
+        if f"-linux-{machine}." in name:
+            return machine
+    raise ValueError(f"The Linux build {name} names no machine it is for: {', '.join(LINUX_MACHINES)}.")
+
+
+def check_appimage(path):
+    # An AppImage is an ELF program, its runtime, marked as an AppImage of the second type, with the packed files after it.
+    with open(path, "rb") as image:
+        start = image.read(11)
+    if start[:4] != b"\x7fELF" or start[8:11] != b"AI\x02":
+        raise ValueError(f"{path.name} is not an AppImage.")
 
 
 def check_tarball(path):
     # A tar keeps what the Linux build needs and a zip loses: which files may be run (#4708).
+    programs = linux_programs(linux_machine(path.name))
     with tarfile.open(path, "r:gz") as archive:
         members = archive.getmembers()
         check_names(member.name for member in members)
         for member in members:
             if not (member.isfile() or member.isdir()):
                 raise ValueError(f"Release archive holds something other than files and folders: {member.name}")
-            runs = member.isfile() and member.name in REBIRTH_LINUX_PROGRAMS
+            runs = member.isfile() and member.name in programs
             if bool(member.mode & 0o111) != (runs or member.isdir()):
                 raise ValueError(f"Release archive gives the wrong leave to run: {member.name}")
-        for program in REBIRTH_LINUX_PROGRAMS:
+        for program in programs:
             if program not in {member.name for member in members if member.isfile()}:
                 raise ValueError(f"Release archive is missing {program}.")
 
@@ -71,7 +96,10 @@ def check_tarball(path):
 # The builds a release carries of the game, Rebirth, the Godot game under godot/.
 ARTIFACTS = {
     "rebirth-windows": "SuperMetroid-Rebirth-windows-x64.zip",
-    "rebirth-linux": "SuperMetroid-Rebirth-linux-x86_64.tar.gz",
+    "rebirth-linux-x86_64": "SuperMetroid-Rebirth-linux-x86_64.tar.gz",
+    "rebirth-linux-arm64": "SuperMetroid-Rebirth-linux-arm64.tar.gz",
+    "rebirth-appimage-x86_64": "SuperMetroid-Rebirth-linux-x86_64.AppImage",
+    "rebirth-appimage-arm64": "SuperMetroid-Rebirth-linux-arm64.AppImage",
     "rebirth-android": "SuperMetroid-Rebirth-android-arm64.apk",
 }
 # The compiled game's debug symbols, which no build carries, kept beside the builds as assets of their own to name the
@@ -89,9 +117,10 @@ ANDROID_PUBLISHED = "assets/.godot/mono/publish/"
 REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "SuperMetroidRebirthDiagnostic.exe",
                          "REBIRTH-SETUP.md", "CREDITS.md",
                          "recomplauncher.json")
-REBIRTH_LINUX_FILES = (*REBIRTH_LINUX_PROGRAMS, "REBIRTH-SETUP.md", "CREDITS.md")
 # What each of Rebirth's computer builds must carry.
-REBIRTH_DESKTOP_FILES = {"rebirth-windows": REBIRTH_WINDOWS_FILES, "rebirth-linux": REBIRTH_LINUX_FILES}
+REBIRTH_DESKTOP_FILES = {"rebirth-windows": REBIRTH_WINDOWS_FILES} | {
+    f"rebirth-{kind}-{machine}": (*linux_programs(machine), "REBIRTH-SETUP.md", "CREDITS.md")
+    for kind in ("linux", "appimage") for machine in LINUX_MACHINES}
 
 
 # What a desktop build carries if its game runs on .NET's JIT. Every exported game is compiled ahead of time (NativeAOT,
@@ -113,10 +142,12 @@ def zip_folder(source, target, files):
 
 def tar_folder(source, target, files):
     # Each file's leave to run is set here, by name, not taken from the disk it was exported to.
+    programs = linux_programs(linux_machine(target.name))
+
     def member(info):
         info.uid = info.gid = 0
         info.uname = info.gname = ""
-        info.mode = 0o755 if info.isdir() or info.name in REBIRTH_LINUX_PROGRAMS else 0o644
+        info.mode = 0o755 if info.isdir() or info.name in programs else 0o644
         return info
 
     folders = sorted({parent for path in files for parent in path.relative_to(source).parents if parent != Path(".")})
@@ -125,6 +156,68 @@ def tar_folder(source, target, files):
             archive.add(source / folder, folder.as_posix(), recursive=False, filter=member)
         for path in sorted(files):
             archive.add(path, path.relative_to(source).as_posix(), recursive=False, filter=member)
+
+
+# An AppImage's runtime, the program it begins with, which mounts the files packed after it and runs their AppRun: the
+# AppImage project's own, a release that does not change, checked against the sums the repository keeps
+# (tools/appimage/runtime.sha256). Per machine, as it names them. See docs/releases.md.
+APPIMAGE_RUNTIME_REPO = "AppImage/type2-runtime"
+APPIMAGE_RUNTIME_RELEASE = "20251108"
+APPIMAGE_RUNTIMES = {"x86_64": "runtime-x86_64", "arm64": "runtime-aarch64"}
+APPIMAGE_FOLDER = Path(__file__).resolve().parent / "appimage"
+APPIMAGE_ICON = Path(__file__).resolve().parent.parent / "godot/game/icon/launcher_192.png"
+
+
+def appimage_runtime(machine, folder):
+    # Downloads the runtime for `machine` into `folder` and checks it against the sum the repository keeps.
+    name = APPIMAGE_RUNTIMES[machine]
+    gh("release", "download", APPIMAGE_RUNTIME_RELEASE, "--repo", APPIMAGE_RUNTIME_REPO, "--pattern", name, "--dir", str(folder))
+    sums = {file: digest for digest, file in (line.split() for line in (APPIMAGE_FOLDER / "runtime.sha256").read_text(encoding="utf-8").splitlines())}
+    digest = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+    if digest != sums[name]:
+        raise ValueError(f"The AppImage {name} has the SHA-256 {digest}, not the {sums[name]} that runtime.sha256 keeps.")
+    return folder / name
+
+
+def lay_out_appimage(source, files, machine, folder):
+    # The files an AppImage packs (#4966): the game's in a folder of their own, what tells one build's from another's, the
+    # program that lays them out beside the AppImage and runs them (tools/appimage/AppRun), and what a desktop shows of it.
+    programs = linux_programs(machine)
+    game = folder / "game"
+    told = hashlib.sha256()
+    for path in sorted(files):
+        name = path.relative_to(source)
+        laid = game / name
+        laid.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, laid)
+        laid.chmod(0o755 if name.as_posix() in programs else 0o644)
+        told.update(name.as_posix().encode() + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+    (folder / "build").write_text(told.hexdigest() + "\n", encoding="utf-8", newline="\n")
+    (folder / "AppRun").write_bytes((APPIMAGE_FOLDER / "AppRun").read_bytes().replace(b"\r\n", b"\n"))
+    (folder / "AppRun").chmod(0o755)
+    (folder / "SuperMetroidRebirth.desktop").write_bytes((APPIMAGE_FOLDER / "SuperMetroidRebirth.desktop").read_bytes().replace(b"\r\n", b"\n"))
+    for icon in ("SuperMetroidRebirth.png", ".DirIcon"):
+        shutil.copyfile(APPIMAGE_ICON, folder / icon)
+
+
+def appimage_folder(source, target, files):
+    # An AppImage is its runtime with a SquashFS of its files after it.
+    machine = linux_machine(target.name)
+    with tempfile.TemporaryDirectory() as made:
+        made = Path(made)
+        folder = made / "AppDir"
+        folder.mkdir()
+        lay_out_appimage(source, files, machine, folder)
+        packed = made / "files.squashfs"
+        subprocess.run(["mksquashfs", str(folder), str(packed), "-root-owned", "-noappend", "-comp", "zstd", "-quiet", "-no-progress"], check=True)
+        with open(target, "wb") as image:
+            image.write(appimage_runtime(machine, made).read_bytes())
+            image.write(packed.read_bytes())
+    target.chmod(0o755)
+
+
+# How the files of a computer's build are put into its download, by what the download's name ends in.
+PACKERS = {".tar.gz": tar_folder, ".AppImage": appimage_folder, ".zip": zip_folder}
 
 
 def package(kind, source, output):
@@ -142,7 +235,7 @@ def package(kind, source, output):
         if (source / "assets").exists():
             raise ValueError("Rebirth export carries an assets folder; the game's assets never ship.")
         check_compiled_ahead_of_time(files)
-        (tar_folder if target.name.endswith(".tar.gz") else zip_folder)(source, target, files)
+        next(packs for ending, packs in PACKERS.items() if target.name.endswith(ending))(source, target, files)
     else:
         check_archive(source)
         check_android_carries_no_symbols(source)
@@ -197,15 +290,16 @@ ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
 # each checked against the sum the repository keeps (tools/<system>-template/template.sha256). See docs/releases.md.
 # Windows (#4864), from rebirth-4.7.2-windows-template: its native file dialog is modal to the window that opened it,
 # its OpenGL 2D renderer gives a material's textures units of their own (#4918), and SDL lets go of a removed controller
-# (#4754). Linux (#4946), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754).
+# (#4754). Linux (#4946, for ARM64 #4810), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754).
 DESKTOP_TEMPLATES = {
     "windows": ("rebirth-4.7.2-windows-template-4", "windows_release_x86_64.exe"),
     "linux": ("rebirth-4.7.2-linux-template-1", "linux_release.x86_64"),
+    "linux-arm64": ("rebirth-4.7.2-linux-template-2", "linux_release.arm64"),
 }
 
 
 def fetch_template(system, folder):
-    # Downloads the template of `system` (windows or linux) into `folder`, the game's godot/.rebirth-engine, whose file
+    # Downloads the template of `system` (windows, linux or linux-arm64) into `folder`, the game's godot/.rebirth-engine, whose file
     # the system's preset names as its release template (export_presets.cfg), and checks it against the sum the
     # repository keeps. Without it the system's export fails: it is never built on Godot's own template.
     release, file = DESKTOP_TEMPLATES[system]
@@ -474,7 +568,7 @@ def publish(directory):
         gh("release", "create", tag, "--verify-tag", "--draft", "--title", tag, "--generate-notes")
         release = release_info(tag)
         set_body(release, (release["body"] or "") + "\n\nDownloads: "
-                 "Rebirth for Windows x64 (ZIP), Linux x86_64 (tar.gz) and Android arm64 (APK), and the Windows and Android "
+                 "Rebirth for Windows x64 (ZIP), Linux x86_64 and ARM64 (each an AppImage, or a tar.gz) and Android arm64 (APK), and the Windows and Android "
                  "builds' debug symbols, which name the game's frames in a crash report or diagnostic. No game assets are "
                  "bundled: each is set up "
                  "from your own ROM, as the setup notes in its download say.\n")
