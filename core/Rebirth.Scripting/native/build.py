@@ -7,6 +7,7 @@ which the editor's builds load. Windows needs Visual Studio's C++ tools, linux c
 ANDROID_NDK_ROOT. Every target computes in the same way: no fused multiplications, which would round otherwise."""
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import traceback
@@ -45,7 +46,20 @@ def windows(out: pathlib.Path) -> None:
     subprocess.run(["cmd", "/c", str(script)], check=True)
 
 
-def clang(out: pathlib.Path, compiler: list[str], archiver: str, shared: bool) -> None:
+def seal(out: pathlib.Path, compiler: list[str], copier: str, objects: list[str]) -> str:
+    """One object of them all and the C++ library they use, only the bridge's own functions seen from outside. .NET's
+    runtime for Android holds an unwinder of its own under the same names (__unw_step), and a C++ exception raised with
+    the two mixed is never caught."""
+    whole, sealed = out / "whole.o", out / "sealed.o"
+    subprocess.run(
+        [*compiler, "-nostdlib", "-r", *objects, "-Wl,--start-group", "-lc++_static", "-lc++abi", "-lunwind", "-Wl,--end-group", "-o", str(whole)],
+        check=True)
+    names = re.findall(r"^BRIDGE .*?(Mod[A-Z]\w*)\(", (HERE / "ModBridge.cpp").read_text(encoding="utf-8"), re.MULTILINE)
+    subprocess.run([copier, *(f"--keep-global-symbol={name}" for name in names), str(whole), str(sealed)], check=True)
+    return str(sealed)
+
+
+def clang(out: pathlib.Path, compiler: list[str], archiver: str, shared: bool, copier: str | None = None) -> None:
     objects = []
     for source in sources():
         made = out / (source.stem + ".o")
@@ -53,6 +67,8 @@ def clang(out: pathlib.Path, compiler: list[str], archiver: str, shared: bool) -
             [*compiler, "-c", "-O2", "-DNDEBUG", "-std=c++17", "-fPIC", "-ffp-contract=off", "-fvisibility=hidden",
              *(f"-I{each}" for each in includes()), str(source), "-o", str(made)], check=True)
         objects.append(str(made))
+    if copier is not None:
+        objects = [seal(out, compiler, copier, objects)]
     library = out / f"lib{NAME}.a"
     library.unlink(missing_ok=True)
     subprocess.run([archiver, "rcs", str(library), *objects], check=True)
@@ -75,7 +91,8 @@ def main() -> int:
         tools = pathlib.Path(os.environ["ANDROID_NDK_ROOT"]) / "toolchains/llvm/prebuilt" / host / "bin"
         suffix = ".exe" if os.name == "nt" else ""
         # The level .NET's own linux-bionic build links for.
-        clang(out, [str(tools / f"clang++{suffix}"), "--target=aarch64-linux-android21"], str(tools / f"llvm-ar{suffix}"), shared=False)
+        clang(out, [str(tools / f"clang++{suffix}"), "--target=aarch64-linux-android21"], str(tools / f"llvm-ar{suffix}"), shared=False,
+              copier=str(tools / f"llvm-objcopy{suffix}"))
     return 0
 
 
