@@ -157,6 +157,11 @@ public partial class GameLoop : Node
             GameDefinition definition = ResourceLoader.Load<GameDefinition>(path)
                 ?? throw new InvalidOperationException($"\"{path}\" is not a game definition.");
 
+            // What earlier versions kept on the device is taken in before anything of it is read. A recording played
+            // writes nothing of the player's.
+            if (InputPlayback.AskedFile([.. OS.GetCmdlineArgs(), .. OS.GetCmdlineUserArgs()]) is null)
+                PlayerFiles.TakeIntoGame();
+
 #if !TOOLS
             // An exported game with no assets installed has nothing of the game to show: it has them made first, when
             // there are none or they are another version's, and begins after. Started as a launcher's setup step, it
@@ -164,7 +169,7 @@ public partial class GameLoop : Node
             // Either says what it does in the setup's words, in the language of the player's settings, as kept from an
             // earlier time (#4834).
             var assets = new InstalledAssets(definition.AssetsMaker, ContentLibrary.InstalledFolder);
-            GameText SetupText() => assets.Maker.Words(new SettingValues(Options.Load(PlayerFiles.PathOf("options.json"), definition.StandardBindings).Settings));
+            GameText SetupText() => assets.Maker.Words(new SettingValues(Options.Load(PlayerFiles.PathWithGame(PlayerFiles.OptionsFile), definition.StandardBindings).Settings));
             string[] arguments = OS.GetCmdlineUserArgs();
             if (AssetsPreparation.IsAsked(arguments))
             {
@@ -212,31 +217,18 @@ public partial class GameLoop : Node
                 GD.Print($"Playing the recording {_playback.File}, {_playback.Updates} updates, from the player's files in {PlayerFiles.Folder}");
             }
 
-            // The saves and the mods are kept in the game's own folder, each copy of the game with its own (#4860); where
-            // earlier versions kept them among the player's files, they are moved in, in place of any there. A recording
-            // played keeps to its own folder, which holds its saves and no mods.
-            string savesFolder = _playback is not null
-                ? PlayerFiles.PathOf(InputRecording.SavesFolder)
-                : Path.Combine(ContentLibrary.GameFolder, InputRecording.SavesFolder);
-            string modsFolder = _playback is not null
-                ? PlayerFiles.PathOf(InstalledMods.Folder)
-                : Path.Combine(ContentLibrary.GameFolder, InstalledMods.Folder);
-            if (_playback is null)
-            {
-                PlayerFiles.Move(PlayerFiles.PathOf(InputRecording.SavesFolder), savesFolder);
-                PlayerFiles.Move(PlayerFiles.PathOf(InstalledMods.Folder), modsFolder);
-            }
+            string savesFolder = PlayerFiles.PathWithGame(InputRecording.SavesFolder), modsFolder = PlayerFiles.PathWithGame(InstalledMods.Folder);
 
             // Started with --record, the session is recorded from the player's files it starts with, as they stand
             // before anything of the game reads or writes them.
             if (InputRecording.AskedFile(arguments, recordings) is { } file)
             {
-                _recording = InputRecording.Begin(file, PlayerFiles.Folder, savesFolder, ProjectSettings.GetSetting("application/config/version", "").AsString());
+                _recording = InputRecording.Begin(file, PlayerFiles.Folder, PlayerFiles.PathWithGame(PlayerFiles.OptionsFile), savesFolder, ProjectSettings.GetSetting("application/config/version", "").AsString());
                 GD.Print($"Recording the inputs to {_recording.File}");
             }
 
             IReadOnlyList<GameAction> actions = definition.AllActions;
-            Options options = Options.Load(PlayerFiles.PathOf("options.json"), definition.StandardBindings);
+            Options options = Options.Load(PlayerFiles.PathWithGame(PlayerFiles.OptionsFile), definition.StandardBindings);
 
             // Started with another renderer than one newly chosen, the game starts again with it, before anything of it
             // is shown or heard: Godot reads its renderer only as it starts. One it started with already, or one Godot

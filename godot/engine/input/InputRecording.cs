@@ -93,10 +93,10 @@ public sealed class InputRecording : IDisposable
 
     /// <summary>
     /// Begins a recording to <paramref name="file"/> of a session that starts from the player's files in
-    /// <paramref name="playerFolder"/> and the saves in <paramref name="saves"/> as they stand now, of the game's version
-    /// <paramref name="version"/>.
+    /// <paramref name="playerFolder"/>, the options in <paramref name="options"/> and the saves in <paramref name="saves"/>
+    /// as they stand now, of the game's version <paramref name="version"/>.
     /// </summary>
-    public static InputRecording Begin(string file, string playerFolder, string saves, string version)
+    public static InputRecording Begin(string file, string playerFolder, string options, string saves, string version)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
         ArgumentException.ThrowIfNullOrWhiteSpace(saves);
@@ -104,6 +104,11 @@ public sealed class InputRecording : IDisposable
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string data in Directory.Exists(playerFolder) ? Directory.GetFiles(playerFolder, "*.json").Order(StringComparer.Ordinal) : Enumerable.Empty<string>())
             files[Path.GetFileName(data)] = System.IO.File.ReadAllText(data);
+
+        // The options are the ones kept with the game, whatever an older version's copy on the device holds.
+        files.Remove(Core.PlayerFiles.OptionsFile);
+        if (System.IO.File.Exists(options))
+            files[Core.PlayerFiles.OptionsFile] = System.IO.File.ReadAllText(options);
         foreach (string save in Directory.Exists(saves) ? Directory.GetFiles(saves).Order(StringComparer.Ordinal) : Enumerable.Empty<string>())
             files[$"{SavesFolder}/{Path.GetFileName(save)}"] = System.IO.File.ReadAllText(save);
 

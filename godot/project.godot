@@ -16,7 +16,6 @@ run/main_scene.rebirth_movie="res://game/tests/movies/android_movie.tscn"
 run/flush_stdout_on_print.android=true
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://game/icon/icon.svg"
-config/project_settings_override.template="user://renderer.cfg"
 
 [debug]
 

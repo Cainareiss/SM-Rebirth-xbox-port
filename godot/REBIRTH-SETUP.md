@@ -50,6 +50,13 @@ Your ROM is read and never changed. The game keeps a copy of it in its own folde
 assets (`Android/data/org.supermetroid.rebirth/files/Documents`), so that a new version can make its assets again
 without asking. Both go with the game when it is uninstalled.
 
+## Moving the game
+
+The game keeps its saves, its options, its controls and its mods in its own folder, beside its assets: `saves`,
+`options.json` and `mods`. Move or copy the folder to another place or another computer, and they go with it. (Only
+the logs, the compiled shaders and any input recordings stay behind.) Started by RecompLauncher, the game keeps them in
+the folder the launcher has for it instead.
+
 ## After an update
 
 A new version may read assets the old one did not write.

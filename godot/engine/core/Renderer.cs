@@ -23,11 +23,12 @@ public sealed record Renderer(string Method, string Driver)
     public static readonly Renderer Direct3D12 = new("forward_plus", "d3d12");
 
     /// <summary>
-    /// The file Godot reads its renderer from as it starts: the exported game's project settings name it as the file
-    /// of settings laid over theirs (<c>application/config/project_settings_override.template</c>). It is Godot's, in
-    /// Godot's user folder, where Godot reads it before the game runs; the player's choice is kept with the options.
+    /// The file Godot reads its renderer from as it starts, before the game runs: the settings it lays over the exported
+    /// game's own from beside the program, which move with the game (#4791). It is Godot's, and may hold settings of
+    /// another's making, which are left as they are; the player's choice is kept with the options.
     /// </summary>
-    private const string StartupFile = "user://renderer.cfg";
+    private static string StartupFile =>
+        Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? throw new InvalidOperationException("The game's executable has no folder."), "override.cfg");
 
     /// <summary>The section of Godot's settings the file holds: the rendering settings.</summary>
     private const string Section = "rendering";
@@ -44,7 +45,7 @@ public sealed record Renderer(string Method, string Driver)
     /// </summary>
     public static bool Draws => DisplayServer.GetName() != "headless";
 
-    /// <summary>Whether Godot reads the renderer chosen as it starts: in an exported game, whose project settings name the file.</summary>
+    /// <summary>Whether Godot reads the renderer chosen as it starts: in an exported game, whose program the file lies beside.</summary>
     public static bool StartsAsChosen => OS.HasFeature("template");
 
     /// <summary>
@@ -127,46 +128,64 @@ public sealed record Renderer(string Method, string Driver)
     }
 
     /// <summary>
-    /// Has Godot start with <paramref name="renderer"/>, or with its own choice for none: writes the file it reads its
-    /// renderer from as it starts, or removes it. A renderer chosen is the one Godot starts with: its own swap of
-    /// OpenGL for Direct3D 11 on the graphics cards it lists is turned off. Answers whether that changed the file.
+    /// Has Godot start with <paramref name="renderer"/>, or with its own choice for none: writes into the file it reads its
+    /// renderer from as it starts, or takes out of it, the settings that say so. A renderer chosen is the one Godot starts
+    /// with: its own swap of OpenGL for Direct3D 11 on the graphics cards it lists is turned off. Answers whether that
+    /// changed the file. Nothing is written where Godot does not read it (<see cref="StartsAsChosen"/>).
     /// </summary>
-    /// <exception cref="IOException">The file could not be written or removed.</exception>
+    /// <exception cref="IOException">The file could not be read, written or removed.</exception>
     public static bool StartWith(Renderer? renderer)
     {
-        string held = Godot.FileAccess.FileExists(StartupFile) ? Godot.FileAccess.GetFileAsString(StartupFile) : "";
-        string wanted = renderer?.Settings().EncodeToText() ?? "";
-        if (held == wanted)
+        if (!StartsAsChosen)
             return false;
-        if (renderer is null)
-        {
-            Error removed = DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(StartupFile));
-            if (removed != Error.Ok)
-                throw new IOException($"The renderer's file {ProjectSettings.GlobalizePath(StartupFile)} could not be removed: {removed}.");
-            return true;
-        }
-
-        using Godot.FileAccess file = Godot.FileAccess.Open(StartupFile, Godot.FileAccess.ModeFlags.Write)
-            ?? throw new IOException($"The renderer's file {ProjectSettings.GlobalizePath(StartupFile)} could not be written: {Godot.FileAccess.GetOpenError()}.");
-        file.StoreString(wanted);
+        var settings = new ConfigFile();
+        if (File.Exists(StartupFile) && settings.Parse(File.ReadAllText(StartupFile)) is not Error.Ok and var failed)
+            throw new IOException($"The renderer's file {StartupFile} could not be read: {failed}.");
+        if (!SetIn(settings, renderer))
+            return false;
+        if (settings.GetSections().Length > 0)
+            File.WriteAllText(StartupFile, settings.EncodeToText());
+        else
+            File.Delete(StartupFile);
         return true;
     }
 
-    /// <summary>Godot's rendering settings that start it with this renderer.</summary>
-    private ConfigFile Settings()
+    /// <summary>
+    /// Puts into <paramref name="settings"/> those of Godot's that start it with <paramref name="renderer"/>, and takes out
+    /// the ones another renderer had there, or all of them for none; every other setting is left. Answers whether any changed.
+    /// </summary>
+    internal static bool SetIn(ConfigFile settings, Renderer? renderer)
     {
-        var settings = new ConfigFile();
-        settings.SetValue(Section, "renderer/rendering_method", Method);
-        if (Method == OpenGl.Method)
+        ArgumentNullException.ThrowIfNull(settings);
+        Dictionary<string, Variant> wanted = renderer?.Settings() ?? [];
+        bool changed = false;
+        foreach (string name in (string[])[MethodSetting, CompatibilityDriver, AngleSwap, DeviceDriver])
         {
-            settings.SetValue(Section, $"gl_compatibility/driver.{Platform}", Driver);
-            settings.SetValue(Section, "gl_compatibility/force_angle_on_devices", new Godot.Collections.Array());
-        }
-        else
-        {
-            settings.SetValue(Section, $"rendering_device/driver.{Platform}", Driver);
+            bool has = settings.HasSectionKey(Section, name);
+            if (!wanted.TryGetValue(name, out Variant value))
+            {
+                if (has)
+                    settings.EraseSectionKey(Section, name);
+                changed |= has;
+                continue;
+            }
+
+            if (has && GD.VarToStr(settings.GetValue(Section, name)) == GD.VarToStr(value))
+                continue;
+            settings.SetValue(Section, name, value);
+            changed = true;
         }
 
-        return settings;
+        return changed;
     }
+
+    /// <summary>Godot's settings a renderer is chosen by: the method, the driver of each of its two kinds on this platform, and the graphics cards it swaps OpenGL for Direct3D 11 on.</summary>
+    private const string MethodSetting = "renderer/rendering_method", AngleSwap = "gl_compatibility/force_angle_on_devices";
+    private static string CompatibilityDriver => $"gl_compatibility/driver.{Platform}";
+    private static string DeviceDriver => $"rendering_device/driver.{Platform}";
+
+    /// <summary>Godot's rendering settings that start it with this renderer.</summary>
+    private Dictionary<string, Variant> Settings() => Method == OpenGl.Method
+        ? new() { [MethodSetting] = Method, [CompatibilityDriver] = Driver, [AngleSwap] = new Godot.Collections.Array() }
+        : new() { [MethodSetting] = Method, [DeviceDriver] = Driver };
 }
