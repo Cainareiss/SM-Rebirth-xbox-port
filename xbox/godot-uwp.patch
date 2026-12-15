@@ -1,0 +1,1280 @@
+diff --git a/core/SCsub b/core/SCsub
+index 533bd05..09c7d73 100644
+--- a/core/SCsub
++++ b/core/SCsub
+@@ -145,7 +145,7 @@ if env["builtin_zstd"]:
+         "decompress/zstd_decompress.c",
+     ]
+     if (
+-        env["platform"] in ["android", "ios", "linuxbsd", "macos", "windows"]
++        env["platform"] in ["android", "ios", "linuxbsd", "macos", "windows", "uwp"]
+         and env["arch"] == "x86_64"
+         and not env.msvc
+     ):
+diff --git a/core/os/os.cpp b/core/os/os.cpp
+index ffc0dff..c46db48 100644
+--- a/core/os/os.cpp
++++ b/core/os/os.cpp
+@@ -469,6 +469,13 @@ void OS::set_has_server_feature_callback(HasServerFeatureCallback p_callback) {
+ }
+ 
+ bool OS::has_feature(const String &p_feature) {
++#ifdef UWP_ENABLED
++	// Desktop exports may carry the "pc" feature in their PCK. Xbox uses the
++	// console presentation and cannot restart itself through a desktop process.
++	if (p_feature == "pc") {
++		return false;
++	}
++#endif
+ 	// Feature tags are always lowercase for consistency.
+ 	if (p_feature == get_identifier()) {
+ 		return true;
+diff --git a/drivers/d3d12/rendering_context_driver_d3d12.cpp b/drivers/d3d12/rendering_context_driver_d3d12.cpp
+index 93234d4..28364ac 100644
+--- a/drivers/d3d12/rendering_context_driver_d3d12.cpp
++++ b/drivers/d3d12/rendering_context_driver_d3d12.cpp
+@@ -89,6 +89,11 @@ RenderingContextDriverD3D12::~RenderingContextDriverD3D12() {
+ }
+ 
+ Error RenderingContextDriverD3D12::_init_device_factory() {
++#ifdef UWP_ENABLED
++	// Xbox Dev Mode uses the system D3D12 runtime. Desktop Agility SDK loading
++	// and private device factories are not the UWP activation path.
++	return OK;
++#else
+ 	uint32_t agility_sdk_version = GLOBAL_GET("rendering/rendering_device/d3d12/agility_sdk_version");
+ 	String agility_sdk_path = String(".\\") + Engine::get_singleton()->get_architecture_name();
+ 
+@@ -119,6 +124,7 @@ Error RenderingContextDriverD3D12::_init_device_factory() {
+ 		// If both calls failed, device factory is going to be nullptr, and D3D12CreateDevice is going to be used as fallback.
+ 	}
+ 	return OK;
++#endif
+ }
+ 
+ Error RenderingContextDriverD3D12::_initialize_debug_layers() {
+@@ -128,10 +134,14 @@ Error RenderingContextDriverD3D12::_initialize_debug_layers() {
+ 	if (device_factory) {
+ 		res = device_factory->GetConfigurationInterface(CLSID_D3D12DebugGodot, IID_PPV_ARGS(&debug_controller));
+ 	} else {
++#ifdef UWP_ENABLED
++		res = D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller));
++#else
+ 		PFN_D3D12_GET_DEBUG_INTERFACE d3d_D3D12GetDebugInterface = (PFN_D3D12_GET_DEBUG_INTERFACE)(void *)GetProcAddress(lib_d3d12, "D3D12GetDebugInterface");
+ 		ERR_FAIL_NULL_V(d3d_D3D12GetDebugInterface, ERR_CANT_CREATE);
+ 
+ 		res = d3d_D3D12GetDebugInterface(IID_PPV_ARGS(&debug_controller));
++#endif
+ 	}
+ 
+ 	ERR_FAIL_COND_V(!SUCCEEDED(res), ERR_QUERY_FAILED);
+@@ -142,11 +152,15 @@ Error RenderingContextDriverD3D12::_initialize_debug_layers() {
+ Error RenderingContextDriverD3D12::_create_dxgi_factory() {
+ 	const UINT dxgi_factory_flags = use_validation_layers() ? DXGI_CREATE_FACTORY_DEBUG : 0;
+ 
++#ifdef UWP_ENABLED
++	HRESULT res = CreateDXGIFactory2(dxgi_factory_flags, IID_PPV_ARGS(&dxgi_factory));
++#else
+ 	typedef HRESULT(WINAPI * PFN_DXGI_CREATE_DXGI_FACTORY2)(UINT, REFIID, void **);
+ 	PFN_DXGI_CREATE_DXGI_FACTORY2 dxgi_CreateDXGIFactory2 = (PFN_DXGI_CREATE_DXGI_FACTORY2)(void *)GetProcAddress(lib_dxgi, "CreateDXGIFactory2");
+ 	ERR_FAIL_NULL_V(dxgi_CreateDXGIFactory2, ERR_CANT_CREATE);
+ 
+ 	HRESULT res = dxgi_CreateDXGIFactory2(dxgi_factory_flags, IID_PPV_ARGS(&dxgi_factory));
++#endif
+ 	ERR_FAIL_COND_V(!SUCCEEDED(res), ERR_CANT_CREATE);
+ 
+ 	return OK;
+@@ -194,6 +208,7 @@ Error RenderingContextDriverD3D12::_initialize_devices() {
+ 		adapters[i]->Release();
+ 	}
+ 
++#ifndef UWP_ENABLED
+ 	ComPtr<IDXGIFactory5> factory_5;
+ 	dxgi_factory.As(&factory_5);
+ 	if (factory_5 != nullptr) {
+@@ -207,6 +222,7 @@ Error RenderingContextDriverD3D12::_initialize_devices() {
+ 		}
+ 	}
+ 
++#endif
+ 	return OK;
+ }
+ 
+@@ -253,8 +269,17 @@ void RenderingContextDriverD3D12::driver_free(RenderingDeviceDriver *p_driver) {
+ 
+ RenderingContextDriver::SurfaceID RenderingContextDriverD3D12::surface_create(const void *p_platform_data) {
+ 	const WindowPlatformData *wpd = (const WindowPlatformData *)(p_platform_data);
++#ifdef UWP_ENABLED
++	ERR_FAIL_NULL_V(wpd, SurfaceID());
++	ERR_FAIL_NULL_V(wpd->core_window, SurfaceID());
++#endif
+ 	Surface *surface = memnew(Surface);
++#ifdef UWP_ENABLED
++	// The render surface owns a reference until surface_destroy().
++	surface->core_window = wpd->core_window;
++#else
+ 	surface->hwnd = wpd->window;
++#endif
+ 	return SurfaceID(surface);
+ }
+ 
+diff --git a/drivers/d3d12/rendering_context_driver_d3d12.h b/drivers/d3d12/rendering_context_driver_d3d12.h
+index 3892a1b..b20f6c7 100644
+--- a/drivers/d3d12/rendering_context_driver_d3d12.h
++++ b/drivers/d3d12/rendering_context_driver_d3d12.h
+@@ -35,6 +35,7 @@
+ #include "servers/rendering/rendering_context_driver.h"
+ 
+ #include <drivers/d3d12/godot_d3dx12.h>
++#include <dxgi1_6.h>
+ 
+ #ifdef DCOMP_ENABLED
+ #include <dcomp.h>
+@@ -84,12 +85,20 @@ public:
+ 
+ 	// Platform-specific data for the Windows embedded in this driver.
+ 	struct WindowPlatformData {
++#ifdef UWP_ENABLED
++		IUnknown *core_window;
++#else
+ 		HWND window;
++#endif
+ 	};
+ 
+ 	// D3D12-only methods.
+ 	struct Surface {
++#ifdef UWP_ENABLED
++		Microsoft::WRL::ComPtr<IUnknown> core_window;
++#else
+ 		HWND hwnd = nullptr;
++#endif
+ 		uint32_t width = 0;
+ 		uint32_t height = 0;
+ 		DisplayServerEnums::VSyncMode vsync_mode = DisplayServerEnums::VSYNC_ENABLED;
+diff --git a/drivers/d3d12/rendering_device_driver_d3d12.cpp b/drivers/d3d12/rendering_device_driver_d3d12.cpp
+index 5afb1b7..e8495c4 100644
+--- a/drivers/d3d12/rendering_device_driver_d3d12.cpp
++++ b/drivers/d3d12/rendering_device_driver_d3d12.cpp
+@@ -2386,7 +2386,7 @@ RDD::FenceID RenderingDeviceDriverD3D12::fence_create() {
+ 	HRESULT res = device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(d3d_fence.GetAddressOf()));
+ 	ERR_FAIL_COND_V(!SUCCEEDED(res), FenceID());
+ 
+-	HANDLE event_handle = CreateEvent(nullptr, FALSE, FALSE, nullptr);
++	HANDLE event_handle = CreateEventExW(nullptr, nullptr, 0, EVENT_ALL_ACCESS);
+ 	ERR_FAIL_NULL_V(event_handle, FenceID());
+ 
+ 	FenceInfo *fence = memnew(FenceInfo);
+@@ -2820,6 +2820,9 @@ Error RenderingDeviceDriverD3D12::swap_chain_resize(CommandQueueID p_cmd_queue,
+ 		swap_chain_desc.Height = surface->height;
+ 
+ 		ComPtr<IDXGISwapChain1> swap_chain_1;
++#ifdef UWP_ENABLED
++		res = context_driver->dxgi_factory_get()->CreateSwapChainForCoreWindow(command_queue->d3d_queue.Get(), surface->core_window.Get(), &swap_chain_desc, nullptr, swap_chain_1.GetAddressOf());
++#else
+ 		if (create_for_composition) {
+ 			res = context_driver->dxgi_factory_get()->CreateSwapChainForComposition(command_queue->d3d_queue.Get(), &swap_chain_desc, nullptr, swap_chain_1.GetAddressOf());
+ 			if (!SUCCEEDED(res)) {
+@@ -2833,14 +2836,17 @@ Error RenderingDeviceDriverD3D12::swap_chain_resize(CommandQueueID p_cmd_queue,
+ 		} else {
+ 			res = context_driver->dxgi_factory_get()->CreateSwapChainForHwnd(command_queue->d3d_queue.Get(), surface->hwnd, &swap_chain_desc, nullptr, nullptr, swap_chain_1.GetAddressOf());
+ 		}
++#endif
+ 
+ 		ERR_FAIL_COND_V(!SUCCEEDED(res), ERR_CANT_CREATE);
+ 
+ 		swap_chain_1.As(&swap_chain->d3d_swap_chain);
+ 		ERR_FAIL_NULL_V(swap_chain->d3d_swap_chain, ERR_CANT_CREATE);
+ 
++#ifndef UWP_ENABLED
+ 		res = context_driver->dxgi_factory_get()->MakeWindowAssociation(surface->hwnd, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES);
+ 		ERR_FAIL_COND_V(!SUCCEEDED(res), ERR_CANT_CREATE);
++#endif
+ 	}
+ 
+ 	if (swap_chain->color_space != new_color_space) {
+@@ -3328,7 +3334,11 @@ RDD::ShaderID RenderingDeviceDriverD3D12::shader_create_from_container(const Ref
+ 		}
+ 	}
+ 
++#ifdef UWP_ENABLED
++	PFN_D3D12_CREATE_ROOT_SIGNATURE_DESERIALIZER d3d_D3D12CreateRootSignatureDeserializer = &D3D12CreateRootSignatureDeserializer;
++#else
+ 	PFN_D3D12_CREATE_ROOT_SIGNATURE_DESERIALIZER d3d_D3D12CreateRootSignatureDeserializer = (PFN_D3D12_CREATE_ROOT_SIGNATURE_DESERIALIZER)(void *)GetProcAddress(context_driver->lib_d3d12, "D3D12CreateRootSignatureDeserializer");
++#endif
+ 	ERR_FAIL_NULL_V(d3d_D3D12CreateRootSignatureDeserializer, ShaderID());
+ 
+ 	HRESULT res = d3d_D3D12CreateRootSignatureDeserializer(shader_refl_d3d12.root_signature_bytes.ptr(), shader_refl_d3d12.root_signature_bytes.size(), IID_PPV_ARGS(shader_info_in.root_signature_deserializer.GetAddressOf()));
+@@ -5961,6 +5971,11 @@ RenderingDeviceDriverD3D12::~RenderingDeviceDriverD3D12() {
+ }
+ 
+ bool RenderingDeviceDriverD3D12::is_in_developer_mode() {
++#ifdef UWP_ENABLED
++	// Desktop developer-mode registry access and experimental shader models
++	// are not part of the Xbox UWP renderer contract.
++	return false;
++#else
+ 	HKEY hkey = nullptr;
+ 	LSTATUS result = RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock", 0, KEY_READ, &hkey);
+ 	if (result != ERROR_SUCCESS) {
+@@ -5977,11 +5992,13 @@ bool RenderingDeviceDriverD3D12::is_in_developer_mode() {
+ 	}
+ 
+ 	return (value != 0);
++#endif
+ }
+ 
+ Error RenderingDeviceDriverD3D12::_initialize_device() {
+ 	HRESULT res;
+ 
++#ifndef UWP_ENABLED
+ 	if (is_in_developer_mode()) {
+ 		typedef HRESULT(WINAPI * PFN_D3D12_ENABLE_EXPERIMENTAL_FEATURES)(_In_ UINT, _In_count_(NumFeatures) const IID *, _In_opt_count_(NumFeatures) void *, _In_opt_count_(NumFeatures) UINT *);
+ 		PFN_D3D12_ENABLE_EXPERIMENTAL_FEATURES d3d_D3D12EnableExperimentalFeatures = (PFN_D3D12_ENABLE_EXPERIMENTAL_FEATURES)(void *)GetProcAddress(context_driver->lib_d3d12, "D3D12EnableExperimentalFeatures");
+@@ -5990,6 +6007,7 @@ Error RenderingDeviceDriverD3D12::_initialize_device() {
+ 		UUID experimental_features[] = { D3D12ExperimentalShaderModels };
+ 		d3d_D3D12EnableExperimentalFeatures(1, experimental_features, nullptr, nullptr);
+ 	}
++#endif
+ 
+ 	D3D_FEATURE_LEVEL requested_feature_level = D3D_FEATURE_LEVEL_11_0;
+ 	// Override the adapter and feature level if needed by the XR backend.
+@@ -6017,10 +6035,14 @@ Error RenderingDeviceDriverD3D12::_initialize_device() {
+ 	if (device_factory != nullptr) {
+ 		res = device_factory->CreateDevice(adapter.Get(), requested_feature_level, IID_PPV_ARGS(device.GetAddressOf()));
+ 	} else {
++#ifdef UWP_ENABLED
++		res = D3D12CreateDevice(adapter.Get(), requested_feature_level, IID_PPV_ARGS(device.GetAddressOf()));
++#else
+ 		PFN_D3D12_CREATE_DEVICE d3d_D3D12CreateDevice = (PFN_D3D12_CREATE_DEVICE)(void *)GetProcAddress(context_driver->lib_d3d12, "D3D12CreateDevice");
+ 		ERR_FAIL_NULL_V(d3d_D3D12CreateDevice, ERR_CANT_CREATE);
+ 
+ 		res = d3d_D3D12CreateDevice(adapter.Get(), requested_feature_level, IID_PPV_ARGS(device.GetAddressOf()));
++#endif
+ 	}
+ 	ERR_FAIL_COND_V_MSG(!SUCCEEDED(res), ERR_CANT_CREATE, "D3D12CreateDevice failed with error " + vformat("0x%08ux", (uint64_t)res) + ".");
+ 
+diff --git a/drivers/windows/SCsub b/drivers/windows/SCsub
+index 9ad6234..01e5c53 100644
+--- a/drivers/windows/SCsub
++++ b/drivers/windows/SCsub
+@@ -3,4 +3,8 @@ from misc.utility.scons_hints import *
+ 
+ Import("env")
+ 
+-env.add_source_files(env.drivers_sources, "*.cpp")
++if env["platform"] == "uwp":
++    env.add_source_files(env.drivers_sources, ["file_access_windows.cpp", "dir_access_windows.cpp",
++        "thread_windows.cpp", "ip_windows.cpp", "net_socket_winsock.cpp"])
++else:
++    env.add_source_files(env.drivers_sources, "*.cpp")
+diff --git a/drivers/windows/dir_access_windows.cpp b/drivers/windows/dir_access_windows.cpp
+index 20dea21..7c10866 100644
+--- a/drivers/windows/dir_access_windows.cpp
++++ b/drivers/windows/dir_access_windows.cpp
+@@ -41,6 +41,9 @@
+ 
+ #include <cstdio>
+ #include <cwchar>
++#ifdef UWP_ENABLED
++#include "platform/uwp/file_api_uwp.h"
++#endif
+ 
+ typedef struct _NT_IO_STATUS_BLOCK {
+ 	union {
+@@ -423,8 +426,13 @@ bool DirAccessWindows::is_case_sensitive(const String &p_path) const {
+ 		return false;
+ 	}
+ 
+-	NT_IO_STATUS_BLOCK io_status_block;
+ 	NT_FILE_CASE_SENSITIVE_INFO file_info;
++#ifdef UWP_ENABLED
++	BOOL queried = GetFileInformationByHandleEx(h_file, FileCaseSensitiveInfo, &file_info, sizeof(file_info));
++	::CloseHandle(h_file);
++	return queried && (file_info.Flags & NT_FILE_CS_FLAG_CASE_SENSITIVE_DIR);
++#else
++	NT_IO_STATUS_BLOCK io_status_block;
+ 	LONG out = NtQueryInformationFile(h_file, &io_status_block, &file_info, sizeof(NT_FILE_CASE_SENSITIVE_INFO), FileCaseSensitiveInformation);
+ 	::CloseHandle(h_file);
+ 
+@@ -433,6 +441,7 @@ bool DirAccessWindows::is_case_sensitive(const String &p_path) const {
+ 	} else {
+ 		return false;
+ 	}
++#endif
+ }
+ 
+ typedef struct {
+@@ -499,6 +508,9 @@ String DirAccessWindows::read_link(String p_file) {
+ }
+ 
+ Error DirAccessWindows::create_link(String p_source, String p_target) {
++#ifdef UWP_ENABLED
++	return ERR_UNAVAILABLE;
++#else
+ 	String source = fix_path(p_source);
+ 	String target = fix_path(p_target);
+ 
+@@ -511,6 +523,7 @@ Error DirAccessWindows::create_link(String p_source, String p_target) {
+ 	} else {
+ 		return FAILED;
+ 	}
++#endif
+ }
+ 
+ DirAccessWindows::DirAccessWindows() {
+diff --git a/drivers/windows/file_access_windows.cpp b/drivers/windows/file_access_windows.cpp
+index 6f9f466..ca854df 100644
+--- a/drivers/windows/file_access_windows.cpp
++++ b/drivers/windows/file_access_windows.cpp
+@@ -45,6 +45,9 @@
+ 
+ #include <cerrno>
+ #include <cwchar>
++#ifdef UWP_ENABLED
++#include "platform/uwp/file_api_uwp.h"
++#endif
+ 
+ #ifdef _MSC_VER
+ #define S_ISREG(m) ((m) & _S_IFREG)
+diff --git a/drivers/windows/thread_windows.cpp b/drivers/windows/thread_windows.cpp
+index c46299b..ebd3455 100644
+--- a/drivers/windows/thread_windows.cpp
++++ b/drivers/windows/thread_windows.cpp
+@@ -50,7 +50,11 @@ static Error set_name(const String &p_name) {
+ }
+ 
+ void init_thread_win() {
++#ifdef UWP_ENABLED
++	w10_SetThreadDescription = &SetThreadDescription;
++#else
+ 	w10_SetThreadDescription = (SetThreadDescriptionPtr)(void *)GetProcAddress(LoadLibraryW(L"kernel32.dll"), "SetThreadDescription");
++#endif
+ 
+ 	Thread::_set_platform_functions({ set_name });
+ }
+diff --git a/drivers/xaudio2/SCsub b/drivers/xaudio2/SCsub
+index cd21046..d7e1eac 100644
+--- a/drivers/xaudio2/SCsub
++++ b/drivers/xaudio2/SCsub
+@@ -5,4 +5,7 @@ Import("env")
+ 
+ env.add_source_files(env.drivers_sources, "*.cpp")
+ env.Append(CPPDEFINES=["XAUDIO2_ENABLED"])
+-env.Append(LINKFLAGS=["xaudio2_8.lib"])
++if env["platform"] == "uwp":
++    env.AppendUnique(LIBS=["xaudio2_9"])
++else:
++    env.Append(LINKFLAGS=["xaudio2_8.lib"])
+diff --git a/modules/glslang/SCsub b/modules/glslang/SCsub
+index 38c60e9..8d42029 100644
+--- a/modules/glslang/SCsub
++++ b/modules/glslang/SCsub
+@@ -55,7 +55,7 @@ if env["builtin_glslang"]:
+         "SPIRV/SpvTools.cpp",
+     ]
+ 
+-    if env["platform"] == "windows":
++    if env["platform"] in ["windows", "uwp"]:
+         thirdparty_sources.append("glslang/OSDependent/Windows/ossource.cpp")
+     else:
+         thirdparty_sources.append("glslang/OSDependent/Unix/ossource.cpp")
+diff --git a/modules/mono/godotsharp_dirs.cpp b/modules/mono/godotsharp_dirs.cpp
+index 12aa9b4..7f46983 100644
+--- a/modules/mono/godotsharp_dirs.cpp
++++ b/modules/mono/godotsharp_dirs.cpp
+@@ -178,7 +178,12 @@ private:
+ 		String arch = Engine::get_singleton()->get_architecture_name();
+ 		String appname_safe = Path::get_csharp_project_name();
+ 		String packed_path = "res://.godot/mono/publish/" + arch;
+-#ifdef ANDROID_ENABLED
++#ifdef UWP_ENABLED
++		// A UWP package is immutable: NativeAOT libraries must be loaded from
++		// its installed location, not extracted to a user-writable cache.
++		// LoadPackagedLibrary can then resolve the library and its dependencies.
++		api_assemblies_dir = exe_dir.path_join("data_" + appname_safe + "_" + platform + "_" + arch);
++#elif defined(ANDROID_ENABLED)
+ 		api_assemblies_dir = packed_path;
+ 		print_verbose(".NET: Android platform detected. Setting api_assemblies_dir directly to pck path: " + api_assemblies_dir);
+ #else
+@@ -227,7 +232,7 @@ private:
+ #endif
+ 			api_assemblies_dir = data_dir_root;
+ 		}
+-#endif // ANDROID_ENABLED
++#endif // UWP_ENABLED / ANDROID_ENABLED
+ #endif
+ 	}
+ 
+diff --git a/modules/mono/utils/path_utils.cpp b/modules/mono/utils/path_utils.cpp
+index 47a1388..f959c94 100644
+--- a/modules/mono/utils/path_utils.cpp
++++ b/modules/mono/utils/path_utils.cpp
+@@ -38,6 +38,9 @@
+ 
+ #ifdef WINDOWS_ENABLED
+ #include <windows.h>
++#ifdef UWP_ENABLED
++#include "platform/uwp/file_api_uwp.h"
++#endif
+ 
+ #define ENV_PATH_SEP ";"
+ #else
+diff --git a/modules/text_server_adv/SCsub b/modules/text_server_adv/SCsub
+index 13f20df..719b6b0 100644
+--- a/modules/text_server_adv/SCsub
++++ b/modules/text_server_adv/SCsub
+@@ -256,6 +256,9 @@ if env["builtin_graphite"] and freetype_enabled and env["graphite"]:
+ if env["builtin_icu4c"]:
+     env_icu = env_modules.Clone()
+     env_icu.disable_warnings()
++    if env["platform"] == "uwp":
++        # ICU has a supported UWP path that avoids desktop registry access.
++        env_icu.Append(CPPDEFINES=[("U_PLATFORM_HAS_WINUWP_API", 1)])
+ 
+     thirdparty_dir = "#thirdparty/icu4c/"
+     thirdparty_sources = [
+diff --git a/modules/websocket/SCsub b/modules/websocket/SCsub
+index acaa0d3..7c420c6 100644
+--- a/modules/websocket/SCsub
++++ b/modules/websocket/SCsub
+@@ -26,7 +26,7 @@ elif env["builtin_wslay"]:
+     env_ws.Prepend(CPPPATH=[thirdparty_dir])
+     env_ws.Append(CPPDEFINES=["HAVE_CONFIG_H"])
+ 
+-    if env["platform"] == "windows":
++    if env["platform"] in ["windows", "uwp"]:
+         env_ws.Append(CPPDEFINES=["HAVE_WINSOCK2_H"])
+     else:
+         env_ws.Append(CPPDEFINES=["HAVE_NETINET_IN_H"])
+diff --git a/platform/uwp/SCsub b/platform/uwp/SCsub
+new file mode 100644
+index 0000000..a4957af
+--- /dev/null
++++ b/platform/uwp/SCsub
+@@ -0,0 +1,7 @@
++#!/usr/bin/env python
++from misc.utility.scons_hints import *
++Import("env")
++sources = []
++env.add_source_files(sources, "*.cpp")
++env.platform_sources += sources
++env.add_program("#bin/godot", sources, PROGSUFFIX=env["PROGSUFFIX"])
+diff --git a/platform/uwp/detect.py b/platform/uwp/detect.py
+new file mode 100644
+index 0000000..23f883a
+--- /dev/null
++++ b/platform/uwp/detect.py
+@@ -0,0 +1,54 @@
++"""Experimental Xbox UWP target. Desktop dependencies must not leak into it."""
++import importlib.util
++import os
++from pathlib import Path
++
++_spec = importlib.util.spec_from_file_location("godot_windows_detect", Path(__file__).parents[1] / "windows/detect.py")
++_windows = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(_windows)
++
++
++def get_name():
++    return "Xbox UWP (experimental)"
++
++
++def can_build():
++    return _windows.can_build()
++
++
++def get_opts():
++    options = _windows.get_opts()
++    for i, option in enumerate(options):
++        if isinstance(option, tuple) and option[0] == "mesa_libs":
++            options[i] = (option[0], option[1], str(Path(__file__).resolve().parents[2] / "bin/build_deps/mesa"))
++    return options
++
++
++def get_tools(env):
++    return _windows.get_tools(env)
++
++
++def get_flags():
++    return {"arch": "x86_64", "d3d12": True, "vulkan": False,
++            "opengl3": False, "sdl": False, "accesskit": False, "xaudio2": True,
++            "supported": ["d3d12", "xaudio2", "mono"]}
++
++
++def configure(env):
++    if env["arch"] != "x86_64" or env["target"] == "editor":
++        raise ValueError("UWP currently targets Xbox x64 export templates only")
++    for key in ("vulkan", "opengl3", "angle", "winrt", "accesskit", "sdl", "use_pix"):
++        env[key] = False
++    env["d3d12"] = True
++    env["agility_sdk_path"] = ""
++    env["mesa_libs"] = os.path.abspath(env["mesa_libs"])
++    _windows.configure(env)
++    env["CPPDEFINES"] = [d for d in env["CPPDEFINES"] if d not in ("WASAPI_ENABLED", "WINMIDI_ENABLED")]
++    env.Prepend(CPPPATH=["#platform/uwp"])
++    env.Append(CPPDEFINES=["UWP_ENABLED", ("WINAPI_FAMILY", "WINAPI_FAMILY_APP")])
++    if env.msvc:
++        raise ValueError("This checkpoint validates the LLVM-MinGW UWP toolchain only")
++    prefix = os.path.join(env["mingw_prefix"], "bin", "x86_64-w64-mingw32uwp-")
++    env["CC"], env["CXX"] = prefix + "clang", prefix + "clang++"
++    env["LIBS"] = ["windowsapp", "ws2_32", "d3d12", "dxgi", "dxguid", "bcrypt", "xaudio2_9", "libNIR.windows.x86_64"]
++    env.Append(LINKFLAGS=["-Wl,--appcontainer"])
+diff --git a/platform/uwp/display_server_uwp.cpp b/platform/uwp/display_server_uwp.cpp
+new file mode 100644
+index 0000000..62da606
+--- /dev/null
++++ b/platform/uwp/display_server_uwp.cpp
+@@ -0,0 +1,98 @@
++#include "display_server_uwp.h"
++#include "uwp_runtime.h"
++#include "core/input/input.h"
++#include "servers/rendering/renderer_rd/renderer_compositor_rd.h"
++
++Vector<String> DisplayServerUWP::drivers() { return {"d3d12"}; }
++void DisplayServerUWP::register_driver() { register_create_function("uwp", create, drivers); }
++DisplayServer *DisplayServerUWP::create(const String &driver, DisplayServerEnums::WindowMode, DisplayServerEnums::VSyncMode vsync,
++        uint32_t, const Vector2i *, const Vector2i &, int, DisplayServerEnums::Context, int64_t, Error &error) {
++    if (driver != "d3d12") { error = ERR_UNAVAILABLE; return nullptr; }
++    auto *display = memnew(DisplayServerUWP(vsync, error));
++    if (error != OK) { memdelete(display); return nullptr; }
++    return display;
++}
++DisplayServerUWP::DisplayServerUWP(DisplayServerEnums::VSyncMode vsync, Error &error) {
++    error = ERR_CANT_CREATE;
++    if (!UWP::window()) return;
++    UWP::size(extent.x, extent.y);
++    if (extent.x <= 0 || extent.y <= 0) extent = Size2i(1920, 1080);
++    context = memnew(RenderingContextDriverD3D12);
++    error = context->initialize();
++    if (error != OK) return;
++    RenderingContextDriverD3D12::WindowPlatformData data{UWP::window()};
++    error = context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &data);
++    if (error != OK) return;
++    has_surface = true;
++    context->window_set_size(DisplayServerEnums::MAIN_WINDOW_ID, extent.x, extent.y);
++    context->window_set_vsync_mode(DisplayServerEnums::MAIN_WINDOW_ID, vsync);
++    device = memnew(RenderingDevice);
++    error = device->initialize(context, DisplayServerEnums::MAIN_WINDOW_ID);
++    if (error != OK) return;
++    error = device->screen_create(DisplayServerEnums::MAIN_WINDOW_ID);
++    if (error != OK) return;
++    has_screen = true;
++    RendererCompositorRD::make_current();
++}
++DisplayServerUWP::~DisplayServerUWP() {
++    if (device) {
++        if (has_screen) device->screen_free(DisplayServerEnums::MAIN_WINDOW_ID);
++        memdelete(device);
++    }
++    if (context) {
++        if (has_surface) context->window_destroy(DisplayServerEnums::MAIN_WINDOW_ID);
++        memdelete(context);
++    }
++}
++void DisplayServerUWP::window_set_vsync_mode(DisplayServerEnums::VSyncMode mode, DisplayServerEnums::WindowID) {
++    if (has_surface) context->window_set_vsync_mode(DisplayServerEnums::MAIN_WINDOW_ID, mode);
++}
++DisplayServerEnums::VSyncMode DisplayServerUWP::window_get_vsync_mode(DisplayServerEnums::WindowID) const {
++    return has_surface ? context->window_get_vsync_mode(DisplayServerEnums::MAIN_WINDOW_ID) : DisplayServerEnums::VSYNC_ENABLED;
++}
++bool DisplayServerUWP::window_is_focused(DisplayServerEnums::WindowID) const { return UWP::visible() && !UWP::suspended(); }
++bool DisplayServerUWP::window_can_draw(DisplayServerEnums::WindowID) const { return device && !UWP::closed() && window_is_focused(); }
++int64_t DisplayServerUWP::window_get_native_handle(DisplayServerEnums::HandleType type, DisplayServerEnums::WindowID) const {
++    return type == DisplayServerEnums::WINDOW_HANDLE ? reinterpret_cast<int64_t>(UWP::window()) : 0;
++}
++void DisplayServerUWP::poll_pad() {
++    UWP::Pad pad;
++    bool connected = !UWP::suspended() && UWP::read_pad(pad);
++    Input *input = Input::get_singleton();
++    if (pad_identity && (!connected || pad.identity != pad_identity)) {
++        input->joy_connection_changed(0, false, "");
++        pad_identity = 0;
++    }
++    if (!connected) return;
++    if (!pad_identity) {
++        input->joy_connection_changed(0, true, "Xbox UWP Gamepad");
++        pad_identity = pad.identity;
++    }
++    static const JoyButton buttons[] = {JoyButton::START, JoyButton::BACK, JoyButton::A, JoyButton::B,
++        JoyButton::X, JoyButton::Y, JoyButton::DPAD_UP, JoyButton::DPAD_DOWN, JoyButton::DPAD_LEFT,
++        JoyButton::DPAD_RIGHT, JoyButton::LEFT_SHOULDER, JoyButton::RIGHT_SHOULDER, JoyButton::LEFT_STICK, JoyButton::RIGHT_STICK};
++    for (unsigned i = 0; i < 14; ++i) input->joy_button(0, buttons[i], (pad.buttons & (1u << i)) != 0);
++    input->joy_axis(0, JoyAxis::LEFT_X, pad.lx); input->joy_axis(0, JoyAxis::LEFT_Y, -pad.ly);
++    input->joy_axis(0, JoyAxis::RIGHT_X, pad.rx); input->joy_axis(0, JoyAxis::RIGHT_Y, -pad.ry);
++    input->joy_axis(0, JoyAxis::TRIGGER_LEFT, pad.lt); input->joy_axis(0, JoyAxis::TRIGGER_RIGHT, pad.rt);
++}
++void DisplayServerUWP::process_events() {
++    UWP::pump();
++    int width, height; UWP::size(width, height);
++    if (width > 0 && height > 0 && extent != Size2i(width, height)) {
++        extent = Size2i(width, height);
++        if (has_surface) context->window_set_size(DisplayServerEnums::MAIN_WINDOW_ID, width, height);
++        if (rect_callback.is_valid()) rect_callback.call(Rect2i(Point2i(), extent));
++    }
++    bool now_focused = window_is_focused();
++    if (focused != now_focused) {
++        focused = now_focused;
++        if (event_callback.is_valid()) event_callback.call(focused ? DisplayServerEnums::WINDOW_EVENT_FOCUS_IN : DisplayServerEnums::WINDOW_EVENT_FOCUS_OUT);
++    }
++    if (UWP::closed() && !close_sent) {
++        close_sent = true;
++        if (event_callback.is_valid()) event_callback.call(DisplayServerEnums::WINDOW_EVENT_CLOSE_REQUEST);
++    }
++    poll_pad();
++    Input::get_singleton()->flush_buffered_events();
++}
+diff --git a/platform/uwp/display_server_uwp.h b/platform/uwp/display_server_uwp.h
+new file mode 100644
+index 0000000..f827cee
+--- /dev/null
++++ b/platform/uwp/display_server_uwp.h
+@@ -0,0 +1,48 @@
++#pragma once
++#include "servers/display/display_server_headless.h"
++#include "servers/rendering/rendering_device.h"
++#include "drivers/d3d12/rendering_context_driver_d3d12.h"
++
++// Reuse the no-native-dialog/no-subwindow implementations. The headless factory
++// is never called: this class creates the real RenderingDevice and RD compositor.
++class DisplayServerUWP : public DisplayServerHeadless {
++    GDSOFTCLASS(DisplayServerUWP, DisplayServerHeadless);
++    RenderingContextDriverD3D12 *context = nullptr;
++    RenderingDevice *device = nullptr;
++    Size2i extent{1920, 1080};
++    ObjectID attached;
++    Callable rect_callback, event_callback;
++    uintptr_t pad_identity = 0;
++    bool has_surface = false, has_screen = false, focused = false, close_sent = false;
++    static Vector<String> drivers();
++    static DisplayServer *create(const String &, DisplayServerEnums::WindowMode, DisplayServerEnums::VSyncMode,
++            uint32_t, const Vector2i *, const Vector2i &, int, DisplayServerEnums::Context, int64_t, Error &);
++    void poll_pad();
++public:
++    static void register_driver();
++    DisplayServerUWP(DisplayServerEnums::VSyncMode p_vsync, Error &r_error);
++    ~DisplayServerUWP();
++    String get_name() const override { return "uwp"; }
++    void process_events() override;
++    int get_screen_count() const override { return 1; }
++    Size2i screen_get_size(int = DisplayServerEnums::SCREEN_OF_MAIN_WINDOW) const override { return extent; }
++    Rect2i screen_get_usable_rect(int = DisplayServerEnums::SCREEN_OF_MAIN_WINDOW) const override { return Rect2i(Point2i(), extent); }
++    Vector<DisplayServerEnums::WindowID> get_window_list() const override { return {DisplayServerEnums::MAIN_WINDOW_ID}; }
++    DisplayServerEnums::WindowID create_sub_window(DisplayServerEnums::WindowMode, DisplayServerEnums::VSyncMode,
++            uint32_t, const Rect2i & = Rect2i(), bool = false, DisplayServerEnums::WindowID = DisplayServerEnums::INVALID_WINDOW_ID) override { return DisplayServerEnums::INVALID_WINDOW_ID; }
++    void window_attach_instance_id(ObjectID p_instance, DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) override { attached = p_instance; }
++    ObjectID window_get_attached_instance_id(DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override { return attached; }
++    void window_set_rect_changed_callback(const Callable &p_callback, DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) override { rect_callback = p_callback; }
++    void window_set_window_event_callback(const Callable &p_callback, DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) override { event_callback = p_callback; }
++    int window_get_current_screen(DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override { return 0; }
++    Size2i window_get_size(DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override { return extent; }
++    Size2i window_get_size_with_decorations(DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override { return extent; }
++    DisplayServerEnums::WindowMode window_get_mode(DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override { return DisplayServerEnums::WINDOW_MODE_FULLSCREEN; }
++    bool window_get_flag(DisplayServerEnums::WindowFlags p_flag, DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override { return p_flag == DisplayServerEnums::WINDOW_FLAG_BORDERLESS; }
++    void window_set_vsync_mode(DisplayServerEnums::VSyncMode, DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) override;
++    DisplayServerEnums::VSyncMode window_get_vsync_mode(DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override;
++    bool window_is_focused(DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override;
++    bool window_can_draw(DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override;
++    bool can_any_window_draw() const override { return window_can_draw(); }
++    int64_t window_get_native_handle(DisplayServerEnums::HandleType, DisplayServerEnums::WindowID = DisplayServerEnums::MAIN_WINDOW_ID) const override;
++};
+diff --git a/platform/uwp/file_api_uwp.h b/platform/uwp/file_api_uwp.h
+new file mode 100644
+index 0000000..2358214
+--- /dev/null
++++ b/platform/uwp/file_api_uwp.h
+@@ -0,0 +1,21 @@
++#pragma once
++#include <windows.h>
++
++// Adapt only the signatures used by Godot's existing filesystem driver.
++// All access remains subject to AppContainer permissions.
++inline HANDLE uwp_create_file(LPCWSTR path, DWORD access, DWORD share,
++        LPSECURITY_ATTRIBUTES security, DWORD disposition, DWORD flags, HANDLE template_file) {
++    if (template_file || (flags & SECURITY_SQOS_PRESENT)) {
++        SetLastError(ERROR_NOT_SUPPORTED);
++        return INVALID_HANDLE_VALUE;
++    }
++    CREATEFILE2_EXTENDED_PARAMETERS parameters{};
++    parameters.dwSize = sizeof(parameters);
++    parameters.dwFileAttributes = flags & 0xffff;
++    parameters.dwFileFlags = flags & 0xfff00000;
++    parameters.lpSecurityAttributes = security;
++    return CreateFile2(path, access, share, disposition, &parameters);
++}
++inline BOOL uwp_move_file(LPCWSTR from, LPCWSTR to) { return MoveFileExW(from, to, MOVEFILE_COPY_ALLOWED); }
++#define CreateFileW uwp_create_file
++#define MoveFileW uwp_move_file
+diff --git a/platform/uwp/godot_uwp.cpp b/platform/uwp/godot_uwp.cpp
+new file mode 100644
+index 0000000..1945b84
+--- /dev/null
++++ b/platform/uwp/godot_uwp.cpp
+@@ -0,0 +1,37 @@
++#include "os_uwp.h"
++#include "uwp_runtime.h"
++#include "main/main.h"
++#include <cstdio>
++#include <direct.h>
++#include <vector>
++
++static int start_engine() {
++    std::wstring logfile = UWP::local_path() + L"\\rebirth-boot.log";
++    _wfreopen(logfile.c_str(), L"w", stderr);
++    setvbuf(stderr, nullptr, _IONBF, 0);
++    std::wstring engine_log = UWP::local_path() + L"\\rebirth-engine.log";
++    _wfreopen(engine_log.c_str(), L"w", stdout);
++    setvbuf(stdout, nullptr, _IONBF, 0);
++    fprintf(stderr, "Rebirth Godot UWP / DX12 / experimental engine\n");
++    OS_UWP os;
++    String installed = String::utf16(reinterpret_cast<const char16_t *>(UWP::installed_path().c_str()));
++    os.set_cwd(installed);
++    Vector<CharString> arguments;
++    // Release templates intentionally reject --path/--main-pack overrides.
++    // The CWD and executable path resolve the adjacent packaged .pck instead.
++    for (const String &arg : {String("--verbose"), String("--display-driver"), String("uwp"),
++            String("--rendering-method"), String("mobile"), String("--rendering-driver"), String("d3d12"),
++            String("--"), String("--assets=") + installed.path_join("assets")}) arguments.push_back(arg.utf8());
++    std::vector<char *> argv;
++    for (int i = 0; i < arguments.size(); ++i) argv.push_back(arguments.write[i].ptrw());
++    CharString exe = os.get_executable_path().utf8();
++    Error error = Main::setup(exe.get_data(), argv.size(), argv.data());
++    if (error != OK) {
++        fprintf(stderr, "Main::setup failed: %d\n", error);
++        return error == ERR_HELP ? 0 : 1;
++    }
++    if (Main::start()) os.run();
++    Main::cleanup();
++    return os.get_exit_code();
++}
++int main() { return UWP::run(start_engine); }
+diff --git a/platform/uwp/libcpp_uwp.cpp b/platform/uwp/libcpp_uwp.cpp
+new file mode 100644
+index 0000000..2f0d521
+--- /dev/null
++++ b/platform/uwp/libcpp_uwp.cpp
+@@ -0,0 +1,18 @@
++// LLVM-MinGW's static libc++ uses this import for hardware_concurrency().
++// Xbox has one processor group. GetSystemInfo reports processors available to
++// the application and is available to UWP; do not import the desktop group API.
++#include <windows.h>
++
++static DWORD WINAPI uwp_active_processor_count(WORD group) {
++    if (group != 0 && group != ALL_PROCESSOR_GROUPS) {
++        SetLastError(ERROR_INVALID_PARAMETER);
++        return 0;
++    }
++    SYSTEM_INFO info{};
++    GetSystemInfo(&info);
++    return info.dwNumberOfProcessors;
++}
++
++extern "C" {
++DWORD(WINAPI *__imp_GetActiveProcessorCount)(WORD) = uwp_active_processor_count;
++}
+diff --git a/platform/uwp/os_uwp.cpp b/platform/uwp/os_uwp.cpp
+new file mode 100644
+index 0000000..8795095
+--- /dev/null
++++ b/platform/uwp/os_uwp.cpp
+@@ -0,0 +1,118 @@
++#include "os_uwp.h"
++#include "display_server_uwp.h"
++#include "uwp_runtime.h"
++#include "core/os/main_loop.h"
++#include "drivers/windows/file_access_windows.h"
++#include "drivers/windows/dir_access_windows.h"
++#include "drivers/windows/net_socket_winsock.h"
++#include "drivers/windows/ip_windows.h"
++#include "drivers/windows/thread_windows.h"
++#include "main/main.h"
++#include "servers/audio/audio_server.h"
++#include <windows.h>
++#include <bcrypt.h>
++#include <direct.h>
++#include <cstdlib>
++
++static String from_wide(const std::wstring &path) { return String::utf16(reinterpret_cast<const char16_t *>(path.c_str())); }
++OS_UWP::OS_UWP() {
++    QueryPerformanceFrequency(reinterpret_cast<LARGE_INTEGER *>(&frequency));
++    QueryPerformanceCounter(reinterpret_cast<LARGE_INTEGER *>(&start));
++    DisplayServerUWP::register_driver();
++    AudioDriverManager::add_driver(&audio);
++}
++void OS_UWP::initialize() {
++    init_thread_win();
++    FileAccessWindows::initialize();
++    for (auto access : {FileAccess::ACCESS_RESOURCES, FileAccess::ACCESS_USERDATA, FileAccess::ACCESS_FILESYSTEM}) FileAccess::make_default<FileAccessWindows>(access);
++    for (auto access : {DirAccess::ACCESS_RESOURCES, DirAccess::ACCESS_USERDATA, DirAccess::ACCESS_FILESYSTEM}) DirAccess::make_default<DirAccessWindows>(access);
++    NetSocketWinSock::make_default();
++    IPWindows::make_default();
++}
++void OS_UWP::delete_main_loop() { if (loop) { memdelete(loop); loop = nullptr; } }
++void OS_UWP::finalize_core() { FileAccessWindows::finalize(); NetSocketWinSock::cleanup(); }
++bool OS_UWP::_check_internal_feature_support(const String &feature) {
++    return feature == "Windows" || feature == "uwp" || feature == "xbox" || feature == "s3tc" || feature == "bptc";
++}
++Error OS_UWP::get_entropy(uint8_t *buffer, int bytes) {
++    if (bytes < 0) return ERR_INVALID_PARAMETER;
++    return BCryptGenRandom(nullptr, buffer, bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0 ? OK : FAILED;
++}
++bool OS_UWP::has_environment(const String &key) const { return std::getenv(key.utf8().get_data()) != nullptr; }
++String OS_UWP::get_environment(const String &key) const {
++    const char *value = std::getenv(key.utf8().get_data());
++    return value ? String::utf8(value) : String();
++}
++void OS_UWP::set_environment(const String &key, const String &value) const { _putenv_s(key.utf8().get_data(), value.utf8().get_data()); }
++void OS_UWP::unset_environment(const String &key) const { _putenv_s(key.utf8().get_data(), ""); }
++String OS_UWP::get_executable_path() const { return from_wide(UWP::installed_path()).path_join("SuperMetroidRebirth.exe"); }
++String OS_UWP::get_user_data_dir() const { return from_wide(UWP::local_path()); }
++Dictionary OS_UWP::get_memory_info() const {
++    uint64_t used, limit;
++    Dictionary info;
++    if (UWP::memory_budget(used, limit)) {
++        info["app_usage"] = static_cast<int64_t>(used);
++        info["app_limit"] = static_cast<int64_t>(limit);
++    }
++    return info;
++}
++OS::DateTime OS_UWP::get_datetime(bool utc) const {
++    SYSTEMTIME time{};
++    if (utc) GetSystemTime(&time); else GetLocalTime(&time);
++    return {time.wYear, static_cast<Month>(time.wMonth), static_cast<uint8_t>(time.wDay),
++        static_cast<Weekday>(time.wDayOfWeek), static_cast<uint8_t>(time.wHour),
++        static_cast<uint8_t>(time.wMinute), static_cast<uint8_t>(time.wSecond), false};
++}
++OS::TimeZoneInfo OS_UWP::get_time_zone_info() const {
++    TIME_ZONE_INFORMATION info{};
++    DWORD state = GetTimeZoneInformation(&info);
++    if (state == TIME_ZONE_ID_INVALID) return {0, "UTC"};
++    int bias = info.Bias + (state == TIME_ZONE_ID_DAYLIGHT ? info.DaylightBias : info.StandardBias);
++    return {-bias, String::utf16(reinterpret_cast<const char16_t *>(state == TIME_ZONE_ID_DAYLIGHT ? info.DaylightName : info.StandardName))};
++}
++void OS_UWP::delay_usec(uint32_t usec) const { if (usec) Sleep((usec + 999u) / 1000u); }
++uint64_t OS_UWP::get_ticks_usec() const {
++    uint64_t now; QueryPerformanceCounter(reinterpret_cast<LARGE_INTEGER *>(&now));
++    uint64_t elapsed = now - start;
++    return (elapsed / frequency) * 1000000 + ((elapsed % frequency) * 1000000) / frequency;
++}
++Error OS_UWP::set_cwd(const String &path) { return _wchdir(reinterpret_cast<const wchar_t *>(path.utf16().get_data())) == 0 ? OK : ERR_CANT_OPEN; }
++String OS_UWP::get_cwd() const {
++    wchar_t *path = _wgetcwd(nullptr, 0);
++    if (!path) return {};
++    String value = String::utf16(reinterpret_cast<const char16_t *>(path));
++    free(path); return value;
++}
++Error OS_UWP::open_dynamic_library(const String &path, void *&handle, GDExtensionData *data) {
++    handle = nullptr;
++    String base = from_wide(UWP::installed_path()).replace_char('\\', '/').simplify_path();
++    String requested = path.replace_char('\\', '/');
++    String full = (requested.is_absolute_path() ? requested : base.path_join(requested)).simplify_path();
++    if (!full.to_lower().begins_with(base.to_lower() + "/")) return ERR_FILE_NO_PERMISSION;
++    String relative = full.substr(base.length() + 1).replace_char('/', '\\');
++    handle = LoadPackagedLibrary(reinterpret_cast<LPCWSTR>(relative.utf16().get_data()), 0);
++    if (!handle) return ERR_CANT_OPEN;
++    if (data && data->r_resolved_path) *data->r_resolved_path = full;
++    return OK;
++}
++Error OS_UWP::close_dynamic_library(void *handle) { return FreeLibrary(static_cast<HMODULE>(handle)) ? OK : FAILED; }
++Error OS_UWP::get_dynamic_library_symbol_handle(void *handle, const String &name, void *&symbol, bool optional) {
++    symbol = reinterpret_cast<void *>(GetProcAddress(static_cast<HMODULE>(handle), name.utf8().get_data()));
++    return symbol || optional ? OK : ERR_CANT_RESOLVE;
++}
++void OS_UWP::run() {
++    if (!loop) return;
++    UWP::set_suspend_callback([](bool paused) {
++        MainLoop *main_loop = OS::get_singleton()->get_main_loop();
++        if (main_loop) main_loop->notification(paused ? MainLoop::NOTIFICATION_APPLICATION_PAUSED : MainLoop::NOTIFICATION_APPLICATION_RESUMED);
++    });
++    loop->initialize();
++    while (!UWP::closed()) {
++        DisplayServer::get_singleton()->process_events();
++        if (UWP::closed()) break;
++        if (UWP::suspended() || !UWP::visible()) { Sleep(25); continue; }
++        if (Main::iteration()) break;
++    }
++    loop->finalize();
++    UWP::set_suspend_callback(nullptr);
++}
+diff --git a/platform/uwp/os_uwp.h b/platform/uwp/os_uwp.h
+new file mode 100644
+index 0000000..e19b248
+--- /dev/null
++++ b/platform/uwp/os_uwp.h
+@@ -0,0 +1,53 @@
++#pragma once
++#include "core/os/os.h"
++#include "drivers/xaudio2/audio_driver_xaudio2.h"
++
++class OS_UWP : public OS {
++    MainLoop *loop = nullptr;
++    uint64_t frequency = 1, start = 0;
++    AudioDriverXAudio2 audio;
++protected:
++    void initialize() override;
++    void initialize_joypads() override {}
++    void set_main_loop(MainLoop *p_loop) override { loop = p_loop; }
++    void delete_main_loop() override;
++    void finalize() override { delete_main_loop(); }
++    void finalize_core() override;
++    bool _check_internal_feature_support(const String &p_feature) override;
++public:
++    OS_UWP();
++    void run();
++    Vector<String> get_video_adapter_driver_info() const override { return {}; }
++    String get_stdin_string(int64_t = 1024) override { return {}; }
++    PackedByteArray get_stdin_buffer(int64_t = 1024) override { return {}; }
++    Error get_entropy(uint8_t *, int) override;
++    Error execute(const String &, const List<String> &, String * = nullptr, int * = nullptr, bool = false, Mutex * = nullptr, bool = false) override { return ERR_UNAVAILABLE; }
++    Error create_process(const String &, const List<String> &, ProcessID * = nullptr, bool = false) override { return ERR_UNAVAILABLE; }
++    Error kill(const ProcessID &) override { return ERR_UNAVAILABLE; }
++    bool is_process_running(const ProcessID &) const override { return false; }
++    int get_process_exit_code(const ProcessID &) const override { return -1; }
++    bool has_environment(const String &) const override;
++    String get_environment(const String &) const override;
++    void set_environment(const String &, const String &) const override;
++    void unset_environment(const String &) const override;
++    String get_name() const override { return "Windows"; }
++    String get_distribution_name() const override { return "Xbox UWP"; }
++    bool is_sandboxed() const override { return true; }
++    String get_version() const override { return "10.0"; }
++    String get_executable_path() const override;
++    String get_user_data_dir() const override;
++    Dictionary get_memory_info() const override;
++    String get_data_path() const override { return get_user_data_dir(); }
++    String get_config_path() const override { return get_user_data_dir(); }
++    String get_cache_path() const override { return get_user_data_dir().path_join("cache"); }
++    MainLoop *get_main_loop() const override { return loop; }
++    DateTime get_datetime(bool utc = false) const override;
++    TimeZoneInfo get_time_zone_info() const override;
++    void delay_usec(uint32_t) const override;
++    uint64_t get_ticks_usec() const override;
++    Error set_cwd(const String &) override;
++    String get_cwd() const override;
++    Error open_dynamic_library(const String &, void *&, GDExtensionData * = nullptr) override;
++    Error close_dynamic_library(void *) override;
++    Error get_dynamic_library_symbol_handle(void *, const String &, void *&, bool = false) override;
++};
+diff --git a/platform/uwp/platform_config.h b/platform/uwp/platform_config.h
+new file mode 100644
+index 0000000..68bbd90
+--- /dev/null
++++ b/platform/uwp/platform_config.h
+@@ -0,0 +1,2 @@
++#pragma once
++#include <malloc.h>
+diff --git a/platform/uwp/uwp_runtime.cpp b/platform/uwp/uwp_runtime.cpp
+new file mode 100644
+index 0000000..db2b0bd
+--- /dev/null
++++ b/platform/uwp/uwp_runtime.cpp
+@@ -0,0 +1,280 @@
++#include "uwp_runtime.h"
++#include <windows.h>
++#include <roapi.h>
++#include <winstring.h>
++#include <windows.applicationmodel.core.h>
++#include <windows.applicationmodel.h>
++#include <windows.storage.h>
++#include <windows.ui.core.h>
++#include <windows.gaming.input.h>
++#include <wrl/client.h>
++#include <atomic>
++#include <cwchar>
++#include <type_traits>
++
++using Microsoft::WRL::ComPtr;
++namespace AC = ABI::Windows::ApplicationModel::Core;
++namespace AM = ABI::Windows::ApplicationModel;
++namespace UC = ABI::Windows::UI::Core;
++namespace WF = ABI::Windows::Foundation;
++namespace GI = ABI::Windows::Gaming::Input;
++namespace WS = ABI::Windows::Storage;
++
++namespace {
++// The first two methods of Windows.System.IMemoryManagerStatics. Kept local
++// because this SDK's generated windows.system.h does not declare the interface.
++struct MemoryManagerStatics : IInspectable {
++    virtual HRESULT STDMETHODCALLTYPE get_AppMemoryUsage(UINT64 *) = 0;
++    virtual HRESULT STDMETHODCALLTYPE get_AppMemoryUsageLimit(UINT64 *) = 0;
++};
++ComPtr<MemoryManagerStatics> memory_manager;
++template <class I> class ComObject : public I {
++    std::atomic<ULONG> refs{1};
++public:
++    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void **out) override {
++        if (!out) return E_POINTER;
++        *out = nullptr;
++        if (id == __uuidof(I) || id == __uuidof(IUnknown) ||
++            (std::is_base_of<IInspectable, I>::value && id == __uuidof(IInspectable))) {
++            *out = static_cast<I *>(this);
++            AddRef();
++            return S_OK;
++        }
++        return E_NOINTERFACE;
++    }
++    ULONG STDMETHODCALLTYPE AddRef() override { return ++refs; }
++    ULONG STDMETHODCALLTYPE Release() override {
++        ULONG value = --refs;
++        if (!value) delete this;
++        return value;
++    }
++    virtual ~ComObject() = default;
++};
++template <class I> class InspectableObject : public ComObject<I> {
++public:
++    HRESULT STDMETHODCALLTYPE GetIids(ULONG *count, IID **ids) override {
++        if (!count || !ids) return E_POINTER;
++        *count = 0; *ids = nullptr;
++        return S_OK;
++    }
++    HRESULT STDMETHODCALLTYPE GetRuntimeClassName(HSTRING *name) override {
++        if (!name) return E_POINTER;
++        *name = nullptr; return S_OK;
++    }
++    HRESULT STDMETHODCALLTYPE GetTrustLevel(TrustLevel *level) override {
++        if (!level) return E_POINTER;
++        *level = BaseTrust; return S_OK;
++    }
++};
++
++template <class I> HRESULT factory(const wchar_t *name, ComPtr<I> &out) {
++    HSTRING text = nullptr;
++    HRESULT hr = WindowsCreateString(name, static_cast<UINT32>(wcslen(name)), &text);
++    if (SUCCEEDED(hr)) hr = RoGetActivationFactory(text, __uuidof(I), reinterpret_cast<void **>(out.ReleaseAndGetAddressOf()));
++    if (text) WindowsDeleteString(text);
++    return hr;
++}
++
++ComPtr<UC::ICoreWindow> core_window;
++ComPtr<UC::ICoreDispatcher> dispatcher;
++ComPtr<GI::IGamepadStatics> pads;
++ComPtr<GI::IGamepad> active_pad;
++std::wstring package_path, data_path;
++bool is_closed = false, is_suspended = false;
++int (*engine_main)() = nullptr;
++int engine_result = 0;
++void (*suspend_callback)(bool) = nullptr;
++
++HRESULT folder_path(WS::IStorageFolder *folder, std::wstring &out) {
++    ComPtr<WS::IStorageItem> item;
++    HRESULT hr = folder->QueryInterface(IID_PPV_ARGS(item.GetAddressOf()));
++    HSTRING path = nullptr;
++    if (SUCCEEDED(hr)) hr = item->get_Path(&path);
++    if (SUCCEEDED(hr)) {
++        UINT32 length = 0;
++        const wchar_t *value = WindowsGetStringRawBuffer(path, &length);
++        out.assign(value, length);
++    }
++    if (path) WindowsDeleteString(path);
++    return hr;
++}
++
++HRESULT resolve_paths() {
++    ComPtr<AM::IPackageStatics> ps;
++    ComPtr<AM::IPackage> package;
++    ComPtr<WS::IStorageFolder> folder;
++    HRESULT hr = factory(L"Windows.ApplicationModel.Package", ps);
++    if (SUCCEEDED(hr)) hr = ps->get_Current(package.GetAddressOf());
++    if (SUCCEEDED(hr)) hr = package->get_InstalledLocation(folder.GetAddressOf());
++    if (SUCCEEDED(hr)) hr = folder_path(folder.Get(), package_path);
++    if (FAILED(hr)) return hr;
++    ComPtr<WS::IApplicationDataStatics> ds;
++    ComPtr<WS::IApplicationData> data;
++    hr = factory(L"Windows.Storage.ApplicationData", ds);
++    if (SUCCEEDED(hr)) hr = ds->get_Current(data.GetAddressOf());
++    if (SUCCEEDED(hr)) hr = data->get_LocalFolder(folder.ReleaseAndGetAddressOf());
++    if (SUCCEEDED(hr)) hr = folder_path(folder.Get(), data_path);
++    return hr;
++}
++
++class Activated final : public ComObject<WF::ITypedEventHandler<AC::CoreApplicationView *, AM::Activation::IActivatedEventArgs *>> {
++    HRESULT STDMETHODCALLTYPE Invoke(AC::ICoreApplicationView *, AM::Activation::IActivatedEventArgs *) override {
++        return core_window ? core_window->Activate() : S_OK;
++    }
++};
++class Closed final : public ComObject<WF::ITypedEventHandler<UC::CoreWindow *, UC::CoreWindowEventArgs *>> {
++    HRESULT STDMETHODCALLTYPE Invoke(UC::ICoreWindow *, UC::ICoreWindowEventArgs *) override {
++        is_closed = true; return S_OK;
++    }
++};
++class KeyDown final : public ComObject<WF::ITypedEventHandler<UC::CoreWindow *, UC::KeyEventArgs *>> {
++    HRESULT STDMETHODCALLTYPE Invoke(UC::ICoreWindow *, UC::IKeyEventArgs *args) override {
++        ABI::Windows::System::VirtualKey key{};
++        if (SUCCEEDED(args->get_VirtualKey(&key)) && (static_cast<unsigned>(key) == 196 || static_cast<unsigned>(key) == 166)) {
++            ComPtr<UC::ICoreWindowEventArgs> event;
++            if (SUCCEEDED(args->QueryInterface(IID_PPV_ARGS(event.GetAddressOf())))) event->put_Handled(true);
++        }
++        return S_OK;
++    }
++};
++class Suspending final : public ComObject<WF::IEventHandler<AM::SuspendingEventArgs *>> {
++    HRESULT STDMETHODCALLTYPE Invoke(IInspectable *, AM::ISuspendingEventArgs *) override {
++        is_suspended = true;
++        if (suspend_callback) suspend_callback(true);
++        return S_OK;
++    }
++};
++class Resuming final : public ComObject<WF::IEventHandler<IInspectable *>> {
++    HRESULT STDMETHODCALLTYPE Invoke(IInspectable *, IInspectable *) override {
++        is_suspended = false;
++        if (suspend_callback) suspend_callback(false);
++        return S_OK;
++    }
++};
++
++class View final : public InspectableObject<AC::IFrameworkView> {
++    ComPtr<AC::ICoreApplicationView> app_view;
++    EventRegistrationToken activated{}, closed{}, key{};
++    bool has_activated = false, has_closed = false, has_key = false;
++public:
++    HRESULT STDMETHODCALLTYPE Initialize(AC::ICoreApplicationView *view) override {
++        app_view = view;
++        ComPtr<Activated> handler; handler.Attach(new Activated);
++        HRESULT hr = view->add_Activated(handler.Get(), &activated);
++        has_activated = SUCCEEDED(hr);
++        return hr;
++    }
++    HRESULT STDMETHODCALLTYPE SetWindow(UC::ICoreWindow *window) override {
++        core_window = window;
++        HRESULT hr = window->get_Dispatcher(dispatcher.ReleaseAndGetAddressOf());
++        if (FAILED(hr)) return hr;
++        ComPtr<Closed> close_handler; close_handler.Attach(new Closed);
++        hr = window->add_Closed(close_handler.Get(), &closed);
++        if (FAILED(hr)) return hr;
++        has_closed = true;
++        ComPtr<KeyDown> key_handler; key_handler.Attach(new KeyDown);
++        hr = window->add_KeyDown(key_handler.Get(), &key);
++        has_key = SUCCEEDED(hr);
++        return hr;
++    }
++    HRESULT STDMETHODCALLTYPE Load(HSTRING) override { return S_OK; }
++    HRESULT STDMETHODCALLTYPE Run() override {
++        HRESULT hr = resolve_paths();
++        if (FAILED(hr)) return hr;
++        factory(L"Windows.Gaming.Input.Gamepad", pads);
++        const GUID memory_iid = {0x5c6c279c, 0xd7ca, 0x4779, {0x91, 0x88, 0x40, 0x57, 0x21, 0x9c, 0xe6, 0x4c}};
++        HSTRING memory_name = nullptr;
++        const wchar_t *memory_class = L"Windows.System.MemoryManager";
++        if (SUCCEEDED(WindowsCreateString(memory_class, static_cast<UINT32>(wcslen(memory_class)), &memory_name))) {
++            RoGetActivationFactory(memory_name, memory_iid, reinterpret_cast<void **>(memory_manager.ReleaseAndGetAddressOf()));
++            WindowsDeleteString(memory_name);
++        }
++        engine_result = engine_main();
++        return S_OK;
++    }
++    HRESULT STDMETHODCALLTYPE Uninitialize() override {
++        if (core_window && has_closed) core_window->remove_Closed(closed);
++        if (core_window && has_key) core_window->remove_KeyDown(key);
++        if (app_view && has_activated) app_view->remove_Activated(activated);
++        has_closed = has_key = has_activated = false;
++        memory_manager.Reset(); active_pad.Reset(); pads.Reset(); dispatcher.Reset(); core_window.Reset(); app_view.Reset();
++        return S_OK;
++    }
++};
++class ViewSource final : public InspectableObject<AC::IFrameworkViewSource> {
++    HRESULT STDMETHODCALLTYPE CreateView(AC::IFrameworkView **view) override {
++        if (!view) return E_POINTER;
++        *view = new View;
++        return S_OK;
++    }
++};
++}
++
++namespace UWP {
++int run(int (*p_main)()) {
++    HRESULT hr = RoInitialize(RO_INIT_MULTITHREADED);
++    if (FAILED(hr)) return static_cast<int>(hr);
++    engine_main = p_main;
++    {
++        ComPtr<AC::ICoreApplication> app;
++        hr = factory(L"Windows.ApplicationModel.Core.CoreApplication", app);
++        if (SUCCEEDED(hr)) {
++            ComPtr<Suspending> suspend; suspend.Attach(new Suspending);
++            ComPtr<Resuming> resume; resume.Attach(new Resuming);
++            EventRegistrationToken st{}, rt{};
++            bool hs = SUCCEEDED(app->add_Suspending(suspend.Get(), &st));
++            bool hr_event = SUCCEEDED(app->add_Resuming(resume.Get(), &rt));
++            if (hs && hr_event) {
++                ComPtr<ViewSource> source; source.Attach(new ViewSource);
++                hr = app->Run(source.Get());
++            } else hr = E_FAIL;
++            if (hs) app->remove_Suspending(st);
++            if (hr_event) app->remove_Resuming(rt);
++        }
++    }
++    RoUninitialize();
++    return FAILED(hr) ? static_cast<int>(hr) : engine_result;
++}
++void pump() {
++    if (dispatcher && FAILED(dispatcher->ProcessEvents(UC::CoreProcessEventsOption_ProcessAllIfPresent))) is_closed = true;
++}
++bool closed() { return is_closed; }
++bool suspended() { return is_suspended; }
++bool visible() {
++    boolean value = false;
++    return core_window && SUCCEEDED(core_window->get_Visible(&value)) && value;
++}
++void set_suspend_callback(void (*p_callback)(bool)) { suspend_callback = p_callback; }
++IUnknown *window() { return core_window.Get(); }
++void size(int &width, int &height) {
++    WF::Rect bounds{};
++    if (core_window && SUCCEEDED(core_window->get_Bounds(&bounds))) {
++        width = static_cast<int>(bounds.Width); height = static_cast<int>(bounds.Height);
++    } else width = height = 0;
++}
++const std::wstring &installed_path() { return package_path; }
++const std::wstring &local_path() { return data_path; }
++bool read_pad(Pad &out) {
++    out = Pad{};
++    ComPtr<WF::Collections::IVectorView<GI::Gamepad *>> list;
++    UINT32 count = 0;
++    if (!pads || FAILED(pads->get_Gamepads(list.GetAddressOf())) ||
++        FAILED(list->get_Size(&count)) || count == 0) { active_pad.Reset(); return false; }
++    ComPtr<GI::IGamepad> pad;
++    if (FAILED(list->GetAt(0, pad.GetAddressOf()))) { active_pad.Reset(); return false; }
++    GI::GamepadReading reading{};
++    if (FAILED(pad->GetCurrentReading(&reading))) { active_pad.Reset(); return false; }
++    active_pad = pad;
++    out.identity = reinterpret_cast<uintptr_t>(pad.Get());
++    out.buttons = static_cast<uint32_t>(reading.Buttons);
++    out.lt = reading.LeftTrigger; out.rt = reading.RightTrigger;
++    out.lx = reading.LeftThumbstickX; out.ly = reading.LeftThumbstickY;
++    out.rx = reading.RightThumbstickX; out.ry = reading.RightThumbstickY;
++    return true;
++}
++bool memory_budget(uint64_t &used, uint64_t &limit) {
++    used = limit = 0;
++    return memory_manager && SUCCEEDED(memory_manager->get_AppMemoryUsage(&used)) &&
++        SUCCEEDED(memory_manager->get_AppMemoryUsageLimit(&limit)) && limit > 0;
++}
++}
+diff --git a/platform/uwp/uwp_runtime.h b/platform/uwp/uwp_runtime.h
+new file mode 100644
+index 0000000..6a21684
+--- /dev/null
++++ b/platform/uwp/uwp_runtime.h
+@@ -0,0 +1,24 @@
++#pragma once
++#include <cstdint>
++#include <string>
++struct IUnknown;
++
++namespace UWP {
++struct Pad {
++    uintptr_t identity = 0;
++    uint32_t buttons = 0;
++    double lt = 0, rt = 0, lx = 0, ly = 0, rx = 0, ry = 0;
++};
++int run(int (*p_main)());
++void pump();
++bool closed();
++bool visible();
++bool suspended();
++void set_suspend_callback(void (*p_callback)(bool));
++IUnknown *window();
++void size(int &r_width, int &r_height);
++const std::wstring &installed_path();
++const std::wstring &local_path();
++bool read_pad(Pad &r_pad);
++bool memory_budget(uint64_t &r_used, uint64_t &r_limit);
++}
