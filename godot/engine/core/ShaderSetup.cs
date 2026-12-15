@@ -23,7 +23,8 @@ namespace Engine.Core;
 /// <para>
 /// Godot compiles a shader again for each of the ways it is drawn. A 2D shader is drawn in each of the ways Godot draws
 /// a thing (a rectangle, a nine-patch, a primitive, a polygon, a multimesh), each lit by a light that casts shadows and
-/// unlit; a 3D shader is drawn as one mesh and as a multimesh, in a scene lit as the game's 3D scenes are, by a light
+/// unlit; a 3D shader is drawn as one mesh, as the game draws its things in depth (none with a multimesh), in a scene
+/// lit as the game's 3D scenes are, by a light
 /// from one way over light from all about. Shaders of mods (a filter's) are read as the game runs and compiled as
 /// they are chosen.
 /// </para>
@@ -311,19 +312,16 @@ public partial class ShaderSetup : Control
         }
     }
 
-    /// <summary>Draws a 3D material on one mesh and on a multimesh.</summary>
+    /// <summary>
+    /// Draws a 3D material on a mesh, as the game draws its things in depth. Nothing of the game draws with a multimesh,
+    /// so it has no variant of one to draw, and the Android engine leaves the class out with every other the game does
+    /// not use (tools/android-engine/BuildProfile.cs): made here, it crashed the handheld before play (#4952).
+    /// </summary>
     private void DrawDeep(Material? material)
     {
         var mesh = new MeshInstance3D { Name = "Mesh", Mesh = _mesh, MaterialOverride = material };
-        var many = new MultiMeshInstance3D
-        {
-            Name = "Many", MaterialOverride = material,
-            Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = _mesh, InstanceCount = 1 },
-        };
         _deep.AddChild(mesh);
-        _deep.AddChild(many);
         _deepDrawn.Add(mesh);
-        _deepDrawn.Add(many);
     }
 
     /// <summary>Shows how far the drawing has come: the words, the bar and the share done.</summary>
