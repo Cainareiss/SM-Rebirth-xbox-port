@@ -11,13 +11,57 @@ internal enum Role
     WayIn,
 }
 
-/// <summary>An end of a room the map joins anew.</summary>
 /// <summary>
 /// An end of sand of a cluster: the cluster, the end, the cell it lies in where the cluster lies unmoved, and the way
 /// out of it to the cell it meets.
 /// </summary>
-internal sealed record SandEnd(List<string> Cluster, End End, (int X, int Y) At, (int X, int Y) Out);
+internal sealed record SandEnd(Cluster Cluster, End End, (int X, int Y) At, (int X, int Y) Out);
 
+/// <summary>
+/// Rooms that move together on the map, and all that is fixed of them, worked out once as the world is read, so that a
+/// map laying them asks nothing of them twice: their ends, their ends of sand, their cells where they lie unmoved with
+/// the box about them and their sums, the areas their landmarks begin, and which of the world's rooms they hold.
+/// </summary>
+internal sealed class Cluster
+{
+    public required int Id { get; init; }
+
+    /// <summary>Its rooms' scenes, in the order the world lists them.</summary>
+    public required List<string> Scenes { get; init; }
+
+    /// <summary>Every end of its rooms, room by room.</summary>
+    public required End[] Ends { get; init; }
+
+    /// <summary>The keys of its ends, as <see cref="Ends"/> lists them.</summary>
+    public required int[] Keys { get; init; }
+
+    /// <summary>Its ends of sand, which name it: set once it is made.</summary>
+    public SandEnd[] Sand { get; set; } = [];
+
+    /// <summary>Its cells where it lies unmoved.</summary>
+    public required HashSet<(int X, int Y)> Cells { get; init; }
+
+    /// <summary>The box about its cells where it lies unmoved.</summary>
+    public required (int X0, int Y0, int X1, int Y1) Box { get; init; }
+
+    /// <summary>The sums of its cells' columns and rows where it lies unmoved.</summary>
+    public required (long X, long Y) Sum { get; init; }
+
+    /// <summary>The areas its landmarks begin, by their numbers, room by room.</summary>
+    public required int[] Landmarks { get; init; }
+
+    /// <summary>Whether it is a landmark or has an end of a rare kind, sand or an elevator's (the Toilet aside).</summary>
+    public required bool Rare { get; init; }
+
+    public required bool HoldsLandingSite { get; init; }
+
+    public required bool HoldsMotherBrain { get; init; }
+
+    /// <summary>Whether it holds a room that stays as it is, or is the Toilet, laid only with the room it crosses: it is not laid as itself.</summary>
+    public required bool Stays { get; init; }
+}
+
+/// <summary>An end of a room the map joins anew.</summary>
 internal sealed record End(Exit Exit, Role Role)
 {
     /// <summary>What the end is, by its kind and the way it faces (<see cref="World.Key"/>).</summary>
@@ -28,6 +72,29 @@ internal sealed record End(Exit Exit, Role Role)
 
     /// <summary>The cell of its room it is in, as Map Rando's room maps place it (<see cref="World.EndCell"/>).</summary>
     public (int X, int Y) Cell { get; set; }
+}
+
+/// <summary>
+/// The arrays and stack the escape's walks are worked out in, one a layout's, so that no walk makes its own: each walk's
+/// answer is its own array, until that walk is asked again.
+/// </summary>
+internal sealed class EscapeScratch
+{
+    public bool[] Reached = [];
+    public bool[] Homeward = [];
+    public int[] First = [];
+    public int[] Next = [];
+    public readonly Stack<int> Todo = new();
+
+    /// <summary><paramref name="array"/> of <paramref name="length"/>, cleared: made the first time, and again only for another length.</summary>
+    public T[] Sized<T>(ref T[] array, int length)
+    {
+        if (array.Length != length)
+            array = new T[length];
+        else
+            Array.Clear(array);
+        return array;
+    }
 }
 
 /// <summary>The escape's timings (escape.json): whether a world's ship is reached from Mother Brain's room, as Map Rando asks.</summary>
@@ -80,14 +147,16 @@ internal sealed class Escape
     public int Ship { get; }
 
     /// <summary>
-    /// Every end the escape comes to from Mother Brain's room, as the world's exits lead: whether each end, by its number,
-    /// is one.
+    /// Every end the escape comes to from Mother Brain's room, as the world's exits lead, but for the exits
+    /// <paramref name="joined"/> leads anew: whether each end, by its number, is one. Worked out in
+    /// <paramref name="scratch"/>, whose <see cref="EscapeScratch.Reached"/> it is, until it is asked again.
     /// </summary>
-    public bool[] EndsReached(int[] leads, Dictionary<int, int>? joined = null)
+    public bool[] EndsReached(int[] leads, EscapeScratch scratch, Dictionary<int, int>? joined = null)
     {
         (int[][] across, _) = Tables();
-        bool[] seen = new bool[across.Length];
-        var todo = new Stack<int>();
+        bool[] seen = scratch.Sized(ref scratch.Reached, across.Length);
+        Stack<int> todo = scratch.Todo;
+        todo.Clear();
         seen[Start] = true;
         todo.Push(Start);
         while (todo.Count > 0)
@@ -115,18 +184,19 @@ internal sealed class Escape
         return seen;
     }
 
-    public bool Reached(int[] leads) => EndsReached(leads)[Ship];
-
     /// <summary>Whether the ship is reached as <paramref name="leads"/> say, but for the exits <paramref name="joined"/> leads anew.</summary>
-    public bool Reached(int[] leads, Dictionary<int, int> joined) => EndsReached(leads, joined)[Ship];
+    public bool Reached(int[] leads, EscapeScratch scratch, Dictionary<int, int>? joined = null) => EndsReached(leads, scratch, joined)[Ship];
 
-    /// <summary>Every end the escape comes to the ship from, as the world's exits lead: whether each end, by its number, is one.</summary>
-    public bool[] ToShip(int[] leads)
+    /// <summary>
+    /// Every end the escape comes to the ship from, as the world's exits lead: whether each end, by its number, is one.
+    /// Worked out in <paramref name="scratch"/>, whose <see cref="EscapeScratch.Homeward"/> it is, until it is asked again.
+    /// </summary>
+    public bool[] ToShip(int[] leads, EscapeScratch scratch)
     {
         (_, int[][] back) = Tables();
-        int[] first = new int[back.Length];
+        int[] first = scratch.Sized(ref scratch.First, back.Length);
         Array.Fill(first, -1);
-        int[] next = new int[leads.Length];
+        int[] next = scratch.Sized(ref scratch.Next, leads.Length);
         for (int exit = 0; exit < leads.Length; exit++)
         {
             if (leads[exit] < 0)
@@ -135,8 +205,9 @@ internal sealed class Escape
             first[leads[exit]] = exit;
         }
 
-        bool[] seen = new bool[back.Length];
-        var todo = new Stack<int>();
+        bool[] seen = scratch.Sized(ref scratch.Homeward, back.Length);
+        Stack<int> todo = scratch.Todo;
+        todo.Clear();
         seen[Ship] = true;
         todo.Push(Ship);
         while (todo.Count > 0)
@@ -396,56 +467,101 @@ internal sealed class World
 
         Keys = _keys.Count;
         FollowersOf = Follows.GroupBy(follow => follow.Main).ToDictionary(group => group.Key, group => group.Select(follow => follow.Exit).ToList());
-        EndKeys = new Dictionary<List<string>, int[]>(ReferenceEqualityComparer.Instance);
-        RareOf = new Dictionary<List<string>, bool>(ReferenceEqualityComparer.Instance);
-        foreach (List<string> members in Clusters.Values)
-            EndKeys[members] = [.. members.SelectMany(scene => Ends[scene]).Select(end => end.Key)];
-        Rare = Clusters.Keys.ToDictionary(root => root, root => Clusters[root].Any(scene => Landmarks.ContainsKey(scene))
+        var rare = Clusters.Keys.ToDictionary(root => root, root => Clusters[root].Any(scene => Landmarks.ContainsKey(scene))
             || Clusters[root].Any(scene => Ends[scene].Any(end => end.Role != Role.Door || Kind(end.Exit, end.Role).Name == "elevator")), StringComparer.Ordinal);
-        foreach (List<string> members in Clusters.Values)
-            RareOf[members] = Rare[ClusterOf[members[0]]];
 
-        // Each cluster's ends of sand and cells where they lie unmoved, and every end of sand by its key, cluster by
-        // cluster in the order of Clusters: worked out once, for the map's checks of its ways through sand (#4949).
-        SandOf = new Dictionary<List<string>, SandEnd[]>(ReferenceEqualityComparer.Instance);
-        CellsOf = new Dictionary<List<string>, HashSet<(int X, int Y)>>(ReferenceEqualityComparer.Instance);
-        var byKey = new Dictionary<int, List<SandEnd>>();
-        foreach (List<string> members in Clusters.Values)
+        // Each cluster and all that is fixed of it, in the order of Clusters, and then its ends of sand, which name it, and
+        // every end of sand by its key: worked out once, for every map laid (#4949).
+        var clusters = new List<Cluster>(Clusters.Count);
+        foreach ((string root, List<string> members) in Clusters)
         {
-            var sand = new List<SandEnd>();
             var cells = new HashSet<(int X, int Y)>();
+            (int X0, int Y0, int X1, int Y1) box = (int.MaxValue, int.MaxValue, int.MinValue, int.MinValue);
+            (long X, long Y) sum = (0, 0);
             foreach (string scene in members)
             {
                 Room room = Rooms[scene];
                 foreach ((int x, int y) in room.Shape)
-                    cells.Add((room.Cell.X + x, room.Cell.Y + y));
+                {
+                    (int X, int Y) cell = (room.Cell.X + x, room.Cell.Y + y);
+                    cells.Add(cell);
+                    box = (Math.Min(box.X0, cell.X), Math.Min(box.Y0, cell.Y), Math.Max(box.X1, cell.X), Math.Max(box.Y1, cell.Y));
+                    sum = (sum.X + cell.X, sum.Y + cell.Y);
+                }
+            }
+
+            clusters.Add(new Cluster
+            {
+                Id = clusters.Count,
+                Scenes = members,
+                Ends = [.. members.SelectMany(scene => Ends[scene])],
+                Keys = [.. members.SelectMany(scene => Ends[scene]).Select(end => end.Key)],
+                Cells = cells,
+                Box = box,
+                Sum = sum,
+                Landmarks = [.. members.Where(Landmarks.ContainsKey).Select(scene => Array.IndexOf(Areas, Landmarks[scene]))],
+                Rare = rare[root],
+                HoldsLandingSite = members.Contains(LandingSite),
+                HoldsMotherBrain = members.Contains(MotherBrain),
+                Stays = members.Any(Kept.Contains) || members.Contains(Toilet),
+            });
+        }
+
+        var byKey = new List<SandEnd>?[Keys];
+        foreach (Cluster cluster in clusters)
+        {
+            var sand = new List<SandEnd>();
+            foreach (string scene in cluster.Scenes)
+            {
+                Room room = Rooms[scene];
                 foreach (End end in Ends[scene])
                 {
                     if (end.Role == Role.Door)
                         continue;
-                    var each = new SandEnd(members, end, (room.Cell.X + end.Cell.X, room.Cell.Y + end.Cell.Y), WayOut(end.Exit.Travel));
+                    var each = new SandEnd(cluster, end, (room.Cell.X + end.Cell.X, room.Cell.Y + end.Cell.Y), WayOut(end.Exit.Travel));
                     sand.Add(each);
-                    if (!byKey.TryGetValue(end.Key, out List<SandEnd>? ofKey))
-                        byKey[end.Key] = ofKey = [];
-                    ofKey.Add(each);
+                    (byKey[end.Key] ??= []).Add(each);
                 }
             }
 
-            SandOf[members] = [.. sand];
-            CellsOf[members] = cells;
+            cluster.Sand = [.. sand];
         }
 
-        SandByKey = byKey.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        ClusterList = [.. clusters];
+        SandByKey = [.. byKey.Select(ofKey => ofKey?.ToArray() ?? [])];
+        Laid = [.. clusters.Where(cluster => !cluster.Stays)];
+        LandingCluster = clusters.Single(cluster => cluster.HoldsLandingSite);
+        ClusterOfScene = new Dictionary<string, Cluster>(StringComparer.Ordinal);
+        foreach (Cluster cluster in clusters)
+        {
+            foreach (string scene in cluster.Scenes)
+                ClusterOfScene[scene] = cluster;
+        }
+
+        ShapeOf = Rooms.ToDictionary(pair => pair.Key, pair => pair.Value.Shape.ToHashSet(), StringComparer.Ordinal);
+        ToiletGaps = [.. between];
     }
 
-    /// <summary>Each cluster's ends of sand, by the cluster.</summary>
-    public Dictionary<List<string>, SandEnd[]> SandOf { get; }
+    /// <summary>Every cluster, in the order of <see cref="Clusters"/>.</summary>
+    public Cluster[] ClusterList { get; }
 
-    /// <summary>Each cluster's cells where its rooms lie unmoved, by the cluster.</summary>
-    public Dictionary<List<string>, HashSet<(int X, int Y)>> CellsOf { get; }
+    /// <summary>The clusters a map lays itself, in the order of <see cref="Clusters"/>: those that do not stay as they are.</summary>
+    public Cluster[] Laid { get; }
+
+    /// <summary>The cluster that holds the Landing Site, which a map grows from.</summary>
+    public Cluster LandingCluster { get; }
+
+    /// <summary>The cluster each room is in.</summary>
+    public Dictionary<string, Cluster> ClusterOfScene { get; }
+
+    /// <summary>Each room's cells where it lies within its own map, as a set.</summary>
+    public Dictionary<string, HashSet<(int X, int Y)>> ShapeOf { get; }
+
+    /// <summary>The rows of the Toilet's column between its own cells, which it crosses another room through.</summary>
+    public int[] ToiletGaps { get; }
 
     /// <summary>Every end of sand of the clusters, by its key.</summary>
-    public Dictionary<int, SandEnd[]> SandByKey { get; }
+    public SandEnd[][] SandByKey { get; }
 
     public Scenes Scenes { get; }
 
@@ -480,17 +596,8 @@ internal sealed class World
     /// <summary>How many of its room's other ends each end opens.</summary>
     public int[] Opens { get; }
 
-    /// <summary>Whether a cluster, by its first room, is a landmark or has an end of a rare kind, sand or an elevator's (the Toilet aside).</summary>
-    public Dictionary<string, bool> Rare { get; }
-
     /// <summary>How many kinds of end there are, by the way they face (<see cref="End.Key"/>).</summary>
     public int Keys { get; }
-
-    /// <summary>The keys of every end of each cluster's rooms, by the cluster.</summary>
-    public Dictionary<List<string>, int[]> EndKeys { get; }
-
-    /// <summary>Whether each cluster is rare (<see cref="Rare"/>), by the cluster.</summary>
-    public Dictionary<List<string>, bool> RareOf { get; }
 
     public static (int X, int Y) WayOut(int travel) => WaysOut[travel];
 

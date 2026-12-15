@@ -43,7 +43,7 @@ internal static partial class Program
     /// <summary>The most maps begun for each map asked for, before the run gives up.</summary>
     private const int Tries = 3000;
 
-    /// <summary>The most maps a round of judging is made for.</summary>
+    /// <summary>How many maps are kept between each writing of the pool, so that a run stopped part way keeps those it made.</summary>
     private const int Round = 25;
 
     /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
@@ -105,73 +105,123 @@ internal static partial class Program
         List<PoolMap> pool = File.Exists(output) ? MapPool.Read(File.ReadAllText(output)).Maps : [];
         var seen = new HashSet<string>(pool.Select(Key), StringComparer.Ordinal);
         int first = seed ?? pool.Count;
-        Console.WriteLine($"{world.Rooms.Count} rooms in {world.Clusters.Count} clusters, {world.Ends.Values.Sum(ends => ends.Count)} ends joined anew, "
+        Console.WriteLine($"{world.Rooms.Count} rooms in {world.ClusterList.Length} clusters, {world.Ends.Values.Sum(ends => ends.Count)} ends joined anew, "
             + $"{world.Kept.Count} kept, {world.Follows.Count} following their door; {pool.Count} maps held in {Path.GetRelativePath(root, output)}, "
             + $"seed {first}, {workers} workers; read in {watch.Elapsed.TotalSeconds:F1} s");
         var rng = new Random(first);
         var maps = new List<PoolMap>();
-        int tries = 0;
         var failed = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        var options = new ParallelOptions { MaxDegreeOfParallelism = workers };
-        while (maps.Count < count)
+        int most = count * Tries;
+
+        // Each worker lays and judges maps, one after another, each from the next seed drawn, and hands on what each came
+        // to; this thread takes them in the order their seeds were drawn, so that the maps made do not hang on which worker
+        // made them or when, and keeps those that pass as they come. No worker waits on another or on the keeping.
+        int drawn = 0;
+        bool stopped = false;
+        object drawing = new();
+        using var results = new BlockingCollection<(int At, Outcome Outcome)>();
+        Task[] working = [.. Enumerable.Range(0, workers).Select(_ => Task.Factory.StartNew(() =>
         {
-            var candidates = new List<PoolMap>();
-            // Twice as many candidates as maps still wanted are judged at once, at most twice a round's, so that a run
-            // stopped part way keeps the maps of the rounds it judged.
-            while (candidates.Count < 2 * Math.Min(count - maps.Count, Round))
+            var layout = new Layout(world);
+            try
             {
-                if (tries >= count * Tries)
-                    throw new InvalidOperationException($"Only {maps.Count} maps could be made in {tries} tries ({Counts(failed)}); the pool holds those made before.");
-                // Each map's seed is drawn in order, so that the maps made do not hang on which worker makes them.
-                int[] seeds = [.. Enumerable.Range(0, workers * 4).Select(_ => rng.Next())];
-                tries += seeds.Length;
-                var outcomes = new (string Outcome, PoolMap? Map)[seeds.Length];
-                Parallel.For(0, seeds.Length, options, at => outcomes[at] = Attempt(world, seeds[at]));
-                foreach ((string outcome, PoolMap? map) in outcomes)
+                while (true)
                 {
-                    failed[outcome] = failed.GetValueOrDefault(outcome) + 1;
-                    if (map is not null && seen.Add(Key(map)))
-                        candidates.Add(map);
+                    int at, seed;
+                    lock (drawing)
+                    {
+                        if (stopped || drawn >= most)
+                            return;
+                        (at, seed) = (drawn++, rng.Next());
+                    }
+
+                    results.Add((at, Attempt(world, judge, layout, seed)));
+                }
+            }
+            catch
+            {
+                // A worker that fails stops every other, and its failure is thrown where they are waited for.
+                lock (drawing)
+                    stopped = true;
+                throw;
+            }
+        }, TaskCreationOptions.LongRunning))];
+        // Once every worker has stopped, nothing more comes, a worker that failed among them.
+        _ = Task.WhenAll(working).ContinueWith(_ => results.CompleteAdding(), TaskScheduler.Default);
+
+        var waiting = new Dictionary<int, Outcome>();
+        int tries = 0, written = 0;
+        foreach ((int at, Outcome outcome) in results.GetConsumingEnumerable())
+        {
+            waiting[at] = outcome;
+            while (maps.Count < count && waiting.Remove(tries, out Outcome? taken))
+            {
+                tries++;
+                failed[taken.Failure] = failed.GetValueOrDefault(taken.Failure) + 1;
+                if (taken.Map is { } map && seen.Add(Key(map)))
+                {
+                    if (taken.Passes)
+                        maps.Add(map);
+                    else
+                        Console.WriteLine($"[judge] the map of try {tries} fails: {taken.Verdict}");
                 }
 
-                Console.WriteLine($"{tries} tries: {Counts(failed)}; {candidates.Count} candidates; {watch.Elapsed.TotalSeconds:F0} s");
+                if (tries % (workers * 4) == 0)
+                    Console.WriteLine($"{tries} tries: {Counts(failed)}; {maps.Count} maps; {watch.Elapsed.TotalSeconds:F0} s");
+                // Written as maps are made, so that a run stopped part way keeps them.
+                if (maps.Count - written >= Round)
+                {
+                    Write(output, [.. pool, .. maps]);
+                    written = maps.Count;
+                    Console.WriteLine($"{maps.Count} of {count} maps made; {pool.Count + maps.Count} in the pool; {watch.Elapsed.TotalSeconds:F0} s");
+                }
             }
 
-            var verdicts = new ConcurrentDictionary<int, (bool Passes, string Verdict)>();
-            Parallel.For(0, candidates.Count, options, at => verdicts[at] = judge.Passes(candidates[at], at));
-            List<int> passed = [.. Enumerable.Range(0, candidates.Count).Where(at => verdicts[at].Passes)];
-            foreach (int at in Enumerable.Range(0, candidates.Count).Where(at => !verdicts[at].Passes))
-                Console.WriteLine($"[judge] candidate {at} fails: {verdicts[at].Verdict}");
-            Console.WriteLine($"{passed.Count} of {candidates.Count} candidates pass the judge");
-            maps.AddRange(passed.Take(count - maps.Count).Select(at => candidates[at]));
-            // Written as each round is judged, so that a run stopped part way keeps the maps it made.
-            Write(output, [.. pool, .. maps]);
-            Console.WriteLine($"{maps.Count} of {count} maps made; {pool.Count + maps.Count} in the pool; {watch.Elapsed.TotalSeconds:F0} s");
+            if (maps.Count >= count)
+                break;
         }
 
+        lock (drawing)
+            stopped = true;
+        // A worker's failure is the run's: it is thrown here, whole.
+        Task.WaitAll(working);
+        if (maps.Count < count)
+            throw new InvalidOperationException($"Only {maps.Count} maps could be made in {tries} tries ({Counts(failed)}); the pool holds those made before.");
+        Write(output, [.. pool, .. maps]);
         Console.WriteLine($"{maps.Count} maps added in {tries} tries to the {pool.Count} held: {pool.Count + maps.Count} in "
             + $"{Path.GetRelativePath(root, output)} ({new FileInfo(output).Length / 1024} KiB), in {watch.Elapsed.TotalSeconds:F0} s");
         return 0;
     }
 
-    /// <summary>One map begun from <paramref name="seed"/>: what it failed by, or "made" and the map written.</summary>
-    private static (string Outcome, PoolMap? Map) Attempt(World world, int seed)
+    /// <summary>
+    /// What one map begun from a seed came to: what it failed by, or "made", the map written and whether the judge passes
+    /// it, and why not.
+    /// </summary>
+    private sealed record Outcome(string Failure, PoolMap? Map = null, bool Passes = false, string Verdict = "");
+
+    /// <summary>
+    /// One map begun from <paramref name="seed"/>, laid with <paramref name="layout"/>, a worker's own: what it failed by,
+    /// or "made" and the map written and judged, its fills drawn from the same seed.
+    /// </summary>
+    private static Outcome Attempt(World world, Judge judge, Layout layout, int seed)
     {
-        var layout = new Layout(world, new Random(seed));
+        layout.Begin(new Random(seed));
         if (!layout.Grow())
-            return ("grow: " + layout.Failure, null);
+            return new("grow: " + layout.Failure);
         if (!layout.JoinsEverySand())
-            return ("sand", null);
+            return new("sand");
         if (!layout.AreasLargeEnough())
-            return ("areas", null);
+            return new("areas");
         int[] leads = layout.Leads();
         if (!world.Logic.Reached(leads).Finishes)
-            return ("unfinishable", null);
+            return new("unfinishable");
         if (!world.Logic.ReachesAnItemAndBack(leads))
-            return ("item from the ship", null);
-        if (!world.Escape.Reached(leads))
-            return ("escape", null);
-        return ("made", layout.Written());
+            return new("item from the ship");
+        if (!world.Escape.Reached(leads, layout.EscapeWork))
+            return new("escape");
+        PoolMap map = layout.Written();
+        (bool passes, string verdict) = judge.Passes(map, seed);
+        return new("made", map, passes, verdict);
     }
 
     private static string Counts(SortedDictionary<string, int> failed) => string.Join(", ", failed.Select(pair => $"{pair.Key} {pair.Value}"));
