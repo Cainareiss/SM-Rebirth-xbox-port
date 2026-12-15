@@ -1,0 +1,82 @@
+name: Discord sync
+
+# Mirrors each newly opened issue into the Discord bugs forum, as the Kairo repositories do and with their script: the
+# issue becomes a post, and its edits, comments, closing and reopening follow it there. An issue opened before this
+# workflow has no post, and its events are passed over; a manual run makes one for it.
+#
+# The Discord message IDs are committed to the discord-sync branch, not to main as Kairo's are: every commit on main is
+# announced in Discord as a version (tools/discord-updates.md).
+on:
+  issues:
+    types: [opened, edited, closed, reopened]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: 'Issue number to reconcile with its Discord post'
+        required: true
+
+permissions:
+  contents: write
+  issues: read
+
+jobs:
+  sync:
+    # issue_comment also fires for pull request comments; only issues are mirrored.
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-24.04
+    # Runs for one issue wait for each other. One that a newer one replaces is not lost: each reconciles the whole issue.
+    concurrency:
+      group: discord-sync-${{ github.event.issue.number || inputs.issue }}
+      cancel-in-progress: false
+    env:
+      ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
+      EVENT_ACTION: ${{ github.event.action || 'manual' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: discord-sync
+          path: state
+      - id: mirrored
+        name: Pass over an issue that has no post
+        run: |
+          case "$EVENT_ACTION" in
+            opened|manual) run=true ;;
+            *) if [ -e "state/issues/$ISSUE_NUMBER/thread.json" ]; then run=true; else run=false; fi ;;
+          esac
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: ${{ steps.mirrored.outputs.run == 'true' }}
+        with:
+          repository: MrJackSpade/Kairo
+          ref: cb5b005369b693775b198926f8cd4f54838e37b5
+          path: kairo
+          sparse-checkout: .github/actions/discord-sync
+      - name: Mirror to Discord
+        if: ${{ steps.mirrored.outputs.run == 'true' }}
+        env:
+          # Kairo has a second forum for the owner's own issues; here every issue goes to the one.
+          DISCORD_FORUM_WEBHOOK: ${{ secrets.DISCORD_BUGS_WEBHOOK_URL }}
+          DISCORD_OWNER_WEBHOOK: ${{ secrets.DISCORD_BUGS_WEBHOOK_URL }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_SYNC_STATE: state/issues
+          GITHUB_TOKEN: ${{ github.token }}
+          SYNC_ISSUE: ${{ inputs.issue }}
+        run: python3 kairo/.github/actions/discord-sync/sync.py
+      # Runs even when the sync step fails, so the IDs of messages already posted are never lost.
+      - name: Commit sync state
+        if: ${{ !cancelled() && steps.mirrored.outputs.run == 'true' }}
+        working-directory: state
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A .
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "Discord sync: $GITHUB_EVENT_NAME $EVENT_ACTION #$ISSUE_NUMBER"
+          # Another issue's sync may have pushed first. Each run touches only its own issue's files: rebase and resend.
+          until git push origin HEAD:discord-sync 2> "$RUNNER_TEMP/push.err"; do
+            cat "$RUNNER_TEMP/push.err"
+            grep -qE 'fetch first|non-fast-forward|cannot lock ref' "$RUNNER_TEMP/push.err" || exit 1
+            git pull -q --rebase origin discord-sync
+          done
