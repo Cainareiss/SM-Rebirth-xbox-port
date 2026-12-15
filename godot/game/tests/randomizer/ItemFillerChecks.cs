@@ -11,8 +11,9 @@ namespace Game.Tests.Randomizer;
 public sealed class ItemFillerChecks
 {
     /// <summary>
-    /// Over the maps of the pool, each with its doors dealt, as many worlds as are made are whole: every item of the world
-    /// placed once, all the kinds of item found, and the game finished by a player taking what they come to.
+    /// The first worlds made over the maps of the pool, each with its doors dealt, are whole: every item of the world placed
+    /// once, and the game finished by a player taking what they come to. Most tries are thrown away, as Map Rando throws its own:
+    /// some one in twenty is made.
     /// </summary>
     [Check]
     public void WorldsOfMapAreFilledWholeAndFinishable()
@@ -27,11 +28,12 @@ public sealed class ItemFillerChecks
         int made = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         List<PoolMap> maps = RandomizerFiles.Maps(content).Maps;
-        const int tried = 40;
-        for (int at = 0; at < tried; at++)
+        const int wanted = 3;
+        int tried = 0;
+        for (int at = 0; at < maps.Count && made < wanted; at++, tried++)
         {
             var random = new Random(at);
-            Dictionary<ExitRef, ExitRef?> leads = maps[at % maps.Count].LeadsIn(index.Exits.Select(exit => exit.Ref));
+            Dictionary<ExitRef, ExitRef?> leads = maps[at].LeadsIn(index.Exits.Select(exit => exit.Ref));
             ExitRef? LeadsTo(ExitRef exit) => leads.TryGetValue(exit, out ExitRef? to) ? to : null;
             var world = new LogicWorld(logic, LeadsTo, rules.Deal(LeadsTo, settings.DoorCounts(), random));
             if (ItemFiller.Fill(world, index.ItemTypes, file => types[file], settings, random, new Budget(settings.Seconds)) is not { } laid)
@@ -42,6 +44,6 @@ public sealed class ItemFillerChecks
         }
 
         GD.Print($"{made} of {tried} worlds filled, in {clock.Elapsed.TotalSeconds:F1} s");
-        Expect.True(made > 0, "some world is filled");
+        Expect.Equal(wanted, made);
     }
 }
