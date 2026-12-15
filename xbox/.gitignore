@@ -1,0 +1,16 @@
+# Materiais locais de integração. Não publicar ROM ou arquivos dela derivados.
+game-payload/
+package/
+upstream/
+*.sfc
+*.smc
+*.pck
+*.msix
+*.msixbundle
+*.cer
+*.pfx
+*.p12
+*.pem
+Engine.dll
+__pycache__/
+*.pyc
