@@ -598,7 +598,7 @@ def receipt_body(body, receipt):
 
 def notification_payload(tag, url):
     version(tag)
-    return {"content": f"**Super Metroid {tag} is available**\nWindows x64 download:\n{url}",
+    return {"content": f"**Super Metroid {tag} is available**\nDownloads for Windows, Linux and Android:\n{url}",
             "allowed_mentions": {"parse": []}, "flags": 4}
 
 
