@@ -9,6 +9,15 @@ namespace Engine.Mods;
 /// </summary>
 public sealed class ModCode
 {
+#if TOOLS
+    // The editor loads the game's assembly from memory, so .NET knows no folder to find Luau's library in beside it. An
+    // exported game has it linked in, and asks for none.
+    static ModCode() =>
+        System.Runtime.InteropServices.NativeLibrary.SetDllImportResolver(typeof(LuauMod).Assembly, static (name, _, _) =>
+            System.Runtime.InteropServices.NativeLibrary.Load(Godot.ProjectSettings.GlobalizePath(
+                $"res://.godot/mono/temp/bin/Debug/{(OperatingSystem.IsWindows() ? name + ".dll" : $"lib{name}.so")}")));
+#endif
+
     private readonly Dictionary<string, ModThings> _byFolder = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (ModThings Things, int Module)> _files = new(StringComparer.Ordinal);
 
