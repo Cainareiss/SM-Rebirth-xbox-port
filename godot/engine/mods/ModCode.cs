@@ -12,10 +12,13 @@ public sealed class ModCode
 #if TOOLS
     // The editor loads the game's assembly from memory, so .NET knows no folder to find Luau's library in beside it. An
     // exported game has it linked in, and asks for none.
-    static ModCode() =>
-        System.Runtime.InteropServices.NativeLibrary.SetDllImportResolver(typeof(LuauMod).Assembly, static (name, _, _) =>
-            System.Runtime.InteropServices.NativeLibrary.Load(Godot.ProjectSettings.GlobalizePath(
-                $"res://.godot/mono/temp/bin/Debug/{(OperatingSystem.IsWindows() ? name + ".dll" : $"lib{name}.so")}")));
+    static ModCode()
+    {
+        // Found once, as code is let go of after Godot has closed.
+        string folder = Godot.ProjectSettings.GlobalizePath("res://.godot/mono/temp/bin/Debug/");
+        nint library = System.Runtime.InteropServices.NativeLibrary.Load(folder + (OperatingSystem.IsWindows() ? "rebirth_luau.dll" : "librebirth_luau.so"));
+        System.Runtime.InteropServices.NativeLibrary.SetDllImportResolver(typeof(LuauMod).Assembly, (_, _, _) => library);
+    }
 #endif
 
     private readonly Dictionary<string, ModThings> _byFolder = new(StringComparer.OrdinalIgnoreCase);
