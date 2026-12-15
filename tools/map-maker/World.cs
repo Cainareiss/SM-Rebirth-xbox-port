@@ -29,6 +29,19 @@ internal sealed class Cluster
     /// <summary>Its rooms' scenes, in the order the world lists them.</summary>
     public required List<string> Scenes { get; init; }
 
+    /// <summary>Its rooms by their numbers (<see cref="World.RoomList"/>), as <see cref="Scenes"/> lists them.</summary>
+    public required int[] Rooms { get; init; }
+
+    /// <summary>Its cells where it lies unmoved, as a list.</summary>
+    public required (int X, int Y)[] CellList { get; init; }
+
+    /// <summary>Whether each cell of <see cref="Box"/> is one of its own, row by row across the box.</summary>
+    public required bool[] Mask { get; init; }
+
+    /// <summary>Whether the cell at <paramref name="x"/>, <paramref name="y"/>, where it lies unmoved, is one of its own.</summary>
+    public bool Covers(int x, int y) =>
+        x >= Box.X0 && x <= Box.X1 && y >= Box.Y0 && y <= Box.Y1 && Mask[(y - Box.Y0) * (Box.X1 - Box.X0 + 1) + x - Box.X0];
+
     /// <summary>Every end of its rooms, room by room.</summary>
     public required End[] Ends { get; init; }
 
@@ -64,6 +77,9 @@ internal sealed class Cluster
 /// <summary>An end of a room the map joins anew.</summary>
 internal sealed record End(Exit Exit, Role Role)
 {
+    /// <summary>Its room's number (<see cref="World.RoomList"/>).</summary>
+    public int Room { get; set; }
+
     /// <summary>What the end is, by its kind and the way it faces (<see cref="World.Key"/>).</summary>
     public int Key { get; set; }
 
@@ -324,6 +340,13 @@ internal sealed class World
                 throw new InvalidDataException($"{exit.Written} leads to {to}, which is no exit.");
         }
 
+        RoomList = [.. Rooms.Values];
+        RoomIdOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int id = 0; id < RoomList.Length; id++)
+            RoomIdOf[RoomList[id].Scene] = id;
+        ToiletRoom = RoomIdOf[Toilet];
+        MotherBrainRoom = RoomIdOf[MotherBrain];
+        EscapeDoorExit = scenes.Exits.Single(exit => exit.Ref == EscapeDoor).Id;
         Kept = [.. Rooms.Values.Where(room => KeptAreas.Contains(room.Area)).Select(room => room.Scene)];
         var parent = Rooms.Keys.ToDictionary(scene => scene, scene => scene, StringComparer.Ordinal);
         string Find(string scene)
@@ -431,6 +454,7 @@ internal sealed class World
 
         foreach (End end in Ends.Values.SelectMany(ends => ends))
         {
+            end.Room = RoomIdOf[end.Exit.Room];
             end.Key = KeyId(Key(end, false));
             end.MeetingKey = KeyId(Key(end, true));
             end.Cell = EndCell(end);
@@ -466,7 +490,10 @@ internal sealed class World
         }
 
         Keys = _keys.Count;
-        FollowersOf = Follows.GroupBy(follow => follow.Main).ToDictionary(group => group.Key, group => group.Select(follow => follow.Exit).ToList());
+        FollowersOf = new int[scenes.Exits.Count][];
+        Array.Fill(FollowersOf, []);
+        foreach (IGrouping<int, (int Exit, int Main)> group in Follows.GroupBy(follow => follow.Main))
+            FollowersOf[group.Key] = [.. group.Select(follow => follow.Exit)];
         var rare = Clusters.Keys.ToDictionary(root => root, root => Clusters[root].Any(scene => Landmarks.ContainsKey(scene))
             || Clusters[root].Any(scene => Ends[scene].Any(end => end.Role != Role.Door || Kind(end.Exit, end.Role).Name == "elevator")), StringComparer.Ordinal);
 
@@ -490,10 +517,17 @@ internal sealed class World
                 }
             }
 
+            int width = box.X1 - box.X0 + 1;
+            var mask = new bool[width * (box.Y1 - box.Y0 + 1)];
+            foreach ((int x, int y) in cells)
+                mask[(y - box.Y0) * width + x - box.X0] = true;
             clusters.Add(new Cluster
             {
                 Id = clusters.Count,
                 Scenes = members,
+                Rooms = [.. members.Select(scene => RoomIdOf[scene])],
+                CellList = [.. cells],
+                Mask = mask,
                 Ends = [.. members.SelectMany(scene => Ends[scene])],
                 Keys = [.. members.SelectMany(scene => Ends[scene]).Select(end => end.Key)],
                 Cells = cells,
@@ -538,9 +572,34 @@ internal sealed class World
                 ClusterOfScene[scene] = cluster;
         }
 
-        ShapeOf = Rooms.ToDictionary(pair => pair.Key, pair => pair.Value.Shape.ToHashSet(), StringComparer.Ordinal);
+        ShapeOf = [.. RoomList.Select(room => room.Shape.ToHashSet())];
         ToiletGaps = [.. between];
+        EndsOf = [.. RoomList.Select(room => Ends[room.Scene].ToArray())];
+        ToiletCrossingRooms = [.. ToiletCrossings.Select(crossing => (RoomIdOf[crossing.Room], crossing.Cell))];
+        ClusterOfRoom = [.. RoomList.Select(room => ClusterOfScene[room.Scene])];
     }
+
+    /// <summary>The cluster each room is in, by the room's number.</summary>
+    public Cluster[] ClusterOfRoom { get; }
+
+    /// <summary>Every room, numbered by its place here: a room's number reads it, its ends and its shape directly.</summary>
+    public Room[] RoomList { get; }
+
+    /// <summary>Each room's number, by its scene: read as the world is made and a map written, never while one is laid.</summary>
+    public Dictionary<string, int> RoomIdOf { get; }
+
+    /// <summary>The ends of each room that a map joins anew, by the room's number.</summary>
+    public End[][] EndsOf { get; }
+
+    public int ToiletRoom { get; }
+
+    public int MotherBrainRoom { get; }
+
+    /// <summary>The number of Mother Brain's room's escape door's exit (<see cref="EscapeDoor"/>).</summary>
+    public int EscapeDoorExit { get; }
+
+    /// <summary>Where the Toilet may cross a room (<see cref="ToiletCrossings"/>), the room by its number.</summary>
+    public (int Room, (int X, int Y) Cell)[] ToiletCrossingRooms { get; }
 
     /// <summary>Every cluster, in the order of <see cref="Clusters"/>.</summary>
     public Cluster[] ClusterList { get; }
@@ -554,8 +613,8 @@ internal sealed class World
     /// <summary>The cluster each room is in.</summary>
     public Dictionary<string, Cluster> ClusterOfScene { get; }
 
-    /// <summary>Each room's cells where it lies within its own map, as a set.</summary>
-    public Dictionary<string, HashSet<(int X, int Y)>> ShapeOf { get; }
+    /// <summary>Each room's cells where it lies within its own map, as a set, by the room's number.</summary>
+    public HashSet<(int X, int Y)>[] ShapeOf { get; }
 
     /// <summary>The rows of the Toilet's column between its own cells, which it crosses another room through.</summary>
     public int[] ToiletGaps { get; }
@@ -587,8 +646,8 @@ internal sealed class World
     /// <summary>The further blocks of a doorway, each with the door it follows.</summary>
     public List<(int Exit, int Main)> Follows { get; }
 
-    /// <summary>The further blocks of each door's doorway, by the door.</summary>
-    public Dictionary<int, List<int>> FollowersOf { get; }
+    /// <summary>The further blocks of each door's doorway, by the door's exit's number: none for most.</summary>
+    public int[][] FollowersOf { get; }
 
     /// <summary>The ends of each room that a map joins anew.</summary>
     public Dictionary<string, List<End>> Ends { get; }

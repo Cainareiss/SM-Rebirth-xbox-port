@@ -382,7 +382,11 @@ internal sealed class Walk
     private readonly LooseLogic _logic;
     private readonly Way[][] _ways;
     private readonly Test?[] _locks;
-    private readonly HashSet<int> _seen = [];
+    /// <summary>
+    /// The states reached, a bit for each node and set of obstacles cleared (at most seven obstacles, so 128 sets a node):
+    /// read directly, not hashed.
+    /// </summary>
+    private readonly ulong[] _seen;
     private readonly Stack<(int Node, uint Cleared)> _todo = new();
     private List<(Test Requires, uint Cleared, int Node, uint NextCleared, uint Sets)> _heldBack = [];
     private List<(int Node, uint Cleared)> _dangling = [];
@@ -392,6 +396,7 @@ internal sealed class Walk
         _logic = logic;
         (_ways, _locks) = bare ? (logic.BareWays, logic.BareLocks) : (logic.Ways, logic.Locks);
         Nodes = new bool[logic.Nodes];
+        _seen = new ulong[logic.Nodes * 128 / 64];
         Go(start, 0);
     }
 
@@ -482,8 +487,11 @@ internal sealed class Walk
 
     private void Go(int node, uint cleared)
     {
-        if (_seen.Add((node << 8) | (int)cleared))
+        int state = node * 128 + (int)cleared;
+        ulong bit = 1UL << (state & 63);
+        if ((_seen[state >> 6] & bit) == 0)
         {
+            _seen[state >> 6] |= bit;
             Nodes[node] = true;
             _todo.Push((node, cleared));
         }
