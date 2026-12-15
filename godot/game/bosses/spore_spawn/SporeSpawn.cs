@@ -67,7 +67,10 @@ public partial class SporeSpawn : Enemy
     [Export]
     public bool Husk { get; set; }
 
-    /// <summary>The floor the view's top is kept at or below until it dies, so that the view does not rise above its chamber; empty for none.</summary>
+    /// <summary>
+    /// The floor the view's top is kept at or below until it dies, so that the view does not rise above its chamber; empty
+    /// for none. It is not in the room in a randomizer game, where Samus may come in above the chamber (#5004).
+    /// </summary>
     [Export]
     public NodePath ArenaView { get; set; } = new();
 
@@ -295,8 +298,8 @@ public partial class SporeSpawn : Enemy
         Play("death", restart: true);
         // The fight is won from this moment, though what is left of it stays where it is.
         Room.MarkGone(Name);
-        if (!ArenaView.IsEmpty)
-            GetNode<ViewFloor>(ArenaView).Triggered("release");
+        if (!ArenaView.IsEmpty && GetNodeOrNull<ViewFloor>(ArenaView) is { } floor)
+            floor.Triggered("release");
         if (_ceilingCrumble is { } crumble)
             Room.Play(crumble.FromStart());
         return false;

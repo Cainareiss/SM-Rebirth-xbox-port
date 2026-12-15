@@ -567,6 +567,9 @@ def layout_of(room: legacy.Room, state: legacy.State) -> str:
 
 CONDITION = 'res://engine/world/Condition.cs'
 
+# The row of Kraid's room's lower screens, which Samus comes in on.
+KRAID_LOWER_ROW = 1
+
 
 class Context:
     """What a rule that places a room's objects may ask about the room, and the conditions it may build."""
@@ -794,9 +797,11 @@ class Generator:
         if boss.boss == 'spore_spawn':
             extras.append(enemies.Placed(boss.scene, 'SporeSpawnHusk', {'Husk': 'true'}, at=boss.at, only_when=defeated))
             # Until it dies the view is kept from rising above its chamber: the old code's lowest place for the view's top.
+            # In a randomizer game Samus may come in by the door above it, and is let be seen there, as Map Rando's camera
+            # fixes have it (#5004).
             lowest = legacy.spore_spawn_lowest_camera_y()
             above = enemies.Placed('res://engine/world/ViewFloor.cs', 'AboveSporeSpawn', {}, at=(0, lowest), enemy=False,
-                                   only_when=ctx.none_of([defeated]))
+                                   only_when=ctx.none_of([defeated, ctx.fact(objects.RANDOMIZER_GAME_FACT)]))
             links[id(boss)]['ArenaView'] = above
             extras.append(above)
         if boss.boss == 'crocomire':
@@ -810,18 +815,25 @@ class Generator:
             extras.append(enemies.Placed(boss.scene, 'KraidSunk', {
                 'Sunk': 'true', 'VictoryMusic': boss.properties['VictoryMusic']}, at=boss.at, only_when=defeated))
             # The old Kraid sets its room's screens as it is set up, and again as it has grown. Each screen it changes
-            # is a zone, told its first state as the room is set up and opened by Kraid as it grows.
+            # is a zone, told its first state as the room is set up and opened by Kraid as it grows. In a randomizer game
+            # Samus may come in by its right door, and the lower screens are left as the room has them, as Map Rando's
+            # camera fixes leave them (#5004): what tells those their first state is a zone of its own, not there then.
             scrolls = legacy.kraid_scrolls()
             before, after = scrolls['initial'], scrolls['grown']
-            told = []
+            told, first = [], []
             for (x, y), state in before.items():
                 if after[(x, y)] == 'Closed':
                     raise ValueError('Kraid leaves a screen closed once grown, which a zone told to open cannot say.')
-                told.append(enemies.Placed(camera.ZONE, f'KraidScreen{x}x{y}', {
-                    'ToldAtSetup': enemies.quoted(camera.WORDS[state]), 'OpensTo': str(camera.STATES.index(after[(x, y)]))},
-                    at=(x * SCREEN, y * SCREEN), enemy=False, only_when=ctx.none_of([defeated])))
+                at_setup = {'ToldAtSetup': enemies.quoted(camera.WORDS[state])}
+                grown = {'OpensTo': str(camera.STATES.index(after[(x, y)]))}
+                if y == KRAID_LOWER_ROW:
+                    first.append(enemies.Placed(camera.ZONE, f'KraidScreen{x}x{y}AtFirst', at_setup, at=(x * SCREEN, y * SCREEN),
+                                                enemy=False, only_when=ctx.none_of([defeated, ctx.fact(objects.RANDOMIZER_GAME_FACT)])))
+                    at_setup = {}
+                told.append(enemies.Placed(camera.ZONE, f'KraidScreen{x}x{y}', {**at_setup, **grown},
+                                           at=(x * SCREEN, y * SCREEN), enemy=False, only_when=ctx.none_of([defeated])))
             links[id(boss)]['ToldWhenGrown'] = told
-            extras.extend(told)
+            extras.extend(told + first)
         return extras
 
     def place_things(self, key: str, scene: Scene, room: legacy.Room) -> None:

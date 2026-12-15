@@ -16,7 +16,7 @@ namespace Game.Tests.Randomizer;
 /// </summary>
 public sealed class RandomizerChecks
 {
-    private static readonly string ModFolder = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "Mods", "randomizer", "1.4.0"));
+    private static readonly string ModFolder = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "Mods", "randomizer", "1.5.0"));
 
     [Check]
     public void TheModGivesTheRandomizerAndTheGameAloneDoesNot()
@@ -25,6 +25,27 @@ public sealed class RandomizerChecks
         Expect.False(RandomizerFiles.AreIn(content));
         content.LayOver([ModFolder]);
         Expect.True(RandomizerFiles.AreIn(content));
+    }
+
+    /// <summary>
+    /// DIFFICULTY is one choice, which begins on EASY (#5011): each difficulty counts on everything the one before it
+    /// does and more, on a shorter runway, and leaves the player less energy and less time to spare.
+    /// </summary>
+    [Check]
+    public void EachDifficultyCountsOnAllTheOneBeforeItDoesAndMore()
+    {
+        RandomizerSettings settings = RandomizerFiles.Settings(RandomizerContent());
+        Expect.Equal(RandomizerDifficulty.Easy, settings.Difficulty);
+        foreach ((RandomizerDifficulty easier, RandomizerDifficulty harder) in new[] { (RandomizerDifficulty.Easy, RandomizerDifficulty.Medium), (RandomizerDifficulty.Medium, RandomizerDifficulty.Hard) })
+        {
+            settings.Difficulty = easier;
+            RandomizerSkill less = settings.Skill;
+            settings.Difficulty = harder;
+            RandomizerSkill more = settings.Skill;
+            Expect.True(less.Techniques.All(more.Knows) && more.Techniques.Count > less.Techniques.Count, $"{harder} counts on {easier}'s techniques and more");
+            Expect.True(less.Notables.All(more.Allows) && more.Notables.Count > less.Notables.Count, $"{harder} counts on {easier}'s strats and more");
+            Expect.True(more.Runway < less.Runway && more.EnergyShare < less.EnergyShare && more.EscapeTimerMultiplier < less.EscapeTimerMultiplier, $"{harder} leaves less to spare than {easier}");
+        }
     }
 
     /// <summary>
@@ -145,6 +166,66 @@ public sealed class RandomizerChecks
     }
 
     /// <summary>
+    /// In a randomizer game Samus comes into Spore Spawn's room from above while he lives, is in view there, and goes
+    /// back out by the door she came in by, as Map Rando has it, whose patch lets go the camera the cartridge holds down
+    /// on his chamber: held there she was out of sight, and her shots, gone as they left the view, opened no door.
+    /// </summary>
+    [Check]
+    public void SamusComesIntoSporeSpawnsRoomFromAboveWhileHeLivesAndGoesBackOut()
+    {
+        const string above = "res://game/rooms/brinstar/spore_spawn_super.tscn", room = "res://game/rooms/brinstar/spore_spawn.tscn";
+        using var play = new Glitches.GlitchPlay(above, PixelPosition.FromWhole(64, 139), Facing.Left);
+        play.Session.Progress.Record(Data.StoryEvents.AllItemsSpawn);
+        Expect.True(GoesThrough(GameAction.Left, room), "she comes into Spore Spawn's room from above");
+        play.Steps(120);
+        Expect.True(play.Session.Camera.View.Overlaps(play.Samus.BodyRect), $"she is in view: at {play.Samus.Position}, the view {play.Session.Camera.View}");
+        Expect.True(GoesThrough(GameAction.Right, above), $"she goes back out by the door she came in by, not held at {play.Samus.Position}");
+
+        // Shoots the door's cap and runs through the doorway.
+        bool GoesThrough(GameAction way, string to)
+        {
+            for (int update = 0; update < 600; update++)
+            {
+                if (play.Session.Mode is Engine.Core.PlayingMode playing && playing.Room.SceneFilePath == to)
+                    return true;
+                play.Step(update % 20 == 0 ? [way, GameAction.Attack] : [way]);
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// In a randomizer game Samus is in view however she comes to a boss that lives: a map may bring her in by any door of
+    /// its room, and Map Rando lets go the cameras the cartridge holds away from those it never has her come in by.
+    /// </summary>
+    [Check]
+    public void SamusIsInViewComingInByAnyDoorOfABossesRoom()
+    {
+        string[] rooms =
+        [
+            "brinstar/kraid", "brinstar/spore_spawn", "crateria/bomb_torizo", "maridia/botwoon", "maridia/draygon", "norfair/crocomire",
+            "norfair/golden_torizo", "norfair/ridley", "wrecked_ship/phantoon",
+        ];
+        var unseen = new List<string>();
+        foreach (string name in rooms)
+        {
+            string room = PoolMap.SceneOf(name);
+            using var play = new Glitches.GlitchPlay(room, PixelPosition.FromWhole(128, 128), Facing.Right);
+            play.Session.Progress.Record(Data.StoryEvents.AllItemsSpawn);
+            foreach (AuthoredDoor door in play.Session.WorldIndex.Exits.OfType<AuthoredDoor>().Where(door => door.Ref.Room == room))
+            {
+                play.RestartThrough(door.Ref.Exit, door.Travel == Door.Way.Right ? Facing.Left : Facing.Right);
+                play.Steps(5);
+                if (!play.Session.Camera.View.Overlaps(play.Samus.BodyRect))
+                    unseen.Add($"{door.Ref} at {play.Samus.Position}, the view {play.Session.Camera.View}");
+            }
+        }
+
+        Expect.Equal("", string.Join("; ", unseen));
+    }
+
+    /// <summary>
     /// An elevator whose door the world's layout leads nowhere stays at rest (#4941): in the Morph Ball Room, its shaft's
     /// door walled up, Samus stands on the elevator and presses up, as the owner did, and is not carried up into the
     /// walled shaft, where no door would ever take her out.
@@ -194,14 +275,14 @@ public sealed class RandomizerChecks
     }
 
     /// <summary>
-    /// The escape's timings time the authored world as Map Rando times its vanilla map at Basic, the base settings': the
+    /// The escape's timings time the authored world as Map Rando times its vanilla map at Basic, EASY's: the
     /// way from Mother Brain to the ship, 181.4 seconds of Map Rando's timings at its multiplier of 3.6, rounded up to 185.
     /// </summary>
     [Check]
     public void TheAuthoredWorldsEscapeIsTimedAsMapRandoTimesItsVanillaMap()
     {
         (RandomizerSettings settings, _, WorldIndex index, _) = Randomizer();
-        Expect.Equal<int?>(18500, RandomizerFiles.Escape(RandomizerContent()).Hundredths(index.Authored.LeadsTo, settings));
+        Expect.Equal<int?>(18500, RandomizerFiles.Escape(RandomizerContent()).Hundredths(index.Authored.LeadsTo, settings.Skill));
     }
 
     /// <summary>
@@ -228,7 +309,7 @@ public sealed class RandomizerChecks
             Expect.Equal(DoorHeads.ColourOf(head.DataFile), DoorHeads.ColourOf(other.DataFile));
         }
 
-        Expect.Equal(RandomizerFiles.Escape(RandomizerContent()).Hundredths(layout.LeadsTo, settings), made.EscapeTime);
+        Expect.Equal(RandomizerFiles.Escape(RandomizerContent()).Hundredths(layout.LeadsTo, settings.Skill), made.EscapeTime);
         // Its doors between areas not shuffled, it lies on one map, every area of Zebes joined in it (#4928).
         Expect.Equal(string.Join(",", ZebesAreas()), string.Join(",", layout.JoinedAt.Keys.Order(StringComparer.Ordinal)));
     }

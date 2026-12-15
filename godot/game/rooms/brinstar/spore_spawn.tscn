@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -42,6 +42,16 @@ Kind = 6
 Parts = Array[ExtResource("1")]([SubResource("r1")])
 
 [sub_resource type="Resource" id="r5"]
+script = ExtResource("1")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("1")
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r5")])
+
+[sub_resource type="Resource" id="r7"]
 script = ExtResource("1")
 Kind = 4
 Parts = Array[ExtResource("1")]([])
@@ -101,7 +111,7 @@ PresentWhen = SubResource("r1")
 [node name="AboveSporeSpawn" type="Node2D" parent="."]
 script = ExtResource("8")
 position = Vector2(0, 464)
-PresentWhen = SubResource("r4")
+PresentWhen = SubResource("r6")
 
 [node name="GreenCap" parent="." instance=ExtResource("9")]
 position = Vector2(96, 736)
@@ -138,5 +148,5 @@ ScrollShare = Vector2(1, 1)
 
 [node name="Plants" type="Node" parent="."]
 script = ExtResource("13")
-StartsWhen = SubResource("r5")
+StartsWhen = SubResource("r7")
 DataFile = "objects/samus_eater.json"
