@@ -1,5 +1,5 @@
 {
- "credits": "Made from sm-json-data (https://github.com/vg-json-data/sm-json-data), by the A Link to the Past Randomizer & Super Metroid Randomizer communities, licensed CC BY 4.0, by tools/randomizer/convert_logic.py.",
+ "credits": "Made from sm-json-data (https://github.com/vg-json-data/sm-json-data), by the A Link to the Past Randomizer & Super Metroid Randomizer communities, licensed CC BY 4.0.",
  "start": {
   "room": "res://game/rooms/crateria/landing_site.tscn",
   "node": "5"
@@ -8764,12 +8764,7 @@
     }
    ],
    "locks": {
-    "2": {
-     "capacity": [
-      "super_missiles",
-      1
-     ]
-    }
+    "2": "flag:f_DefeatedSporeSpawn"
    }
   },
   "res://game/rooms/brinstar/mini_kraid.tscn": {
@@ -49561,7 +49556,7 @@
     },
     {
      "from": "1",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -49610,7 +49605,7 @@
     },
     {
      "from": "1",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -49692,7 +49687,7 @@
     },
     {
      "from": "1",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -49742,7 +49737,7 @@
     },
     {
      "from": "1",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -49762,7 +49757,7 @@
     },
     {
      "from": "1",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -50204,7 +50199,7 @@
     },
     {
      "from": "1",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -50410,7 +50405,7 @@
     },
     {
      "from": "1",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -50699,7 +50694,7 @@
     },
     {
      "from": "1",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -50810,7 +50805,7 @@
     },
     {
      "from": "2",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "or": [
        {
@@ -50837,7 +50832,7 @@
     },
     {
      "from": "2",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -50856,7 +50851,7 @@
     },
     {
      "from": "2",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canMockball",
@@ -50888,7 +50883,7 @@
     },
     {
      "from": "2",
-     "to": "4",
+     "to": "4 at rest",
      "requires": {
       "and": [
        "tech:canDash",
@@ -50989,7 +50984,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51008,7 +51003,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51029,7 +51024,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51095,7 +51090,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51165,7 +51160,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51196,7 +51191,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51228,7 +51223,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51353,7 +51348,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51403,7 +51398,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51423,7 +51418,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "1",
      "requires": {
       "and": [
@@ -51536,7 +51531,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "2",
      "requires": {
       "or": [
@@ -51563,7 +51558,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "2",
      "requires": {
       "and": [
@@ -51597,7 +51592,7 @@
      }
     },
     {
-     "from": "4",
+     "from": "4 at rest",
      "to": "2",
      "requires": {
       "and": [
@@ -51624,8 +51619,8 @@
      }
     },
     {
-     "from": "4",
-     "to": "4",
+     "from": "4 at rest",
+     "to": "4 at rest",
      "requires": {
       "and": [
        {
@@ -51714,8 +51709,43 @@
        }
       ]
      }
+    },
+    {
+     "from": "4 at rest",
+     "to": "4",
+     "requires": {
+      "or": [
+       "item:varia_suit",
+       "item:gravity_suit",
+       {
+        "capacity": [
+         "energy",
+         149
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "4 riding in",
+     "to": "4 at rest",
+     "requires": {
+      "or": [
+       "item:varia_suit",
+       "item:gravity_suit",
+       {
+        "capacity": [
+         "energy",
+         149
+        ]
+       }
+      ]
+     }
     }
-   ]
+   ],
+   "spawn": {
+    "4": "4 riding in"
+   }
   },
   "res://game/rooms/norfair/metal_pirates.tscn": {
    "name": "Metal Pirates Room",
@@ -53894,6 +53924,12 @@
    ],
    "locks": {
     "1": {
+     "or": [
+      "obstacle:A",
+      "flag:f_ClearedMetalPiratesRoom"
+     ]
+    },
+    "2": {
      "or": [
       "obstacle:A",
       "flag:f_ClearedMetalPiratesRoom"
@@ -105880,7 +105916,18 @@
    },
    "items": {},
    "obstacles": [],
-   "links": []
+   "links": [
+    {
+     "from": "1",
+     "to": "2",
+     "requires": "free"
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": "free"
+    }
+   ]
   },
   "res://game/rooms/maridia/west_aqueduct_quicksand.tscn": {
    "name": "West Aqueduct Quicksand Room",
@@ -156362,6 +156409,464 @@
        }
       ]
      }
+    },
+    {
+     "from": "1",
+     "to": "2",
+     "requires": {
+      "and": [
+       "item:gravity_suit",
+       "item:morph_ball",
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canMockball",
+           "tech:canDash",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canTrickyJump",
+           "tech:canCarefulJump",
+           {
+            "or": [
+             "item:gravity_suit",
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 20
+               }
+              ]
+             },
+             {
+              "energy": 40
+             }
+            ]
+           }
+          ]
+         },
+         "item:gravity_suit",
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 25
+           }
+          ]
+         },
+         {
+          "energy": 50
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:gravity_suit",
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 35
+           }
+          ]
+         },
+         {
+          "energy": 70
+         },
+         {
+          "and": [
+           "tech:canDash",
+           {
+            "or": [
+             "item:gravity_suit",
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 28
+               }
+              ]
+             },
+             {
+              "energy": 55
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:space_jump",
+           {
+            "or": [
+             "item:gravity_suit",
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 10
+               }
+              ]
+             },
+             {
+              "energy": 20
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "1",
+     "to": "2",
+     "requires": {
+      "and": [
+       "tech:canSuitlessLavaDive",
+       "item:morph_ball",
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canTrickyJump",
+           "tech:canCarefulJump",
+           "tech:canMockball",
+           "tech:canDash",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           {
+            "or": [
+             "item:gravity_suit",
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 39
+               }
+              ]
+             },
+             {
+              "energy": 78
+             }
+            ]
+           }
+          ]
+         },
+         "item:gravity_suit",
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 50
+           }
+          ]
+         },
+         {
+          "energy": 100
+         }
+        ]
+       },
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canSpaceJumpWaterBounce",
+           "tech:canSuitlessMaridia",
+           "item:space_jump",
+           {
+            "or": [
+             {
+              "and": [
+               "tech:canPreciseSpaceJump",
+               "item:space_jump",
+               {
+                "or": [
+                 "item:gravity_suit",
+                 {
+                  "and": [
+                   "item:varia_suit",
+                   {
+                    "energy": 9
+                   }
+                  ]
+                 },
+                 {
+                  "energy": 18
+                 }
+                ]
+               }
+              ]
+             },
+             "item:gravity_suit",
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 15
+               }
+              ]
+             },
+             {
+              "energy": 30
+             }
+            ]
+           }
+          ]
+         },
+         "item:gravity_suit",
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 38
+           }
+          ]
+         },
+         {
+          "energy": 75
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "1",
+     "to": "2",
+     "requires": {
+      "and": [
+       "tech:canSuitlessLavaDive",
+       "tech:canFarmWhileShooting",
+       "tech:canDodgeWhileShooting",
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canTrickyJump",
+           "tech:canCarefulJump",
+           "tech:canMockball",
+           "tech:canDash",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           {
+            "or": [
+             "item:gravity_suit",
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 30
+               }
+              ]
+             },
+             {
+              "energy": 60
+             }
+            ]
+           }
+          ]
+         },
+         "item:gravity_suit",
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 42
+           }
+          ]
+         },
+         {
+          "energy": 83
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:gravity_suit",
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 9
+           }
+          ]
+         },
+         {
+          "energy": 18
+         }
+        ]
+       },
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canSpaceJumpWaterBounce",
+           "tech:canSuitlessMaridia",
+           "item:space_jump",
+           {
+            "or": [
+             {
+              "and": [
+               "tech:canPreciseSpaceJump",
+               "item:space_jump",
+               {
+                "or": [
+                 "item:gravity_suit",
+                 {
+                  "and": [
+                   "item:varia_suit",
+                   {
+                    "energy": 9
+                   }
+                  ]
+                 },
+                 {
+                  "energy": 18
+                 }
+                ]
+               }
+              ]
+             },
+             "item:gravity_suit",
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 15
+               }
+              ]
+             },
+             {
+              "energy": 30
+             }
+            ]
+           }
+          ]
+         },
+         "item:gravity_suit",
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 38
+           }
+          ]
+         },
+         {
+          "energy": 75
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": {
+      "and": [
+       "item:morph_ball",
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canMockball",
+           "tech:canDash",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball"
+          ]
+         },
+         {
+          "and": [
+           "tech:canDash",
+           {
+            "or": [
+             "item:varia_suit",
+             "item:gravity_suit",
+             {
+              "energy": 9
+             }
+            ]
+           }
+          ]
+         },
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 50
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 105
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": {
+      "and": [
+       "tech:canDash",
+       "item:morph_ball",
+       "item:space_jump",
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canMockball",
+           "tech:canDash",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball"
+          ]
+         },
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 9
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 102
+         }
+        ]
+       }
+      ]
+     }
     }
    ]
   },
@@ -161647,6 +162152,413 @@
         "capacity": [
          "reserve_energy",
          1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "7",
+     "to": "2",
+     "requires": {
+      "and": [
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canTrickyJump",
+           "tech:canCarefulJump",
+           "item:space_jump"
+          ]
+         },
+         {
+          "and": [
+           "item:speed_booster",
+           "tech:canDash"
+          ]
+         },
+         {
+          "energy": 60
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 30
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 15
+           }
+          ]
+         }
+        ]
+       },
+       "tech:canGMode",
+       "tech:canUseEnemies",
+       "tech:canPreciseReserveRefill",
+       "tech:canManageReserves",
+       "item:xray_scope",
+       {
+        "capacity": [
+         "reserve_energy",
+         1
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         {
+          "and": [
+           "tech:canHeatedGMode",
+           "tech:canGMode",
+           "tech:canUseEnemies",
+           "tech:canPreciseReserveRefill",
+           "tech:canManageReserves",
+           "item:xray_scope",
+           {
+            "capacity": [
+             "reserve_energy",
+             1
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 18
+         },
+         {
+          "and": [
+           "tech:canUseGrapple",
+           "item:grapple_beam",
+           {
+            "or": [
+             "item:varia_suit",
+             "item:gravity_suit",
+             {
+              "energy": 10
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "8",
+     "to": "1",
+     "requires": {
+      "and": [
+       "tech:canOffScreenMovement",
+       {
+        "or": [
+         "tech:canWallJump",
+         "item:hi_jump_boots",
+         {
+          "and": [
+           "tech:canSpringBallJumpMidAir",
+           "tech:canDisableEquipment",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "item:spring_ball"
+          ]
+         },
+         "item:space_jump"
+        ]
+       },
+       "tech:canGMode",
+       "tech:canUseEnemies",
+       "tech:canPreciseReserveRefill",
+       "tech:canManageReserves",
+       "item:xray_scope",
+       {
+        "capacity": [
+         "reserve_energy",
+         1
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         {
+          "and": [
+           "tech:canHeatedGMode",
+           "tech:canGMode",
+           "tech:canUseEnemies",
+           "tech:canPreciseReserveRefill",
+           "tech:canManageReserves",
+           "item:xray_scope",
+           {
+            "capacity": [
+             "reserve_energy",
+             1
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 18
+         },
+         {
+          "and": [
+           "tech:canUseGrapple",
+           "item:grapple_beam",
+           {
+            "or": [
+             "item:varia_suit",
+             "item:gravity_suit",
+             {
+              "energy": 10
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "8",
+     "to": "3",
+     "requires": {
+      "and": [
+       "tech:canGMode",
+       "tech:canUseEnemies",
+       "tech:canPreciseReserveRefill",
+       "tech:canManageReserves",
+       "item:xray_scope",
+       {
+        "capacity": [
+         "reserve_energy",
+         1
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         {
+          "and": [
+           "tech:canHeatedGMode",
+           "tech:canGMode",
+           "tech:canUseEnemies",
+           "tech:canPreciseReserveRefill",
+           "tech:canManageReserves",
+           "item:xray_scope",
+           {
+            "capacity": [
+             "reserve_energy",
+             1
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 40
+         },
+         {
+          "and": [
+           "item:morph_ball",
+           "item:bombs",
+           {
+            "or": [
+             "item:varia_suit",
+             "item:gravity_suit",
+             {
+              "energy": 22
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "and": [
+           "tech:canUseGrapple",
+           "item:grapple_beam",
+           {
+            "or": [
+             "item:varia_suit",
+             "item:gravity_suit",
+             {
+              "energy": 13
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "8",
+     "to": "4",
+     "requires": {
+      "and": [
+       "tech:canGMode",
+       "tech:canUseEnemies",
+       "tech:canPreciseReserveRefill",
+       "tech:canManageReserves",
+       "item:xray_scope",
+       {
+        "capacity": [
+         "reserve_energy",
+         1
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         {
+          "and": [
+           "tech:canHeatedGMode",
+           "tech:canGMode",
+           "tech:canUseEnemies",
+           "tech:canPreciseReserveRefill",
+           "tech:canManageReserves",
+           "item:xray_scope",
+           {
+            "capacity": [
+             "reserve_energy",
+             1
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 18
+         },
+         {
+          "and": [
+           "tech:canUseGrapple",
+           "item:grapple_beam",
+           {
+            "or": [
+             "item:varia_suit",
+             "item:gravity_suit",
+             {
+              "energy": 10
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "8",
+     "to": "5",
+     "requires": {
+      "and": [
+       "tech:canOffScreenMovement",
+       {
+        "or": [
+         "tech:canWallJump",
+         "item:hi_jump_boots",
+         {
+          "and": [
+           "tech:canSpringBallJumpMidAir",
+           "tech:canDisableEquipment",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "item:spring_ball"
+          ]
+         },
+         "item:space_jump"
+        ]
+       },
+       "tech:canGMode",
+       "tech:canUseEnemies",
+       "tech:canPreciseReserveRefill",
+       "tech:canManageReserves",
+       "item:xray_scope",
+       {
+        "capacity": [
+         "reserve_energy",
+         1
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         {
+          "and": [
+           "tech:canHeatedGMode",
+           "tech:canGMode",
+           "tech:canUseEnemies",
+           "tech:canPreciseReserveRefill",
+           "tech:canManageReserves",
+           "item:xray_scope",
+           {
+            "capacity": [
+             "reserve_energy",
+             1
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "or": [
+         "item:varia_suit",
+         "item:gravity_suit",
+         {
+          "energy": 18
+         },
+         {
+          "and": [
+           "tech:canUseGrapple",
+           "item:grapple_beam",
+           {
+            "or": [
+             "item:varia_suit",
+             "item:gravity_suit",
+             {
+              "energy": 10
+             }
+            ]
+           }
+          ]
+         }
         ]
        }
       ]
@@ -167408,6 +168320,77 @@
        }
       ]
      }
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": {
+      "and": [
+       "!obstacle:A",
+       "item:wave_beam",
+       {
+        "or": [
+         "item:spazer",
+         "item:plasma_beam"
+        ]
+       },
+       "tech:canMidAirMorph",
+       "tech:canTrivialMidAirMorph",
+       "item:morph_ball",
+       "item:hi_jump_boots",
+       "tech:canSpeedyJump",
+       "tech:canDash",
+       "item:speed_booster",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       "tech:canBabyMetroidAvoid",
+       "tech:canDash",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       "tech:canDodgeWhileShooting"
+      ]
+     }
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Big Boy Room|Baby Skip Without Wave or Speed",
+       "!obstacle:A",
+       "tech:canDash",
+       "tech:canMidAirMorph",
+       "tech:canTrivialMidAirMorph",
+       "item:morph_ball",
+       "item:hi_jump_boots",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       "tech:canBabyMetroidAvoid",
+       "tech:canDash",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       "tech:canDodgeWhileShooting"
+      ]
+     }
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Big Boy Room|Baby Skip With Nothing",
+       "!obstacle:A",
+       "tech:canDash",
+       "tech:canBabyMetroidAvoid",
+       "tech:canDash",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       "tech:canDodgeWhileShooting",
+       "tech:canInsaneJump",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump"
+      ]
+     }
     }
    ],
    "locks": {
@@ -170514,6 +171497,60 @@
        }
       ]
      }
+    },
+    {
+     "from": "1",
+     "to": "2",
+     "requires": {
+      "or": [
+       {
+        "energy": 60
+       },
+       {
+        "and": [
+         "item:varia_suit",
+         {
+          "energy": 30
+         }
+        ]
+       },
+       {
+        "and": [
+         "item:gravity_suit",
+         {
+          "energy": 15
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": {
+      "or": [
+       {
+        "energy": 135
+       },
+       {
+        "and": [
+         "item:varia_suit",
+         {
+          "energy": 68
+         }
+        ]
+       },
+       {
+        "and": [
+         "item:gravity_suit",
+         {
+          "energy": 34
+         }
+        ]
+       }
+      ]
+     }
     }
    ],
    "locks": {
@@ -171263,6 +172300,70 @@
               "energy": 8
              }
             ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "1",
+     "to": "2",
+     "requires": {
+      "and": [
+       "tech:canDash",
+       {
+        "or": [
+         {
+          "energy": 503
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 252
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 126
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "3",
+     "to": "1",
+     "requires": {
+      "and": [
+       "tech:canDash",
+       {
+        "or": [
+         {
+          "energy": 450
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 225
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 113
            }
           ]
          }
@@ -172296,6 +173397,93 @@
            "item:gravity_suit",
            {
             "energy": 20
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "1",
+     "to": "2",
+     "requires": {
+      "and": [
+       "tech:canDash",
+       {
+        "or": [
+         {
+          "energy": 180
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 90
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 45
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": {
+      "and": [
+       "tech:canDash",
+       {
+        "or": [
+         {
+          "energy": 40
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 20
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 10
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "or": [
+         {
+          "energy": 192
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 96
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 48
            }
           ]
          }
@@ -176920,6 +178108,224 @@
      "from": "4",
      "to": "3",
      "requires": "free"
+    },
+    {
+     "from": "3",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Tourian Escape Room 4|Bootless Walljumpless Space Jump",
+       "item:space_jump",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       {
+        "or": [
+         {
+          "energy": 135
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 68
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 34
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "3",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Tourian Escape Room 4|Bootless Walljumpless Space Jump",
+       "tech:canPreciseSpaceJump",
+       "item:space_jump",
+       "tech:canInsaneJump",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       {
+        "or": [
+         {
+          "energy": 75
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 38
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 19
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "3",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Tourian Escape Room 4|Bootless Walljumpless Space Jump",
+       "tech:canPreciseSpaceJump",
+       "item:space_jump",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       "item:plasma_beam",
+       {
+        "or": [
+         {
+          "energy": 15
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 8
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 4
+           }
+          ]
+         },
+         {
+          "and": [
+           "tech:canHitbox",
+           "tech:canInsaneJump",
+           "tech:canTrickyJump",
+           "tech:canCarefulJump"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "3",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Tourian Escape Room 4|Bootless Walljumpless Space Jump",
+       "tech:canPreciseSpaceJump",
+       "item:space_jump",
+       {
+        "capacity": [
+         "super_missiles",
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "3",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Tourian Escape Room 4|Bootless Walljumpless Space Jump",
+       "tech:canPreciseSpaceJump",
+       "item:space_jump",
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canInsaneJump",
+           "tech:canTrickyJump",
+           "tech:canCarefulJump",
+           "tech:canResetFallSpeed",
+           "item:morph_ball"
+          ]
+         },
+         {
+          "and": [
+           "tech:canInsaneJump",
+           "tech:canTrickyJump",
+           "tech:canCarefulJump",
+           "tech:canDownBack",
+           {
+            "or": [
+             {
+              "energy": 15
+             },
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 8
+               }
+              ]
+             },
+             {
+              "and": [
+               "item:gravity_suit",
+               {
+                "energy": 4
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "and": [
+           "tech:canResetFallSpeed",
+           "item:morph_ball",
+           {
+            "or": [
+             {
+              "energy": 15
+             },
+             {
+              "and": [
+               "item:varia_suit",
+               {
+                "energy": 8
+               }
+              ]
+             },
+             {
+              "and": [
+               "item:gravity_suit",
+               {
+                "energy": 4
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
     }
    ],
    "locks": {
@@ -177863,6 +179269,18 @@
          }
         ]
        }
+      ]
+     }
+    },
+    {
+     "from": "2",
+     "to": "2",
+     "requires": {
+      "and": [
+       "tech:canTrickyDodgeEnemies",
+       "tech:canInsaneJump",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump"
       ]
      }
     }
@@ -179803,6 +181221,741 @@
     {
      "from": "7",
      "to": "2",
+     "requires": {
+      "and": [
+       "tech:canComplexGMode",
+       "tech:canGMode",
+       "tech:canUseEnemies",
+       "tech:canPreciseReserveRefill",
+       "tech:canManageReserves",
+       "item:xray_scope",
+       {
+        "capacity": [
+         "reserve_energy",
+         1
+        ]
+       },
+       {
+        "or": [
+         "item:bombs",
+         {
+          "capacity": [
+           "power_bombs",
+           1
+          ]
+         },
+         {
+          "energy": 60
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 30
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 15
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "or": [
+         {
+          "and": [
+           "tech:canInsaneJump",
+           "tech:canTrickyJump",
+           "tech:canCarefulJump"
+          ]
+         },
+         {
+          "energy": 60
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 30
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 15
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "sets": [
+      "f_UsedBowlingStatue"
+     ]
+    },
+    {
+     "from": "2",
+     "to": "1",
+     "requires": {
+      "and": [
+       "door:2",
+       "tech:canXMode",
+       "item:xray_scope",
+       "item:morph_ball",
+       "tech:canStationarySpinJump",
+       {
+        "or": [
+         {
+          "energy": 180
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 90
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 45
+           }
+          ]
+         }
+        ]
+       },
+       "item:speed_booster",
+       {
+        "runway": 46
+       },
+       "tech:canShinechargeMovement",
+       "tech:canShinespark",
+       "item:speed_booster",
+       "tech:canShinespark",
+       {
+        "energy": 1
+       },
+       "tech:canShinesparkSlopeClip",
+       "tech:canHorizontalShinespark",
+       "tech:canShinespark",
+       "tech:canXRayClimb",
+       "tech:canXRayStandUp",
+       "item:xray_scope",
+       {
+        "or": [
+         {
+          "and": [
+           "item:speed_booster",
+           {
+            "runway": 16
+           }
+          ]
+         },
+         {
+          "and": [
+           "tech:can4HighMidAirMorph",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canDisableEquipment"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "5",
+     "to": "1",
+     "requires": {
+      "and": [
+       "tech:canJumpIntoCrystalFlashClip",
+       "tech:canCrystalFlash",
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       {
+        "capacity": [
+         "missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "super_missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         10
+        ]
+       },
+       "tech:canCeilingClip",
+       {
+        "or": [
+         "item:spring_ball",
+         {
+          "and": [
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball"
+          ]
+         }
+        ]
+       },
+       "tech:canMidAirMorph",
+       "tech:canTrivialMidAirMorph",
+       "item:morph_ball",
+       "tech:canCrystalFlash",
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       {
+        "capacity": [
+         "missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "super_missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         9
+        ]
+       },
+       "item:grapple_beam",
+       "!obstacle:B"
+      ]
+     }
+    },
+    {
+     "from": "5",
+     "to": "1",
+     "requires": {
+      "and": [
+       "obstacle:B",
+       "tech:canJumpIntoCrystalFlashClip",
+       "tech:canCrystalFlash",
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       {
+        "capacity": [
+         "missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "super_missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         10
+        ]
+       },
+       "tech:canCeilingClip",
+       {
+        "or": [
+         "item:spring_ball",
+         {
+          "and": [
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball"
+          ]
+         }
+        ]
+       },
+       "tech:canMidAirMorph",
+       "tech:canTrivialMidAirMorph",
+       "item:morph_ball",
+       "tech:canCrystalFlash",
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       {
+        "capacity": [
+         "missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "super_missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         9
+        ]
+       },
+       "item:grapple_beam",
+       "tech:canOffScreenMovement",
+       "item:speed_booster",
+       {
+        "runway": 26
+       },
+       "item:speed_booster",
+       "tech:canShinespark"
+      ]
+     }
+    },
+    {
+     "from": "6",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Bowling Alley|Grapple Block Crystal Flash",
+       "tech:canUseGrapple",
+       "item:grapple_beam",
+       "tech:canJumpIntoRespawningBlock",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       {
+        "or": [
+         "item:hi_jump_boots",
+         {
+          "and": [
+           "tech:canTrickySpringBallJump",
+           "tech:canSpringBallJumpMidAir",
+           "tech:canDisableEquipment",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "item:spring_ball"
+          ]
+         },
+         "item:space_jump"
+        ]
+       },
+       "item:morph_ball",
+       {
+        "or": [
+         "item:bombs",
+         {
+          "capacity": [
+           "power_bombs",
+           1
+          ]
+         }
+        ]
+       },
+       "tech:canCrystalFlash",
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       {
+        "capacity": [
+         "missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "super_missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         10
+        ]
+       },
+       "tech:canXRayClimb",
+       "tech:canXRayStandUp",
+       "item:xray_scope",
+       {
+        "or": [
+         {
+          "and": [
+           "tech:can3HighWallMidAirMorph",
+           "tech:canPreciseWallJump",
+           "tech:canWallJump",
+           "tech:canWallJumpInstantMorph",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canWallJump",
+           "tech:canDisableEquipment"
+          ]
+         },
+         {
+          "and": [
+           "tech:canRJump",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canDisableEquipment"
+          ]
+         },
+         {
+          "and": [
+           "tech:can4HighMidAirMorph",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canDisableEquipment"
+          ]
+         },
+         {
+          "and": [
+           "item:spring_ball",
+           "item:morph_ball"
+          ]
+         },
+         {
+          "and": [
+           "tech:canIBJ",
+           "item:morph_ball",
+           "item:bombs"
+          ]
+         },
+         {
+          "and": [
+           "item:speed_booster",
+           {
+            "runway": 16
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "6",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Bowling Alley|Grapple Block Crystal Flash",
+       "tech:canUseGrapple",
+       "item:grapple_beam",
+       "tech:canJumpIntoRespawningBlock",
+       "tech:canInsaneJump",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       "tech:canJumpIntoIBJ",
+       "tech:canIBJ",
+       "item:morph_ball",
+       "item:bombs",
+       {
+        "or": [
+         "item:spring_ball",
+         {
+          "and": [
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball"
+          ]
+         }
+        ]
+       },
+       "tech:canDoubleBombJump",
+       "tech:canIBJ",
+       "item:morph_ball",
+       "item:bombs",
+       {
+        "or": [
+         {
+          "energy": 60
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 30
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 15
+           }
+          ]
+         }
+        ]
+       },
+       "tech:canCrystalFlash",
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       {
+        "capacity": [
+         "missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "super_missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         10
+        ]
+       },
+       "tech:canXRayClimb",
+       "tech:canXRayStandUp",
+       "item:xray_scope"
+      ]
+     }
+    },
+    {
+     "from": "6",
+     "to": "1",
+     "requires": {
+      "and": [
+       "notable:Bowling Alley|Grapple Block Crystal Flash",
+       "tech:canPreciseGrapple",
+       "tech:canUseGrapple",
+       "item:grapple_beam",
+       "tech:canJumpIntoRespawningBlock",
+       "tech:canInsaneJump",
+       "tech:canTrickyJump",
+       "tech:canCarefulJump",
+       "item:morph_ball",
+       {
+        "or": [
+         "item:bombs",
+         {
+          "capacity": [
+           "power_bombs",
+           1
+          ]
+         }
+        ]
+       },
+       "tech:canCrystalFlash",
+       "item:morph_ball",
+       {
+        "capacity": [
+         "power_bombs",
+         1
+        ]
+       },
+       {
+        "capacity": [
+         "missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "super_missiles",
+         10
+        ]
+       },
+       {
+        "capacity": [
+         "power_bombs",
+         10
+        ]
+       },
+       "tech:canXRayClimb",
+       "tech:canXRayStandUp",
+       "item:xray_scope",
+       {
+        "or": [
+         {
+          "and": [
+           "tech:can3HighWallMidAirMorph",
+           "tech:canPreciseWallJump",
+           "tech:canWallJump",
+           "tech:canWallJumpInstantMorph",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canWallJump",
+           "tech:canDisableEquipment"
+          ]
+         },
+         {
+          "and": [
+           "tech:canRJump",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canDisableEquipment"
+          ]
+         },
+         {
+          "and": [
+           "tech:can4HighMidAirMorph",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canDisableEquipment"
+          ]
+         },
+         {
+          "and": [
+           "item:spring_ball",
+           "item:morph_ball"
+          ]
+         },
+         {
+          "and": [
+           "tech:canIBJ",
+           "item:morph_ball",
+           "item:bombs"
+          ]
+         },
+         {
+          "and": [
+           "item:speed_booster",
+           {
+            "runway": 16
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "6",
+     "to": "1",
+     "requires": {
+      "and": [
+       "tech:canXMode",
+       "item:xray_scope",
+       "item:morph_ball",
+       "tech:canStationarySpinJump",
+       {
+        "or": [
+         {
+          "energy": 180
+         },
+         {
+          "and": [
+           "item:varia_suit",
+           {
+            "energy": 90
+           }
+          ]
+         },
+         {
+          "and": [
+           "item:gravity_suit",
+           {
+            "energy": 45
+           }
+          ]
+         }
+        ]
+       },
+       "item:speed_booster",
+       {
+        "runway": 46
+       },
+       "tech:canShinechargeMovement",
+       "tech:canShinespark",
+       "item:speed_booster",
+       "tech:canShinespark",
+       {
+        "energy": 1
+       },
+       "tech:canShinesparkSlopeClip",
+       "tech:canHorizontalShinespark",
+       "tech:canShinespark",
+       "tech:canXRayClimb",
+       "tech:canXRayStandUp",
+       "item:xray_scope",
+       {
+        "or": [
+         {
+          "and": [
+           "item:speed_booster",
+           {
+            "runway": 16
+           }
+          ]
+         },
+         {
+          "and": [
+           "tech:can4HighMidAirMorph",
+           "tech:canMidAirMorph",
+           "tech:canTrivialMidAirMorph",
+           "item:morph_ball",
+           "tech:canDisableEquipment"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "from": "7",
+     "to": "3",
      "requires": {
       "and": [
        "tech:canComplexGMode",
