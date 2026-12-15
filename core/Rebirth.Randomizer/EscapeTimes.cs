@@ -4,8 +4,7 @@ namespace Game.Randomizer;
 
 /// <summary>
 /// The escape's timings of a world of MAP, beside the settings (<see cref="RandomizerSettings.EscapeFile"/>): Map Rando's,
-/// made into this game's rooms and exits by <c>tools/randomizer/convert_escape.py</c>, each room named as the maps name
-/// theirs (<see cref="PoolMap.SceneOf"/>). A world's escape is timed as Map
+/// written in this game's rooms and exits, each room named as the maps name theirs (<see cref="PoolMap.SceneOf"/>). A world's escape is timed as Map
 /// Rando times it: the shortest way, by the rooms' timings and the world's doors, from Mother Brain's room's left door
 /// to the ship, each timing scaled by the settings' multiplier but for its share that is not, rounded up to five
 /// seconds (to a second where the multiplier is under 1.1), and no more than 5995 seconds.

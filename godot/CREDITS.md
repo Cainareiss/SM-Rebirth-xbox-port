@@ -42,13 +42,13 @@ its licence in `game/sprites/spritesomething/`, and colours it by SpriteSomethin
 ## Randomizer
 
 The Randomizer mod (`Mods/randomizer/`) carries the logic its worlds are proven finishable by, `randomizer/logic.json`,
-made by `tools/randomizer/convert_logic.py` from:
+made from:
 
 - "sm-json-data" (https://github.com/vg-json-data/sm-json-data), developed by the A Link to the Past Randomizer & Super
   Metroid Randomizer communities, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Its rooms,
   strats and requirements are written in this game's names, and the strats this game does not judge are left out.
 
-The converter joins sm-json-data's rooms to this game's by "Map Rando"'s room geometry and vanilla map
+sm-json-data's rooms were joined to this game's by "Map Rando"'s room geometry and vanilla map
 (https://github.com/blkerby/MapRandomizer, MIT licence, by maddo and kyleb), which are not carried. The mod's sets of
 techniques (its own and its MEDIUM and HARD options) are Map Rando's Basic, Medium and Hard skill presets, and the shuffle
 of doors between areas is VARIA's area randomizer's (https://github.com/theonlydude/RandomMetroidSolver, MIT licence).
@@ -57,7 +57,7 @@ The mod's maps (`randomizer/maps.json`) are made by the map maker (`tools/map-ma
 generator's ("map-gen", https://github.com/blkerby/map-gen, by maddo and kyleb), whose rooms' columns the Toilet may cross
 it takes (`toilet_crossing_x`, in `tools/randomizer/toilet_crossings.json`), and its randomizer's. The escape's timings of
 a world of MAP (`randomizer/escape.json`) are Map Rando's (its `escape_timings.json`), written in this game's rooms and
-exits by `tools/randomizer/convert_escape.py`, with its escape timer's multipliers of its Basic, Medium and Hard presets.
+exits, with its escape timer's multipliers of its Basic, Medium and Hard presets.
 
 ## Compression
 

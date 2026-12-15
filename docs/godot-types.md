@@ -540,8 +540,8 @@ part of play, and play never knows a world was made by it. It is switched on by 
 `randomizer/randomizer.json` (`RandomizerSettings`), which the game's own assets hold none of and the Randomizer mod
 (`Mods/randomizer/`) lays over them, with the logic beside it (`randomizer/logic.json`, `Logic`): every room as nodes
 and the ways between them, each with what it requires (`Requirement`: an item of equipment, a technique the settings
-count on, a flag of the world, an obstacle of the room, a capacity, energy, a runway), made from sm-json-data by
-`tools/randomizer/convert_logic.py`; an item is taken only where its lock holds, as Map Rando takes it. The items the
+count on, a flag of the world, an obstacle of the room, a capacity, energy, a runway), made from sm-json-data;
+an item is taken only where its lock holds, as Map Rando takes it. The items the
 cartridge's room states hold only under a state of the world (the Wrecked Ship's once Phantoon is defeated, the Final
 Missile's and the Morph Ball Room's power bombs once Zebes is awake, the Pit Room's once Samus has the Morph Ball and
 missiles) lie in every state in a randomizer game, as Map Rando's All Items Spawn patch has them in its default settings:
@@ -559,7 +559,7 @@ Map Rando's randomizer keeps one, an item reached from the ship holding nothing 
 proven by the game's own logic, fill and solver as it is made; the map grows from the Landing Site as from any other end,
 no room laid beside the ship for its item (#4929); the pool only grows within a version of the mod, each run adding new
 maps after those it holds, and a new version may begin it anew; #4886), its escape timed as Map Rando times it (`EscapeTimes`,
-`randomizer/escape.json`, Map Rando's timings made into this game's rooms by `tools/randomizer/convert_escape.py`: the
+`randomizer/escape.json`, Map Rando's timings written in this game's rooms: the
 shortest way from Mother Brain to the ship, recorded as a fact of the game, `Escape.ZebesTimeFact`), the doors between areas shuffled (`AreaShuffle`, each door
 between the areas of the world drawn joined anew to another of its kind facing the other way, the areas the settings
 keep left as they are, two pairs trading partners while a player holding everything misses a room, a door they can
