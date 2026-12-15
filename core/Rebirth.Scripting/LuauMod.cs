@@ -30,7 +30,7 @@ public sealed unsafe partial class LuauMod : IDisposable
     {
         _mod = mod;
         _stop = (int*)NativeMemory.AllocZeroed(sizeof(int));
-        _self = GCHandle.Alloc(this);
+        _self = GCHandle.Alloc(this, GCHandleType.Weak);
         byte* error = stackalloc byte[ErrorSize];
         _native = ModOpen(&Called, GCHandle.ToIntPtr(_self), _stop, error, ErrorSize);
         if (_native == 0)
@@ -105,6 +105,7 @@ public sealed unsafe partial class LuauMod : IDisposable
             for (int at = 0; at < arguments.Length; at++)
                 given[at] = Crossed.From(arguments[at]);
             count = ModCall(_native, function, given, arguments.Length, taken, error, ErrorSize);
+            GC.KeepAlive(this);
         }
         finally
         {
@@ -124,8 +125,17 @@ public sealed unsafe partial class LuauMod : IDisposable
     /// <summary>Stops the code where it is, as the player asks when it hangs; it fails there, its line named. Called from any thread.</summary>
     public void Stop() => Volatile.Write(ref *_stop, 1);
 
+    /// <summary>Lets go of the code once nothing made from it is left.</summary>
+    ~LuauMod() => Close();
+
     /// <inheritdoc/>
     public void Dispose()
+    {
+        Close();
+        GC.SuppressFinalize(this);
+    }
+
+    private void Close()
     {
         if (_native != 0)
             ModClose(_native);

@@ -117,6 +117,9 @@ public sealed class ContentLibrary
 
         /// <summary>How many times <see cref="Layers"/> has changed, shared by every library drawn from the one it was laid on.</summary>
         public int Layings { get; set; }
+
+        /// <summary>The code of the folders laid over the tree.</summary>
+        public Mods.ModCode Code { get; set; } = new();
     }
 
     /// <summary>
@@ -232,6 +235,7 @@ public sealed class ContentLibrary
         _textures.Kept.Clear();
         _textures.Assets = assets;
         _textures.Layers = full;
+        _textures.Code = new Mods.ModCode();
         _textures.RegionMaps.Clear();
         _textures.Maps.Clear();
         _textures.Fronts.Clear();
@@ -245,6 +249,19 @@ public sealed class ContentLibrary
     /// changed since.
     /// </summary>
     public int Layings => _textures.Layings;
+
+    /// <summary>
+    /// The functions of the file of code at <paramref name="path"/>, with the mod's code they are part of (#4979): the
+    /// first folder laid over the tree that holds it. The game's own assets hold no code.
+    /// </summary>
+    /// <exception cref="ContentException">No folder laid over the tree holds it.</exception>
+    internal (Mods.ModThings Mod, int Module) LoadCode(string path)
+    {
+        string file = Replacement(path) ?? throw new ContentException(path, "is a file of code that no mod laid over the assets holds.");
+        string full = Path.GetFullPath(file);
+        string folder = _textures.Layers.First(layer => full.StartsWith(layer + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+        return _textures.Code.Load(path, folder, full);
+    }
 
     /// <summary>The file the first folder laid over the tree that holds one holds for <paramref name="path"/>, as an absolute path, or null where none does.</summary>
     private string? Replacement(string path) =>

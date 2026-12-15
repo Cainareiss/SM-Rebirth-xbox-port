@@ -66,6 +66,8 @@
     <ProjectReference Include="../core/Rebirth.Core/Rebirth.Core.csproj" />
     <!-- The randomizer's logic, which the map maker (tools/map-maker) reckons with too, without Godot. -->
     <ProjectReference Include="../core/Rebirth.Randomizer/Rebirth.Randomizer.csproj" />
+    <!-- What runs the code a mod carries (#4973), and Luau itself, linked in by the targets below. -->
+    <ProjectReference Include="../core/Rebirth.Scripting/Rebirth.Scripting.csproj" />
     <ProjectReference Include="../core/Rebirth.Json.Generator/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <!-- Every shader the game's code holds, and its version, written into the class that draws them before play (#4951). -->
     <ProjectReference Include="../core/Rebirth.Shaders.Generator/Rebirth.Shaders.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
@@ -78,6 +80,7 @@
     <Using Remove="System.Threading" />
     <Using Remove="System.Threading.Tasks" />
   </ItemGroup>
+  <Import Project="../core/Rebirth.Scripting/Rebirth.Luau.targets" />
   <Target Name="SummariseLibraryAotFindings" AfterTargets="PrepareForILLink" Condition=" $(Configuration.StartsWith('Export')) ">
     <ItemGroup>
       <ManagedAssemblyToLink Condition=" '%(ManagedAssemblyToLink.ProjectReferenceOriginalItemSpec)' != '' ">
