@@ -101,6 +101,7 @@ ARTIFACTS = {
     "rebirth-appimage-x86_64": "SuperMetroid-Rebirth-linux-x86_64.AppImage",
     "rebirth-appimage-arm64": "SuperMetroid-Rebirth-linux-arm64.AppImage",
     "rebirth-android": "SuperMetroid-Rebirth-android-arm64.apk",
+    "rebirth-android-diagnostic": "SuperMetroid-Rebirth-android-diagnostic.apk",
 }
 # The compiled game's debug symbols, which no build carries, kept beside the builds as assets of their own to name the
 # game's frames in a player's crash report or frame-time diagnostic: per build, the asset's name and how its file
@@ -568,7 +569,7 @@ def publish(directory):
         gh("release", "create", tag, "--verify-tag", "--draft", "--title", tag, "--generate-notes")
         release = release_info(tag)
         set_body(release, (release["body"] or "") + "\n\nDownloads: "
-                 "Rebirth for Windows x64 (ZIP), Linux x86_64 and ARM64 (each an AppImage, or a tar.gz) and Android arm64 (APK), and the Windows and Android "
+                 "Rebirth for Windows x64 (ZIP), Linux x86_64 and ARM64 (each an AppImage, or a tar.gz) and Android arm64 (APK, with its performance diagnostic as an APK of its own), and the Windows and Android "
                  "builds' debug symbols, which name the game's frames in a crash report or diagnostic. No game assets are "
                  "bundled: each is set up "
                  "from your own ROM, as the setup notes in its download say.\n")

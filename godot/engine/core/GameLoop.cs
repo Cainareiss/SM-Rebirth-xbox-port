@@ -202,9 +202,10 @@ public partial class GameLoop : Node
             string[] arguments = [.. OS.GetCmdlineArgs(), .. OS.GetCmdlineUserArgs()];
             string recordings = PlayerFiles.PathOf("recordings");
 
-            // Started with --diagnose, the game plays its diagnostic run, from the player's files as ever, unattended,
-            // every frame timed (#4907).
-            bool diagnosing = FrameTimes.IsAsked(arguments);
+            // Started with --diagnose, or by Android's diagnostic app, the game plays its diagnostic run, from the
+            // player's files as ever, unattended, every frame timed (#4907, #4942).
+            AndroidDiagnostic? app = AndroidDiagnostic.Asking();
+            bool diagnosing = FrameTimes.IsAsked(arguments) || app is not null;
             if (diagnosing)
                 definition = definition.CreateDiagnosticGame();
 
@@ -253,7 +254,7 @@ public partial class GameLoop : Node
             // used now, so that none is compiled in play: once the renderer is settled, before anything of the game
             // runs, and outside its updates, so that a recording plays the same whether or not they are drawn.
             ContentLibrary content = ContentLibrary.ForProject();
-            var started = new Started(definition, options, actions, content, savesFolder, modsFolder, diagnosing, DiagnosticHost.IsAsked(arguments));
+            var started = new Started(definition, options, actions, content, savesFolder, modsFolder, diagnosing, DiagnosticHost.IsAsked(arguments), app);
             if (ShaderSetup.IsNeeded)
             {
                 // A start that ended drawing one says so first, and draws them again as the player goes on (#4970).
@@ -277,7 +278,7 @@ public partial class GameLoop : Node
     /// <summary>What the game's start has settled by the time it can be played: what <see cref="Play"/> begins it with.</summary>
     private sealed record Started(
         GameDefinition Definition, Options Options, IReadOnlyList<GameAction> Actions, ContentLibrary Content, string SavesFolder,
-        string ModsFolder, bool Diagnosing, bool DiagnosticHostAsked);
+        string ModsFolder, bool Diagnosing, bool DiagnosticHostAsked, AndroidDiagnostic? DiagnosticApp);
 
     /// <summary>The game's words the shaders' setup shows, in the language of the player's options.</summary>
     private static GameText ShaderWords(GameDefinition definition, Options options, ContentLibrary content) =>
@@ -289,7 +290,7 @@ public partial class GameLoop : Node
         try
         {
             (GameDefinition definition, Options options, IReadOnlyList<GameAction> actions, ContentLibrary content, string savesFolder,
-                string modsFolder, bool diagnosing, bool diagnosticHostAsked) = started;
+                string modsFolder, bool diagnosing, bool diagnosticHostAsked, AndroidDiagnostic? diagnosticApp) = started;
             options.AddMissingControls(definition.StandardControls);
             options.ApplyBindings(actions);
             IInputSource source = _playback is not null ? _playback : diagnosing ? new NothingPressed() : Devices(actions, options);
@@ -317,7 +318,7 @@ public partial class GameLoop : Node
                 // controls take none.
                 Picture.Shown.SetProcessInput(false);
                 GetWindow().GuiDisableInput = true;
-                _frameTimes = new FrameTimes(Session, diagnosticHostAsked ? new DiagnosticHost() : null);
+                _frameTimes = new FrameTimes(Session, diagnosticHostAsked ? new DiagnosticHost() : null, diagnosticApp);
                 AddChild(_frameTimes);
             }
         }

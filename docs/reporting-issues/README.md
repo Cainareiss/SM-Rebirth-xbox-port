@@ -59,5 +59,12 @@ The recording also names the other programs running on the computer at the time,
 
 ### Android
 
-There is no diagnostic for Android yet. Attach [`godot.log`](#crashes-godotlog), and say which device you have, where in
-the game it is slow, and whether turning off the lights or the 3D effects helps.
+The diagnostic is an app of its own, for Android 8 or later and version 2.0.0 of the game or later.
+
+1. Install `SuperMetroid-Rebirth-android-diagnostic.apk`, from the same
+   [release](https://github.com/MrJackSpade/SuperMetroidDecomp/releases) as your game, beside the game.
+2. If the game is open, save first. Open **Rebirth Diagnostic** and press **Start**: it starts your game, which plays the
+   demos and closes by itself. Go back to end it early.
+3. Press **Save report**. Android asks where to put it, and opens on your Download folder. This lets the app write that
+   one file, and nothing else on your device.
+4. Attach the `diagnostic-<date and time>.zip` you saved. You can uninstall the app afterwards.

@@ -378,6 +378,10 @@ jobs:
           [ -s out/rebirth-android/unsigned.apk ]
           python tools/release.py sign-android out/rebirth-android/unsigned.apk out/rebirth-android/signed.apk
           python tools/release.py package-rebirth-android out/rebirth-android/signed.apk out/artifacts
+          # The frame-time diagnostic is an app of its own beside the game (#4942), signed with the same key.
+          python diagnostic/android/build.py "$RELEASE_VERSION" "$RELEASE_CODE" out/rebirth-android/diagnostic-unsigned.apk
+          python tools/release.py sign-android out/rebirth-android/diagnostic-unsigned.apk out/rebirth-android/diagnostic.apk
+          python tools/release.py package-rebirth-android-diagnostic out/rebirth-android/diagnostic.apk out/artifacts
           # The compiled game's symbols, which the APK no longer carries (#4816), kept beside it as their own asset.
           python tools/release.py package-symbols android \
             godot/.godot/mono/temp/bin/ExportRelease/linux-bionic-arm64/native/Engine.so.dbg out/artifacts

@@ -99,6 +99,7 @@ Each [release](https://github.com/MrJackSpade/SuperMetroidDecomp/releases) carri
 | `SuperMetroid-Rebirth-linux-arm64.AppImage` | Linux (ARM64), one file to run |
 | `SuperMetroid-Rebirth-linux-arm64.tar.gz` | Linux (ARM64), an archive |
 | `SuperMetroid-Rebirth-android-arm64.apk` | Android (ARM64), signed |
+| `SuperMetroid-Rebirth-android-diagnostic.apk` | Android, the [performance diagnostic](docs/reporting-issues/README.md#performance-the-diagnostic), for reporting slowness |
 
 Releases named `-unstable.N` are test builds for playtesting.
 

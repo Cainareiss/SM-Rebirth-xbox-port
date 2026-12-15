@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The frame-time diagnostic for Android (#4942): an app of its own beside the game. build.py writes in the version. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.supermetroid.rebirth.diagnostic">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+
+    <!-- The device is recorded while the game is in front. Neither is asked of the player. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <queries>
+        <package android:name="org.supermetroid.rebirth" />
+    </queries>
+
+    <application
+        android:label="@string/app"
+        android:icon="@mipmap/icon"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name=".DiagnosticActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".DeviceRecording"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Records the device's heat and core speeds while the game's demos are timed." />
+        </service>
+
+        <!-- Where the game writes its report: only the files granted to it as it is started. -->
+        <provider
+            android:name=".ReportProvider"
+            android:authorities="org.supermetroid.rebirth.diagnostic"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

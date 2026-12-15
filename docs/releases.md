@@ -19,8 +19,12 @@ into main cleanly?" and "I'm trying to enforce a workflow here".
 Downloads are Rebirth for Windows (`SuperMetroid-Rebirth-windows-x64.zip`), for Linux
 (`SuperMetroid-Rebirth-linux-x86_64.tar.gz`, a tar so that its two programs keep their leave to run, #4708, and
 `SuperMetroid-Rebirth-linux-x86_64.AppImage`, #4966, each for ARM64 too, `-linux-arm64`, #4810) and
-for Android (`SuperMetroid-Rebirth-android-arm64.apk`), and `SHA256SUMS.txt`. None contains a ROM or extracted
+for Android (`SuperMetroid-Rebirth-android-arm64.apk`, and beside it the frame-time diagnostic, an app of its own,
+`SuperMetroid-Rebirth-android-diagnostic.apk`, #4942), and `SHA256SUMS.txt`. None contains a ROM or extracted
 game resources. Players supply their ROM at first launch.
+
+The Android diagnostic (`diagnostic/android`) is plain Java on Android's own classes, built by its `build.py` with the
+SDK's tools alone. It carries the game's version and refuses to run an older game, which could not answer it.
 
 The APK carries no debug symbols or documentation (#4816). The release keeps the compiled game's symbols as an asset
 of their own, `SuperMetroid-Rebirth-android-arm64-symbols.dbg.gz`, to name the frames of an Android crash report:

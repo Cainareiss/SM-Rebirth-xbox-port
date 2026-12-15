@@ -16,7 +16,8 @@ namespace Engine.Core;
 /// of every frame and a summary: the machine, its graphics and display, the renderer, the player's settings and
 /// mods, then the frames summed up (<see cref="FrameSummary"/>), which goes to Godot's log too. The summary is shown
 /// in the system's file manager where anything is drawn. A run whose window is closed before it is over is written as
-/// far as it went.
+/// far as it went. On Android the run is asked for by an app of its own, which is handed both files
+/// (<see cref="AndroidDiagnostic"/>).
 /// </summary>
 /// <remarks>
 /// A host's run (<see cref="DiagnosticHost"/>, the Windows build's diagnostic program recording the CPU around it) shows
@@ -60,6 +61,9 @@ public sealed partial class FrameTimes : Node
     /// <summary>The host of the run, none for a run of its own.</summary>
     private readonly DiagnosticHost? _host;
 
+    /// <summary>The app that asked for the run on Android and is handed what it timed, none otherwise.</summary>
+    private readonly AndroidDiagnostic? _app;
+
     /// <summary>What a host's run shows before and after its play, over everything; none for a run of its own.</summary>
     private readonly CanvasLayer? _status;
     private readonly StatusScreen? _screen;
@@ -72,12 +76,14 @@ public sealed partial class FrameTimes : Node
 
     /// <summary>
     /// The timing of a diagnostic run of <paramref name="session"/>, worked around by <paramref name="host"/>, or none for
-    /// a run of its own; it times once it is in the tree, a host's once the host has begun it.
+    /// a run of its own; it times once it is in the tree, a host's once the host has begun it. What it timed is handed to
+    /// <paramref name="app"/>, where Android's diagnostic app asked for the run.
     /// </summary>
-    public FrameTimes(GameSession session, DiagnosticHost? host)
+    public FrameTimes(GameSession session, DiagnosticHost? host, AndroidDiagnostic? app)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _host = host;
+        _app = app;
         Name = nameof(FrameTimes);
         // Processed after every other node, so that its processing ends the frame's.
         ProcessPriority = int.MaxValue;
@@ -274,10 +280,15 @@ public sealed partial class FrameTimes : Node
         DiagnosticHost.Played(folder);
     }
 
-    /// <summary>Shows the summary in <paramref name="folder"/> to the player who watched it; a run where nothing is drawn has no one watching.</summary>
-    private static void ShowWritten(string folder)
+    /// <summary>
+    /// Shows the summary in <paramref name="folder"/> to the player who watched it, or hands what is there to the app that
+    /// asked for the run; a run where nothing is drawn has no one watching.
+    /// </summary>
+    private void ShowWritten(string folder)
     {
-        if (DisplayServer.GetName() != "headless")
+        if (_app is not null)
+            _app.Give([Path.Combine(folder, FramesFile), Path.Combine(folder, SummaryFile)]);
+        else if (DisplayServer.GetName() != "headless")
             OS.ShellShowInFileManager(Path.Combine(folder, SummaryFile));
     }
 

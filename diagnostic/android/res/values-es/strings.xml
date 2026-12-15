@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">Diagnóstico de Rebirth</string>
+    <string name="recording">Registrando el dispositivo durante las demos</string>
+    <string name="start">Empezar</string>
+    <string name="again">Repetir</string>
+    <string name="save">Guardar informe</string>
+    <string name="intro">Reproduce las demos de tu Super Metroid Rebirth instalado, con tus ajustes y mods, y mide cada fotograma.\n\nSi el juego está abierto, guarda antes: se cierra y se inicia de nuevo. No toques el dispositivo hasta que el juego se cierre solo, o vuelve atrás para terminar antes.</string>
+    <string name="ready">El informe está listo. Guárdalo donde puedas encontrarlo, para adjuntarlo a tu ticket.\n\nAl pulsar Guardar informe, Android te pregunta dónde ponerlo. Eso permite a esta app escribir solo ese archivo, y nada más en tu dispositivo. El informe contiene los tiempos de los fotogramas, el modelo, la velocidad y el calor de tu dispositivo, y los ajustes y mods del juego.</string>
+    <string name="unfinished">Todavía no hay informe. Si el juego sigue con las demos, vuelve a él. Si se ha cerrado, repite la prueba.</string>
+    <string name="saved">El informe está guardado. Adjunta el zip a tu ticket.</string>
+    <string name="missing">Super Metroid Rebirth no está instalado en este dispositivo.</string>
+    <string name="old">Tu juego es la versión %1$s. Actualízalo a la %2$s o posterior y empieza de nuevo.</string>
+    <string name="failed">Ha fallado: %1$s</string>
+</resources>
