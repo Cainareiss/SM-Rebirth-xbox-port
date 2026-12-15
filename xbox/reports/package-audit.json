@@ -1,0 +1,28 @@
+{
+  "package": "SM-Rebirth-Godot-DX12-Teste-Motor-v2.msix",
+  "size": 24927935,
+  "sha256": "979c9063ba95b12c99640d88315e4fe79468538ff12ecd7e1f9d93514a31a6a9",
+  "certificate_sha256": "e00510b4bf2fe5f64972f59266387b958540d8ac3c8e32dac23b04ba22141716",
+  "identity": {
+    "Name": "DarcReis.SMRebirthGodotTest",
+    "Publisher": "CN=DarcReis UWP Lab",
+    "Version": "0.2.0.0",
+    "ProcessorArchitecture": "x64"
+  },
+  "architecture": "AMD64 / PE32+ / Windows GUI / AppContainer",
+  "exe_sha256": "6d11be4342aac6800f8128dc024705c8144aab29458d0f49663b9d29a240e119",
+  "pck_resources": [
+    "res://main.gd",
+    "res://main.tscn",
+    "res://project.godot",
+    "res://shaders/morph_shell.gdshader",
+    "res://shaders/morph_shine.gdshader",
+    "res://shaders/power_bend.gdshader",
+    "res://shaders/power_blast.gdshader",
+    "res://shaders/provenance.json"
+  ],
+  "zip_checksums": "passed",
+  "pck_checksums": "passed",
+  "signature": "Verified separately using osslsigncode and the included development certificate",
+  "scope": "Engine/shader test. No full game, no Xbox runtime validation."
+}
