@@ -73,7 +73,7 @@ public partial class SuperMetroid : GameDefinition
         Settings.CartridgePlay.Holds(session) ? new Intro([]) : new Menus.DifficultyMode();
 
     /// <summary>The game's words are in the language set (<see cref="Settings.PlayerSettings.Language"/>).</summary>
-    public override string Language(GameSession session) => Settings.PlayerSettings.Language.In(session.Settings);
+    public override string Language(SettingValues settings) => Settings.PlayerSettings.Language.In(settings);
 
     /// <summary>
     /// A language's words are laid out on the cartridge's screens as those of the cartridge's language it is built on

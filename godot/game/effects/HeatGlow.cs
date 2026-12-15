@@ -496,8 +496,13 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         /// <summary>How much brighter than the glowing pixels' own colours their softened light is laid down, as so few pixels glow.</summary>
         private const float Gain = 4f;
 
-        private const string Code = """
-            shader_type canvas_item;
+        private const string Code = "shader_type canvas_item;\n" + Body;
+
+        /// <summary>The softening added over what the first pass has drawn: its second part's.</summary>
+        private const string AddedCode = "shader_type canvas_item;\nrender_mode blend_add;\n" + Body;
+
+        /// <summary>The softening's code but for its first lines, which say how it is laid down.</summary>
+        private const string Body = """
             uniform vec2 way;
             uniform float gain = 1.0;
             void fragment() {
@@ -517,10 +522,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         private static readonly Shader Softening = new() { Code = Code };
 
         /// <summary>The softening added over what the first pass has drawn: its second part's, made once.</summary>
-        private static readonly Shader AddedSoftening = new()
-        {
-            Code = Code.Replace("shader_type canvas_item;", "shader_type canvas_item;\nrender_mode blend_add;", StringComparison.Ordinal),
-        };
+        private static readonly Shader AddedSoftening = new() { Code = AddedCode };
 
         private readonly SubViewport _across, _down;
         private int _toDraw;

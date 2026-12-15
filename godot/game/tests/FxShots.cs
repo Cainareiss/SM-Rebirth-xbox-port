@@ -19,7 +19,7 @@ public partial class FxShotsDefinition : SuperMetroid
 
     public override GameMode CreateFirstMode() => (First ?? throw new InvalidOperationException("No first mode."))();
 
-    public override string Language(GameSession session) => Words ?? base.Language(session);
+    public override string Language(SettingValues settings) => Words ?? base.Language(settings);
 }
 
 /// <summary>Input that taps actions on given updates, each for two updates.</summary>

@@ -257,12 +257,47 @@ public partial class GameLoop : Node
                 Renderer.NoteStarted(_rendererSet?.Renderer);
             }
 
+            // The game's shaders are drawn once before play where what this computer has compiled of them is not what is
+            // used now, so that none is compiled in play: once the renderer is settled, before anything of the game
+            // runs, and outside its updates, so that a recording plays the same whether or not they are drawn.
+            ContentLibrary content = ContentLibrary.ForProject();
+            var started = new Started(definition, options, actions, content, savesFolder, modsFolder, diagnosing, DiagnosticHost.IsAsked(arguments));
+            if (ShaderSetup.IsNeeded)
+            {
+                AddChild(ShaderSetup.Of(ShaderWords(definition, options, content), () => Play(started), Fail));
+                return;
+            }
+
+            Play(started);
+        }
+        catch (Exception exception)
+        {
+            Fail(exception);
+        }
+    }
+
+    /// <summary>What the game's start has settled by the time it can be played: what <see cref="Play"/> begins it with.</summary>
+    private sealed record Started(
+        GameDefinition Definition, Options Options, IReadOnlyList<GameAction> Actions, ContentLibrary Content, string SavesFolder,
+        string ModsFolder, bool Diagnosing, bool DiagnosticHostAsked);
+
+    /// <summary>The game's words the shaders' setup shows, in the language of the player's options.</summary>
+    private static GameText ShaderWords(GameDefinition definition, Options options, ContentLibrary content) =>
+        GameText.Read(content, $"{definition.LanguagesFolder}/{definition.Language(new SettingValues(options.Settings))}.json");
+
+    /// <summary>Begins play of the game its start has settled: its session, played from its input, in the window.</summary>
+    private void Play(Started started)
+    {
+        try
+        {
+            (GameDefinition definition, Options options, IReadOnlyList<GameAction> actions, ContentLibrary content, string savesFolder,
+                string modsFolder, bool diagnosing, bool diagnosticHostAsked) = started;
             options.AddMissingControls(definition.StandardControls);
             options.ApplyBindings(actions);
             IInputSource source = _playback is not null ? _playback : diagnosing ? new NothingPressed() : Devices(actions, options);
             var saves = new SaveFile(savesFolder, definition.SaveSlots);
             var mods = new InstalledMods(modsFolder, definition.IsLookOrSound);
-            Start(definition, source, ContentLibrary.ForProject(), mods, saves, options);
+            Start(definition, source, content, mods, saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
 
             // The picture changes once an update, so it is drawn at most once an update: a screen refreshed faster would
@@ -284,7 +319,7 @@ public partial class GameLoop : Node
                 // controls take none.
                 Picture.Shown.SetProcessInput(false);
                 GetWindow().GuiDisableInput = true;
-                _frameTimes = new FrameTimes(Session, DiagnosticHost.IsAsked(arguments) ? new DiagnosticHost() : null);
+                _frameTimes = new FrameTimes(Session, diagnosticHostAsked ? new DiagnosticHost() : null);
                 AddChild(_frameTimes);
             }
         }

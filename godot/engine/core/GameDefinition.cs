@@ -114,8 +114,12 @@ public abstract partial class GameDefinition : Resource
     [Export]
     public string LanguagesFolder { get; set; } = "languages";
 
-    /// <summary>The language the game's words are in now in <paramref name="session"/>, by the name of its file in the <see cref="LanguagesFolder"/>.</summary>
-    public abstract string Language(GameSession session);
+    /// <summary>
+    /// The language the game's words are in under the player's <paramref name="settings"/>, by the name of its file in
+    /// the <see cref="LanguagesFolder"/>: a session's (<see cref="GameSession.Settings"/>), or before one begins, those
+    /// the options hold.
+    /// </summary>
+    public abstract string Language(SettingValues settings);
 
     /// <summary>
     /// The language whose layouts <paramref name="words"/> are laid out on the game's screens with, by the name of its

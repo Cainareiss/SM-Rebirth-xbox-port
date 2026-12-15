@@ -587,6 +587,7 @@
   "setup_select": "PULSA SELECT {seconds}",
   "setup_start": "PULSA START {seconds}",
   "setup_top_face": "PULSA EL BOTÓN FRONTAL SUPERIOR {seconds}",
+  "shaders_preparing": "Preparando los shaders del juego. Esto se hace una vez, y de nuevo cuando cambian.",
   "space_jump_description": "CON LAS BOTAS DE SALTO ESPACIAL, SAMUS PUEDE SALTAR CONTINUAMENTE EN EL AIRE Y VOLAR POR ZONAS ABIERTAS. PARA USARLO, PULSA {jump} JUSTO CUANDO SAMUS LLEGUE AL PUNTO MÁS ALTO DEL SALTO.\nEL SALTO ESPACIAL Y LA ACELERACIÓN NO FUNCIONAN BAJO EL AGUA SALVO QUE SAMUS LLEVE EL TRAJE GRAVITATORIO.",
   "space_jump_title": "SALTO ESPACIAL",
   "spazer_beam_description": "EL RAYO SPAZER ES UN ATAQUE DE TRES RAYOS QUE TE PERMITE ALCANZAR OBJETOS EN UN RANGO MAYOR.",

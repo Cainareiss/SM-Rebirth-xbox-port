@@ -67,6 +67,12 @@ public partial class VisualGroup : CanvasGroup
         }
         """;
 
+    /// <summary>The shader of a group laid over what lies behind it.</summary>
+    private const string LaidOverCode = "shader_type canvas_item;\nrender_mode unshaded;\n" + Code;
+
+    /// <summary>The shader of a group added onto what lies behind it.</summary>
+    private const string AddedOnCode = "shader_type canvas_item;\nrender_mode unshaded, blend_add;\n" + Code;
+
     private Func<int, int>? _rowShift;
     private int _blockWidth = 1;
     private Color? _oneColour;
@@ -140,8 +146,8 @@ public partial class VisualGroup : CanvasGroup
         _shiftTexture!.Update(_shiftImage);
         _material ??= new ShaderMaterial();
         _material.Shader = _added
-            ? _addedOn ??= new Shader { Code = "shader_type canvas_item;\nrender_mode unshaded, blend_add;\n" + Code }
-            : _laidOver ??= new Shader { Code = "shader_type canvas_item;\nrender_mode unshaded;\n" + Code };
+            ? _addedOn ??= new Shader { Code = AddedOnCode }
+            : _laidOver ??= new Shader { Code = LaidOverCode };
         _material.SetShaderParameter(ShiftsUniform, _shiftTexture);
         _material.SetShaderParameter(ScaleUniform, GamePicture.PixelsAround(this).Y / GetViewportRect().Size.Y);
         _material.SetShaderParameter(BlockUniform, _blockWidth);

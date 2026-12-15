@@ -297,6 +297,10 @@ public sealed partial class EngineAssetWriter
         ["diagnostic_done"] = "Done. Send every file in the folder that opened.",
         ["diagnostic_failed"] = "The diagnostic failed: {reason}",
         ["diagnostic_lost"] = "The diagnostic's program closed before it was done.",
+
+        // What the game shows as it draws each of its shaders once, before play, so none is compiled in play, drawn in
+        // Godot's own font.
+        ["shaders_preparing"] = "Preparing the game's shaders. This is done once, and again when they change.",
     };
 
     /// <summary>Gives the game's own words, and the Japanese one's own name.</summary>

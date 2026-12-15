@@ -414,6 +414,24 @@ it is remembered.
   Godot shaders and layers that implement what the effect needs. Plain sprite stacking is used only where it gives
   the right picture.
 - **Pixels.** Textures are sampled unfiltered, with atlas padding where needed. Nothing is scaled down.
+- **Shaders before play.** Godot compiles a shader, in each of the ways it is drawn, the first time it is drawn,
+  and a frame that compiled one was held up. So the game draws every shader it uses once, out of sight, before play
+  (`ShaderSetup`, #4951), showing how far it has come as a bar, once the renderer is settled and before the session
+  begins, outside its updates. Godot and the driver keep what they compile, so it is done again only when what was
+  compiled is not what is used: when the shaders' version, Godot's version, the renderer, the graphics card or its
+  driver has changed. The build works out what the shaders are: the source generator `core/Rebirth.Shaders.Generator`
+  writes into `ShaderSetup` every shader the game's code holds (a string constant whose text begins `shader_type`,
+  however it is put together from other constants; a static read-only interpolated string of constants; a constant
+  given to a `Shader` as its code), every 3D material its code makes with an initializer, and a hash of them all
+  and of `ShaderSetup`'s own source as their version. Extending it: a shader the game uses is written from
+  constants, so the build sees it; a shader put together as the game runs is one the build cannot see, and is
+  written as one constant for each of its forms instead (`Recolouring`, `FieldBeam`). Only a whole shader begins
+  `shader_type`: a part of one that others are put together from begins after that line, or the build takes the part
+  for a shader of its own. A 3D material's settings that
+  decide its shader are constants in its initializer; the build fails on one that is not. Godot's 2D material
+  (`CanvasItemMaterial`) is drawn in every blend and way of lighting, so it needs nothing. A shader of a new kind
+  (not 2D or 3D), or a new way of drawing (a new environment for the 3D scenes, say), is added to `ShaderSetup`'s
+  scenes, which changes its version and has every player's game draw them again.
 - **The light's fields.** The light on a room's rock and in its open air is not worked out by Godot's lights
   (`LightFields`, #4737, #4892): Godot works a light out again for every lit item at every pixel of the display,
   and the rock's layers and the air, each lit whole by every light, were the dearest things a room drew. The room's

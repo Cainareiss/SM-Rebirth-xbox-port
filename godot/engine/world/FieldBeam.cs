@@ -28,10 +28,11 @@ internal sealed partial class FieldBeam : Node2D
     private static readonly StringName ToLightXUniform = "to_light_x";
     private static readonly StringName ToLightYUniform = "to_light_y";
 
-    /// <summary>HELD is what its field holds of a light, from the light at this pixel (<c>colour</c>) and the pixel's place in the field (<c>at</c>).</summary>
-    private const string Head = """
-        shader_type canvas_item;
-        render_mode blend_add, unshaded;
+    /// <summary>
+    /// A beam's code up to what its field holds of a light, from the light at this pixel (<c>colour</c>) and the pixel's
+    /// place in the field (<c>at</c>), which <see cref="HeadEnd"/> follows.
+    /// </summary>
+    private const string HeadStart = """
         // The light's picture, read as the numbers it holds: the picture drawn is read as colours where the field
         // holds more than 8 bits, which one renderer then changes and the other does not.
         uniform sampler2D picture : filter_linear, repeat_disable;
@@ -52,7 +53,10 @@ internal sealed partial class FieldBeam : Node2D
             return far > 0.0 ? to / far : vec3(0.0);
         }
         vec3 held(vec3 colour, vec2 at) {
-        HELD
+        """;
+
+    /// <summary>A beam's code from the end of what its field holds of a light.</summary>
+    private const string HeadEnd = """
         }
         // Godot keeps a light's picture in its light atlas with a border of nothing about it and reads it there with
         // linear filtering: the outermost half texel of a picture fades towards nothing, colour and alpha alike.
@@ -70,8 +74,8 @@ internal sealed partial class FieldBeam : Node2D
         }
         """;
 
-    /// <summary>TAPS is the taps, written out as Godot's own are.</summary>
-    private const string Shadowed = """
+    /// <summary>A shadowed beam's fragment up to its taps, written out as Godot's own are, which <see cref="ShadowedEnd"/> follows.</summary>
+    private const string ShadowedStart = """
         uniform sampler2D row : filter_linear, repeat_enable;
         uniform float far_inv;
         uniform float tap;
@@ -102,7 +106,10 @@ internal sealed partial class FieldBeam : Node2D
             }
             dist *= far_inv;
             float shadow = 0.0;
-        TAPS
+        """;
+
+    /// <summary>A shadowed beam's fragment from after its taps.</summary>
+    private const string ShadowedEnd = """
             // Godot's: the light's colour and its alpha both go towards the shadow's, and the two are multiplied as the
             // light is added. What the field holds is worked out from the light so darkened.
             light = mix(light, vec4(shadow_colour.rgb, shadow_colour.a * light.a), shadow);
@@ -138,15 +145,37 @@ internal sealed partial class FieldBeam : Node2D
             shadow /= 13.0;
         """;
 
-    /// <summary>What a field of a kind holds of a light, as its beams work it out.</summary>
-    private static string Held(LightFields.Kind kind) => kind switch
-    {
-        LightFields.Kind.Air => "    return colour;",
-        LightFields.Kind.Over => "    return colour * toward(at).z;",
-        // Across and down each moved from -1..1 to 0..1 so that lights add, the brightness beside them to take that back out.
-        LightFields.Kind.Way => "    float bright = brightness(colour); vec3 way = toward(at); return vec3(bright * (way.x * 0.5 + 0.5), bright * (way.y * 0.5 + 0.5), bright);",
-        _ => throw new InvalidOperationException($"No beam is written for a field of the kind {kind}."),
-    };
+    /// <summary>What a field of the air holds of a light: the light.</summary>
+    private const string HeldAir = "    return colour;";
+
+    /// <summary>What a field of the light over the canvas holds of a light: the light, as far as it stands over the pixel.</summary>
+    private const string HeldOver = "    return colour * toward(at).z;";
+
+    /// <summary>
+    /// What a field of the ways lights stand holds of a light: across and down each moved from -1..1 to 0..1 so that
+    /// lights add, the brightness beside them to take that back out.
+    /// </summary>
+    private const string HeldWay = "    float bright = brightness(colour); vec3 way = toward(at); return vec3(bright * (way.x * 0.5 + 0.5), bright * (way.y * 0.5 + 0.5), bright);";
+
+    /// <summary>What every beam is: drawn added on, unshaded.</summary>
+    private const string Kind = "shader_type canvas_item;\nrender_mode blend_add, unshaded;\n";
+
+    private const string AirHead = Kind + HeadStart + "\n" + HeldAir + "\n" + HeadEnd + "\n";
+    private const string OverHead = Kind + HeadStart + "\n" + HeldOver + "\n" + HeadEnd + "\n";
+    private const string WayHead = Kind + HeadStart + "\n" + HeldWay + "\n" + HeadEnd + "\n";
+
+    private const string AirUnshadowed = AirHead + Unshadowed;
+    private const string AirTaps1 = AirHead + ShadowedStart + "\n" + Taps1 + "\n" + ShadowedEnd;
+    private const string AirTaps5 = AirHead + ShadowedStart + "\n" + Taps5 + "\n" + ShadowedEnd;
+    private const string AirTaps13 = AirHead + ShadowedStart + "\n" + Taps13 + "\n" + ShadowedEnd;
+    private const string OverUnshadowed = OverHead + Unshadowed;
+    private const string OverTaps1 = OverHead + ShadowedStart + "\n" + Taps1 + "\n" + ShadowedEnd;
+    private const string OverTaps5 = OverHead + ShadowedStart + "\n" + Taps5 + "\n" + ShadowedEnd;
+    private const string OverTaps13 = OverHead + ShadowedStart + "\n" + Taps13 + "\n" + ShadowedEnd;
+    private const string WayUnshadowed = WayHead + Unshadowed;
+    private const string WayTaps1 = WayHead + ShadowedStart + "\n" + Taps1 + "\n" + ShadowedEnd;
+    private const string WayTaps5 = WayHead + ShadowedStart + "\n" + Taps5 + "\n" + ShadowedEnd;
+    private const string WayTaps13 = WayHead + ShadowedStart + "\n" + Taps13 + "\n" + ShadowedEnd;
 
     private static readonly Dictionary<(LightFields.Kind Kind, int Taps), Shader> Looks = [];
 
@@ -155,10 +184,22 @@ internal sealed partial class FieldBeam : Node2D
     {
         if (Looks.TryGetValue((kind, taps), out Shader? made))
             return made;
-        string head = Head.Replace("HELD", Held(kind), StringComparison.Ordinal);
-        string code = taps == 0
-            ? head + "\n" + Unshadowed
-            : head + "\n" + Shadowed.Replace("TAPS", taps switch { 1 => Taps1, 5 => Taps5, _ => Taps13 }, StringComparison.Ordinal);
+        string code = (kind, taps) switch
+        {
+            (LightFields.Kind.Air, 0) => AirUnshadowed,
+            (LightFields.Kind.Air, 1) => AirTaps1,
+            (LightFields.Kind.Air, 5) => AirTaps5,
+            (LightFields.Kind.Air, 13) => AirTaps13,
+            (LightFields.Kind.Over, 0) => OverUnshadowed,
+            (LightFields.Kind.Over, 1) => OverTaps1,
+            (LightFields.Kind.Over, 5) => OverTaps5,
+            (LightFields.Kind.Over, 13) => OverTaps13,
+            (LightFields.Kind.Way, 0) => WayUnshadowed,
+            (LightFields.Kind.Way, 1) => WayTaps1,
+            (LightFields.Kind.Way, 5) => WayTaps5,
+            (LightFields.Kind.Way, 13) => WayTaps13,
+            _ => throw new InvalidOperationException($"No beam is written for a field of the kind {kind} with {taps} taps."),
+        };
         return Looks[(kind, taps)] = new Shader { Code = code };
     }
 

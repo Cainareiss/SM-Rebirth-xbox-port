@@ -41,22 +41,49 @@ public sealed class Recolouring
     /// <summary>The most colours one thing can show changed at once.</summary>
     public const int MostSwaps = 64;
 
-    private const string Code = """
-        shader_type canvas_item;
+    /// <summary>
+    /// The shader's code but for its first lines, which say how the thing is laid over what lies under it and whether
+    /// its rows are waved (<c>WAVED</c>). A waved thing's picture, and its map of regions, are read where its row's
+    /// entry in the table moves them: the row is the thing's own, handed on from each corner.
+    /// </summary>
+    private const string Body = """
         uniform int swap_count = 0;
         uniform vec3 swap_from[64];
         uniform vec3 swap_to[64];
         uniform float swap_opacity[64];
         uniform int swap_region[64];
+        #ifdef WAVED
+        uniform int wave_count = 0;
+        uniform float wave_offsets[64];
+        uniform float wave_phase = 0.0;
+        uniform float wave_first = 0.0;
+        uniform bool wave_down = false;
+        vec2 waved(vec2 uv, vec2 own_place, vec2 pixel) {
+            float row = floor(own_place.y);
+            if (wave_count < 1 || row < wave_first) {
+                return uv;
+            }
+            int entry = min(int(mod(wave_phase + row, float(wave_count))), wave_count - 1);
+            float by = wave_offsets[entry];
+            return wave_down ? uv + vec2(0.0, by * pixel.y) : uv + vec2(by * pixel.x, 0.0);
+        }
+        varying vec2 own;
+        #define READ_AT waved(UV, own, TEXTURE_PIXEL_SIZE)
+        #else
+        #define READ_AT UV
+        #endif
         varying vec4 tint;
         void vertex() {
             tint = COLOR;
+        #ifdef WAVED
+            own = VERTEX;
+        #endif
         }
         void fragment() {
-            vec4 shown = texture(TEXTURE, UV);
+            vec4 shown = texture(TEXTURE, READ_AT);
             // A picture's map of regions is drawn with it as its specular texture: a region is as far from white as
             // its number.
-            int region = int(round((1.0 - texture(SPECULAR_SHININESS_TEXTURE, UV).r) * 255.0));
+            int region = int(round((1.0 - texture(SPECULAR_SHININESS_TEXTURE, READ_AT).r) * 255.0));
             for (int i = 0; i < 64; i++) {
                 if (i >= swap_count) {
                     break;
@@ -75,60 +102,15 @@ public sealed class Recolouring
         }
         """;
 
-    /// <summary>
-    /// What is put into the shader for a thing whose rows are waved: where the picture is read is moved, for the row
-    /// of the thing the pixel lies on, by the table's entry for that row.
-    /// </summary>
-    private const string WaveHead = """
-        uniform int wave_count = 0;
-        uniform float wave_offsets[64];
-        uniform float wave_phase = 0.0;
-        uniform float wave_first = 0.0;
-        uniform bool wave_down = false;
-        vec2 waved(vec2 uv, vec2 own_place, vec2 pixel) {
-            float row = floor(own_place.y);
-            if (wave_count < 1 || row < wave_first) {
-                return uv;
-            }
-            int entry = min(int(mod(wave_phase + row, float(wave_count))), wave_count - 1);
-            float by = wave_offsets[entry];
-            return wave_down ? uv + vec2(0.0, by * pixel.y) : uv + vec2(by * pixel.x, 0.0);
-        }
-
-        """;
+    private const string LaidCode = "shader_type canvas_item;\n" + Body;
+    private const string AddedCode = "shader_type canvas_item;\nrender_mode blend_add;\n" + Body;
+    private const string TakenCode = "shader_type canvas_item;\nrender_mode blend_sub;\n" + Body;
+    private const string WavedLaidCode = "shader_type canvas_item;\n#define WAVED\n" + Body;
+    private const string WavedAddedCode = "shader_type canvas_item;\nrender_mode blend_add;\n#define WAVED\n" + Body;
+    private const string WavedTakenCode = "shader_type canvas_item;\nrender_mode blend_sub;\n#define WAVED\n" + Body;
 
     /// <summary>The most entries a wave's table can have.</summary>
     public const int MostWaveEntries = 64;
-
-    /// <summary>The shader of a thing whose rows are waved, made from the one shader the first time it is wanted.</summary>
-    private static string? _wavedCode;
-
-    /// <summary>
-    /// The one shader with the waving of rows put into it: its head before the shader's own, the thing's own place
-    /// handed on from each corner, and both readings of the picture made through it.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The shader no longer has one of the places the waving is put in at.</exception>
-    private static string WavedCode()
-    {
-        if (_wavedCode is not null)
-            return _wavedCode;
-        string code = Code;
-        foreach ((string from, string to) in new[]
-        {
-            ("varying vec4 tint;", WaveHead + "varying vec4 tint;\nvarying vec2 own;"),
-            ("tint = COLOR;", "tint = COLOR;\n    own = VERTEX;"),
-            ("texture(TEXTURE, UV)", "texture(TEXTURE, waved(UV, own, TEXTURE_PIXEL_SIZE))"),
-            ("texture(SPECULAR_SHININESS_TEXTURE, UV)", "texture(SPECULAR_SHININESS_TEXTURE, waved(UV, own, TEXTURE_PIXEL_SIZE))"),
-        })
-        {
-            int at = code.IndexOf(from, StringComparison.Ordinal);
-            if (at < 0 || code.IndexOf(from, at + from.Length, StringComparison.Ordinal) >= 0)
-                throw new InvalidOperationException($"The shader that changes colours has not exactly one \"{from}\" for the waving of rows to be put in at.");
-            code = code.Replace(from, to, StringComparison.Ordinal);
-        }
-
-        return _wavedCode = code;
-    }
 
     /// <summary>The wave of the thing's rows, or null for none.</summary>
     private RowWave? _wave;
@@ -204,24 +186,19 @@ public sealed class Recolouring
     private CanvasItemMaterial.BlendModeEnum OwnBlend => _own is CanvasItemMaterial own ? own.BlendMode : CanvasItemMaterial.BlendModeEnum.Mix;
 
     /// <summary>The shader that changes colours, plain or waving rows, drawn with <paramref name="blend"/>.</summary>
-    private static Shader Made(bool waved, CanvasItemMaterial.BlendModeEnum blend)
+    private static Shader Made(bool waved, CanvasItemMaterial.BlendModeEnum blend) => new()
     {
-        string code = waved ? WavedCode() : Code;
-        string? mode = blend switch
+        Code = (waved, blend) switch
         {
-            CanvasItemMaterial.BlendModeEnum.Mix => null,
-            CanvasItemMaterial.BlendModeEnum.Add => "blend_add",
-            CanvasItemMaterial.BlendModeEnum.Sub => "blend_sub",
+            (false, CanvasItemMaterial.BlendModeEnum.Mix) => LaidCode,
+            (false, CanvasItemMaterial.BlendModeEnum.Add) => AddedCode,
+            (false, CanvasItemMaterial.BlendModeEnum.Sub) => TakenCode,
+            (true, CanvasItemMaterial.BlendModeEnum.Mix) => WavedLaidCode,
+            (true, CanvasItemMaterial.BlendModeEnum.Add) => WavedAddedCode,
+            (true, CanvasItemMaterial.BlendModeEnum.Sub) => WavedTakenCode,
             _ => throw new InvalidOperationException($"The shader that changes colours is not written for a thing drawn with the blend {blend}."),
-        };
-        if (mode is null)
-            return new Shader { Code = code };
-
-        const string Kind = "shader_type canvas_item;";
-        if (code.IndexOf(Kind, StringComparison.Ordinal) is var at && (at < 0 || code.IndexOf(Kind, at + Kind.Length, StringComparison.Ordinal) >= 0))
-            throw new InvalidOperationException($"The shader that changes colours has not exactly one \"{Kind}\" for its blend to be put after.");
-        return new Shader { Code = code.Replace(Kind, $"{Kind}\nrender_mode {mode};", StringComparison.Ordinal) };
-    }
+        },
+    };
 
     /// <summary>The changed colours of <paramref name="item"/>.</summary>
     public Recolouring(CanvasItem item)

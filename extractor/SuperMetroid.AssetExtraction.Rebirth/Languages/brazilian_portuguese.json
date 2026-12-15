@@ -587,6 +587,7 @@
   "setup_select": "APERTE SELECT {seconds}",
   "setup_start": "APERTE START {seconds}",
   "setup_top_face": "APERTE O BOTÃO DE CIMA {seconds}",
+  "shaders_preparing": "Preparando os shaders do jogo. Isso é feito uma vez, e de novo quando eles mudam.",
   "space_jump_description": "COM AS BOTAS DO SALTO ESPACIAL, SAMUS PODE SALTAR SEM PARAR NO AR E VOAR POR ÁREAS ABERTAS. PARA USAR ESTE ITEM, APERTE {jump} LOGO DEPOIS DO PONTO MAIS ALTO DE UM SALTO GIRANDO.\nO SALTO ESPACIAL E O ACELERADOR NÃO FUNCIONAM NA ÁGUA, A MENOS QUE SAMUS USE O TRAJE GRAVIDADE.",
   "space_jump_title": "SALTO ESPACIAL",
   "spazer_beam_description": "O RAIO SPAZER É UM ATAQUE TRIPLO QUE ATINGE OBJETOS EM UMA ÁREA MAIS AMPLA.",

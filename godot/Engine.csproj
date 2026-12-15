@@ -67,6 +67,8 @@
     <!-- The randomizer's logic, which the map maker (tools/map-maker) reckons with too, without Godot. -->
     <ProjectReference Include="../core/Rebirth.Randomizer/Rebirth.Randomizer.csproj" />
     <ProjectReference Include="../core/Rebirth.Json.Generator/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- Every shader the game's code holds, and its version, written into the class that draws them before play (#4951). -->
+    <ProjectReference Include="../core/Rebirth.Shaders.Generator/Rebirth.Shaders.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- System.Threading has a Barrier of its own; the engine's Barrier is the one meant everywhere in this project. -->

@@ -75,7 +75,7 @@ public partial class StandInDefinition : GameDefinition
     public string Words { get; set; } = "english";
 
     /// <inheritdoc/>
-    public override string Language(GameSession session) => Words;
+    public override string Language(SettingValues settings) => Words;
 
     /// <summary>The stand-in game's words are laid out as themselves.</summary>
     public override string LayoutLanguage(GameText words) => Words;

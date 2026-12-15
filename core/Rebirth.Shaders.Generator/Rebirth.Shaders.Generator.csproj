@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The source generator that writes every shader the game's code holds into the class marked [ShaderTexts], with
+       their version, so the game can draw each of them once before play (#4951). -->
+  <PropertyGroup>
+    <!-- Compiler extensions target netstandard2.0 so every compiler host can load them. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <!-- The documentation of a compiler extension goes nowhere. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The version must not exceed the oldest compiler that loads this generator (SDK 10.0.401 ships Roslyn 5.9). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The generator's diagnostics, as the analyzer release tracking keeps them. -->
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md;AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+</Project>
