@@ -21,4 +21,8 @@
     <ProjectReference Include="../../core/Rebirth.Randomizer/Rebirth.Randomizer.csproj" />
     <ProjectReference Include="../../core/Rebirth.Core/Rebirth.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Runs Map Rando's trained model, on the graphics card. -->
+    <PackageReference Include="TorchSharp-cuda-windows" Version="0.107.0" />
+  </ItemGroup>
 </Project>

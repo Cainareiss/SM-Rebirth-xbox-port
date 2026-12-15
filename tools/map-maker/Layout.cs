@@ -3,666 +3,379 @@ using Game.Randomizer;
 namespace MapMaker;
 
 /// <summary>
-/// One map being laid, as Map Rando's generator lays its maps: every cluster of Zebes joined by an end to one already
-/// laid, at random, each given an area as it is laid; and the map written as the pool holds it. One is made for each
-/// worker and laid again for each attempt (<see cref="Begin"/>): what it lays with is kept and cleared, not made anew; all
-/// that is fixed of a cluster is read from the world's <see cref="Cluster"/>; rooms are read by their numbers and the map's
-/// cells from one grid, directly, never by a key hashed.
+/// One map being laid, as Map Rando's map generator lays one (map-gen's src/environment.rs): a room at a time, each joined
+/// by a door to one laid, where nothing of the map is made invalid by it. Its model draws a shortlist of proposals and
+/// chooses which of the candidates is laid (<see cref="Generator"/>); this finds the candidates, and tells the model of the
+/// map with each. Where no proposal drawn is one the map can take, the map cannot be valid and is given up.
 /// </summary>
 internal sealed class Layout
 {
-    /// <summary>Map Rando's map: 72 cells across and down (map-gen's configs/zebes.json, map_size).</summary>
-    private const int Grid = 72;
-
-    /// <summary>
-    /// How much of an area's map of 64 by 32 cells an area may fill: the HUD's little map reads two cells past an edge
-    /// (Map Rando's area_bounding_box is 62 by 31).
-    /// </summary>
-    private const int Columns = 60, Rows = 30;
-
-    private const int FirstColumn = 2, FirstRow = 1;
-
-    /// <summary>Map Rando's least and most cells of an area (min_area_size, max_area_size).</summary>
-    private const int LeastArea = 80, MostArea = 400;
-
-    /// <summary>The most candidates tried for one open door, while the map is grown.</summary>
-    private const int CandidatesTried = 60;
-
-    /// <summary>The fewest ends left open while the map is grown, so that it does not close before every room is laid.</summary>
-    private const int Frontier = 2;
-
-    /// <summary>While the player comes to fewer open ends than this, a cluster that brings more ends is laid first.</summary>
-    private const int Thin = 8;
-
-    /// <summary>How many times the mean of the begun areas' cells an area may hold before a room laid beside it goes elsewhere.</summary>
-    private const double Balance = 1.5;
-
-    /// <summary>How much nearer the area of the room a cluster is laid beside counts than it lies.</summary>
-    private const double Beside = 0.6;
-
-    /// <summary>
-    /// Every so many clusters laid the map is kept, to be taken up again there, with other choices, where it cannot go on;
-    /// and so many times in all.
-    /// </summary>
-    private const int KeepEvery = 10, TakenUp = 40;
-
-    /// <summary>The most clusters tried beside the Landing Site for one by which an item is reached holding nothing.</summary>
-    private const int StartTried = 400;
-
-    /// <summary>The most clusters tried at the ends the escape comes to, for one by which it reaches the ship.</summary>
-    private const int HomingTried = 40;
-
-    /// <summary>
-    /// The cells the grid holds each way, from <see cref="Least"/>: every cell a map lays, which lies within
-    /// <see cref="Grid"/> of the Landing Site, and every cell a cluster tried beside it is looked at in, with room to spare.
-    /// A cell beyond it holds nothing.
-    /// </summary>
-    private const int Span = 512, Least = -192;
-
-    /// <summary>What a cell of the grid holds that is no room's: nothing, or set aside for the Toilet's crossing.</summary>
-    private const int Empty = -1, SetAside = -2;
-
-    /// <summary>The options of a step, the rare first, then those that bring the most ends while few are open, then at random.</summary>
-    private static readonly Comparison<(int Rare, int Brings, double Order, Cluster Cluster)> ByOption =
-        (one, other) => (one.Rare, one.Brings, one.Order).CompareTo((other.Rare, other.Brings, other.Order));
-
-    /// <summary>The areas a cluster may take, nearest first, then at random, then in the order of those begun, as a stable sort orders them.</summary>
-    private static readonly Comparison<(int Area, double Distance, double Order, int At)> ByNearness =
-        (one, other) => (one.Distance, one.Order, one.At).CompareTo((other.Distance, other.Order, other.At));
+    private const int Size = ModelSettings.Size, None = -1;
 
     private readonly World _world;
-    private Random _rng = new(0);
+    private readonly Prices _prices;
+    private readonly End[] _ends;
 
-    /// <summary>The room the Toilet crosses, by its number, and the Toilet's cell from that room's: it is laid with that room's cluster.</summary>
-    private (int Room, (int X, int Y) Cell) _toilet;
-    private Cluster _toiletCluster;
-
-    /// <summary>Where each room is laid, by its number, whether it is, and the rooms laid in the order they were.</summary>
+    /// <summary>The map: the piece in each cell, and the open end on each edge of a cell, those passed sideways before those passed up or down.</summary>
+    private readonly int[] _cells = new int[Size * Size];
+    private readonly int[] _openAt = new int[2 * (Size + 1) * (Size + 1)];
+    private readonly bool[] _laid;
     private readonly (int X, int Y)[] _at;
-    private readonly bool[] _isLaid;
-    private readonly List<int> _laidOrder = [];
+    private readonly int[] _area;
 
-    /// <summary>
-    /// The map's cells, column by column from <see cref="Least"/>: the number of the room laid in each, or
-    /// <see cref="Empty"/> or <see cref="SetAside"/>; and every cell set, in the order it was, to clear them again.
-    /// </summary>
-    private readonly int[] _cells = new int[Span * Span];
-    private readonly List<int> _set = [];
+    /// <summary>The end each end is joined to, and where among those it may be joined to the last found to fit it is.</summary>
+    private readonly int[] _joined, _fits;
 
-    private readonly int[] _joined;
-    // Each area by its number in World.Areas: the area of every room laid, by the room's number; each area's cells, the
-    // sums of their columns and rows, and the box about them; and the areas begun, in the order they were.
-    private readonly int[] _areaOf;
-    private readonly int[] _sizes = new int[World.Areas.Length];
-    private readonly (long X, long Y)[] _sums = new (long, long)[World.Areas.Length];
+    /// <summary>The box about each area's cells and those beyond its doors, its size in cells, and its map stations; whether each two are joined, and by how many doors all.</summary>
     private readonly (int X0, int Y0, int X1, int Y1)[] _boxes = new (int, int, int, int)[World.Areas.Length];
-    private readonly List<int> _begun = [];
+    private readonly int[] _sizes = new int[World.Areas.Length], _stations = new int[World.Areas.Length];
+    private readonly int[] _crossings = new int[World.Areas.Length * (World.Areas.Length - 1) / 2];
 
-    /// <summary>The least and most column and row of the cells laid, kept as rooms are laid; none before any is.</summary>
-    private (int X0, int Y0, int X1, int Y1)? _extent;
+    /// <summary>The distances of the map, and of it with a candidate laid.</summary>
+    private readonly Distances _distances, _tried;
+    private readonly StartReach _start, _startTried;
 
-    /// <summary>The walk of the map as laid, extended as clusters are laid and begun anew as the map is taken back.</summary>
-    private Walk? _walked;
+    /// <summary>The ends joined to none, in the order of the edges they are on: "frontiers".</summary>
+    private readonly List<End> _open = [], _openTried = [];
 
-    /// <summary>
-    /// Where every exit leads on the map as laid (<see cref="Leads"/>), worked out into the one array kept for it: whether
-    /// it holds the map as laid, and how many times it has been worked out, so that a placement taken back knows whether
-    /// what it held is still there.
-    /// </summary>
-    private readonly int[] _leads;
-    private bool _leadsHeld;
-    private int _leadsWorked;
+    // What a step works in, kept from one to the next.
+    private readonly List<(End Open, End End, Placement Placement)> _postponed = [];
+    private readonly HashSet<Placement> _seen = [];
+    private readonly Dictionary<(int Open, int End), int> _areasTaken = [];
+    private readonly List<Piece> _beside = [];
+    private readonly List<(int Part, int Other)> _doors = [];
+    private readonly int[] _firstRow;
+    private readonly Snapshot[] _snapshots;
 
-    /// <summary>The ends of sand of the rooms laid, in the order they were laid: the open ones are those joined to none.</summary>
-    private readonly List<End> _sandLaid = [];
-
-    /// <summary>Whether each cluster, by its number, is still to be laid in this attempt.</summary>
-    private readonly bool[] _unlaid;
-
-    /// <summary>The clusters still to be laid, in the order they are tried.</summary>
-    private readonly List<Cluster> _clusters = [];
-
-    /// <summary>
-    /// The checks of a cluster laid somewhere made on one step of the map, which does not change within it: whether it
-    /// fits, shuts sand and strands sand (with the area it would take). Forgotten at each step.
-    /// </summary>
-    private readonly Dictionary<(int Cluster, int X, int Y), (bool Fits, bool Shuts)> _placed = [];
-    private readonly Dictionary<(int Cluster, int X, int Y, int Area), bool> _strands = [];
-
-    // What a step and its checks work in, kept from one to the next and cleared, never made anew.
-    private readonly List<End> _every = [], _reached = [], _escaping = [], _sandOpen = [];
-    private readonly bool[] _wanted;
-    private readonly int[] _needed;
-    private readonly List<End>[] _meeting;
-    private readonly List<int> _meetingKeys = [];
-    private readonly List<(int Rare, int Brings, double Order, Cluster Cluster)> _optionsOf = [];
-    private readonly List<(End End, End Other)> _options = [];
-    private readonly SortedSet<(bool Away, int Opens)> _firstKeys = [];
-    private readonly List<(End End, End Other)> _first = new(CandidatesTried);
-    private readonly List<(End End, Cluster Cluster, End Other)> _startOptions = [];
-    private readonly List<(int Area, double Distance, double Order, int At)> _nearness = [];
-    private readonly List<(int Count, State State)> _kept = [];
-    private readonly Stack<State> _spare = new();
-    private readonly Undo _undo = new();
-
-    // Where a cluster would lie, for the exits it would join (JoinedWith): its rooms' places by number, and a grid of its
-    // cells, each cleared after.
-    private readonly (int X, int Y)[] _withAt;
-    private readonly bool[] _withLaid;
-    private readonly List<int> _withRooms = [];
-    private readonly int[] _withCells = new int[Span * Span];
-    private readonly List<int> _withSet = [];
-    private readonly Dictionary<int, int> _withJoined = [];
-    private readonly List<(int Exit, int To)> _withFollowed = [];
-
-    /// <summary>What the escape's walks are worked out in.</summary>
-    public EscapeScratch EscapeWork { get; } = new();
-
-    public Layout(World world)
+    public Layout(World world, StartGraph graph, Prices prices)
     {
-        _world = world;
-        int rooms = world.RoomList.Length;
-        _at = new (int, int)[rooms];
-        _isLaid = new bool[rooms];
-        _areaOf = new int[rooms];
-        _withAt = new (int, int)[rooms];
-        _withLaid = new bool[rooms];
-        Array.Fill(_cells, Empty);
-        Array.Fill(_withCells, Empty);
-        _joined = new int[world.Scenes.Exits.Count];
-        _leads = new int[world.Scenes.Exits.Count];
-        _unlaid = new bool[world.ClusterList.Length];
-        _wanted = new bool[world.Keys];
-        _needed = new int[world.Keys];
-        _meeting = new List<End>[world.Keys];
-        for (int key = 0; key < _meeting.Length; key++)
-            _meeting[key] = [];
-        _toiletCluster = world.LandingCluster;
+        (_world, _prices, _ends) = (world, prices, world.Ends);
+        int pieces = world.Pieces.Length;
+        (_laid, _at, _area) = (new bool[pieces], new (int, int)[pieces], new int[pieces]);
+        (_joined, _fits) = (new int[_ends.Length], new int[_ends.Length]);
+        (_distances, _tried) = (new Distances(world.PartCount), new Distances(world.PartCount));
+        (_start, _startTried) = (new StartReach(graph), new StartReach(graph));
+        _firstRow = new int[world.PartCount];
+        _snapshots = [.. Enumerable.Range(0, ModelSettings.Candidates).Select(_ => new Snapshot(world))];
     }
 
+    /// <summary>A room laid: its first cell, and its area.</summary>
+    internal readonly record struct Placement(Piece Piece, (int X, int Y) At, int Area);
+
+    /// <summary>How many rooms are laid.</summary>
+    public int Laid { get; private set; }
+
+    /// <summary>Whether a room is laid, and whether an area is begun.</summary>
+    public bool IsLaid(Piece piece) => _laid[piece.Id];
+
+    /// <inheritdoc cref="IsLaid"/>
+    public bool IsBegun(int area) => _sizes[area] > 0;
+
+    /// <summary>How many ends of the rooms laid are joined to none.</summary>
+    public int Open => _open.Count;
+
+    /// <summary>The candidates to choose from, with the map as each would leave it.</summary>
+    public ReadOnlySpan<Snapshot> Candidates => _snapshots.AsSpan(0, _candidates);
+
+    private int _candidates;
+
     /// <summary>
-    /// A map kept, to be taken up again: the rooms laid in order with their places and areas, the cells set with what
-    /// they hold, and the rest of the map as laid then, with the clusters still to be laid. Kept and filled again, not
-    /// made anew.
+    /// Begins a map anew: its one candidate is the room with the ship, anywhere on it (sample_initial_placement), in the one
+    /// area the landmarks keep it in.
     /// </summary>
-    private sealed class State
-    {
-        public readonly List<(int Room, (int X, int Y) At, int Area)> Laid = [];
-        public readonly List<(int Cell, int Holds)> Set = [];
-        public int[] Joined = [];
-        public readonly int[] Sizes = new int[World.Areas.Length];
-        public readonly (long X, long Y)[] Sums = new (long, long)[World.Areas.Length];
-        public readonly (int X0, int Y0, int X1, int Y1)[] Boxes = new (int, int, int, int)[World.Areas.Length];
-        public readonly List<int> Begun = [];
-        public (int X0, int Y0, int X1, int Y1)? Extent;
-        public readonly List<Cluster> Clusters = [];
-    }
-
-    /// <summary>Why the last <see cref="Grow"/> failed: the start beside the ship, a way through sand left that nothing can meet, or no cluster laid after every take-up.</summary>
-    public string Failure { get; private set; } = "";
-
-    /// <summary>Begins a map anew, its choices drawn from <paramref name="rng"/>: nothing laid, and the Toilet's crossing drawn.</summary>
     public void Begin(Random rng)
     {
-        _rng = rng;
-        ClearLaid();
-        Array.Fill(_joined, -1);
-        Array.Clear(_sizes);
-        Array.Clear(_sums);
+        Array.Fill(_cells, None);
+        Array.Fill(_openAt, None);
+        Array.Clear(_laid);
+        Array.Clear(_at);
+        Array.Clear(_fits);
+        Array.Fill(_area, World.Areas.Length);
+        Array.Fill(_joined, None);
         Array.Clear(_boxes);
-        _begun.Clear();
-        _extent = null;
-        _walked = null;
-        _leadsHeld = false;
-        _sandLaid.Clear();
-        foreach ((int _, State state) in _kept)
-            _spare.Push(state);
-        _kept.Clear();
-        Failure = "";
-        _toilet = _world.ToiletCrossingRooms[rng.Next(_world.ToiletCrossingRooms.Length)];
-        _toiletCluster = _world.ClusterOfRoom[_toilet.Room];
+        Array.Clear(_sizes);
+        Array.Clear(_stations);
+        Array.Clear(_crossings);
+        Array.Clear(_facing);
+        _distances.Clear();
+        _start.Clear();
+        Laid = 0;
+        _candidates = 0;
+        FindOpen(_open);
+        Piece ship = _world.Start;
+        var placement = new Placement(ship, (rng.Next(-ship.Box.X0, Size - ship.Box.X1), rng.Next(-ship.Box.Y0, Size - ship.Box.Y1)), ship.Landmark);
+        if (!Try(placement))
+            throw new InvalidOperationException($"{ship.Name} alone at {placement.At} is no valid beginning of a map.");
     }
 
-    /// <summary>Takes every room laid off the map, and every cell set, clearing only those.</summary>
-    private void ClearLaid()
+    /// <summary>Lays a candidate.</summary>
+    public void Take(int candidate)
     {
-        foreach (int room in _laidOrder)
-            _isLaid[room] = false;
-        _laidOrder.Clear();
-        foreach (int cell in _set)
-            _cells[cell] = Empty;
-        _set.Clear();
+        Placement placement = _snapshots[candidate].Placement;
+        Put(placement);
+        AddTo(_distances, _start, placement.Piece);
+        FindOpen(_open);
     }
 
-    /// <summary>The grid's index of a cell, or -1 for a cell beyond it, which holds nothing.</summary>
-    private static int CellIndex(int x, int y)
-    {
-        int column = x - Least, row = y - Least;
-        return (uint)column < Span && (uint)row < Span ? column * Span + row : -1;
-    }
-
-    /// <summary>What a cell holds: a room's number, <see cref="Empty"/> or <see cref="SetAside"/>.</summary>
-    private int Holds((int X, int Y) cell) => CellIndex(cell.X, cell.Y) is >= 0 and var at ? _cells[at] : Empty;
-
-    /// <summary>Whether a cell is taken by a room laid or set aside for the Toilet.</summary>
-    private bool Taken((int X, int Y) cell) => Holds(cell) != Empty;
+    /// <summary>Whether a map with every room laid is valid in what is known only of such a one: the Toilet crosses a room, and no two parts are too far apart.</summary>
+    public bool IsValid => ToiletCrosses().Count == 1 && _distances.Diameter <= ModelSettings.MostDiameter;
 
     /// <summary>
-    /// Lays every cluster of Zebes on the map, each joined by an end to one already laid, at random: but a cluster with an
-    /// end of a rare kind (sand, an elevator), the Toilet or a landmark first, whenever it can be laid, so that it is laid
-    /// while an end it meets is open. Each cluster is given an area as it is laid, as Map Rando's generator gives one
-    /// (<see cref="AreaFor"/>). The map grows from the Landing Site, a cluster laid beside it first by which a player holding
-    /// nothing reaches an item and comes back (<see cref="LayStart"/>). Whether every one is laid.
+    /// Finds the candidates among the proposals drawn, each an open end by its place, and an end and area by their number,
+    /// in the order they are to be tried (get_proposal_candidates_with_outcomes); whether there is one.
     /// </summary>
-    public bool Grow()
+    public bool Offer(ReadOnlySpan<short> opens, ReadOnlySpan<short> proposals)
     {
-        List<Cluster> clusters = _clusters;
-        clusters.Clear();
-        clusters.AddRange(_world.Laid);
-        Array.Clear(_unlaid);
-        foreach (Cluster cluster in clusters)
-            _unlaid[cluster.Id] = true;
-        Shuffle(clusters);
-        Cluster first = _world.LandingCluster;
-        Laid(clusters, first);
-        Put(first, (0, 0), Array.IndexOf(World.Areas, World.Landmarks[World.LandingSite]), null);
-        if (!LayStart(clusters))
+        int areas = World.Areas.Length;
+        _candidates = 0;
+        _postponed.Clear();
+        _seen.Clear();
+        _areasTaken.Clear();
+
+        // A proposal of the room that Phantoon's or his map room wants beside it is tried before any other, until one is taken.
+        Piece? counterpart = (_laid[_world.PhantoonBoss.Id], _laid[_world.PhantoonMap.Id]) switch
         {
-            Failure = "start";
-            return false;
+            (true, false) => _world.PhantoonMap,
+            (false, true) => _world.PhantoonBoss,
+            _ => null,
+        };
+        for (int at = 0; at < opens.Length && counterpart is not null && _candidates == 0; at++)
+        {
+            if (opens[at] >= 0 && _ends[proposals[at] / areas].Piece == counterpart)
+                Propose(_open[opens[at]], _ends[proposals[at] / areas], proposals[at] % areas);
         }
 
-        int takenUp = 0;
-        while (clusters.Count > 0)
+        for (int at = 0; at < opens.Length && _candidates < ModelSettings.Candidates; at++)
         {
-            if (clusters.Count % KeepEvery == 0 && (_kept.Count == 0 || _kept[^1].Count != clusters.Count))
-                _kept.Add((clusters.Count, Save(clusters)));
-            List<End> every = OpenEnds(_every, reachedOnly: false);
-            // The open ends a cluster still to be laid could meet, and so the ends that keep the map open.
-            bool[] wanted = _wanted;
-            Array.Clear(wanted);
-            foreach (Cluster cluster in clusters)
+            if (opens[at] >= 0)
+                Propose(_open[opens[at]], _ends[proposals[at] / areas], proposals[at] % areas);
+        }
+
+        foreach ((_, _, Placement placement) in _postponed)
+        {
+            if (_candidates < ModelSettings.Candidates && _seen.Add(placement))
+                _ = Try(placement);
+        }
+
+        return _candidates > 0;
+
+        void Propose(End open, End end, int area)
+        {
+            (int X, int Y) by = _at[open.Piece.Id];
+            var placement = new Placement(end.Piece, (open.Beyond.X + by.X - end.At.X, open.Beyond.Y + by.Y - end.At.Y), area);
+            if (!Fits(placement.Piece, placement.At) || !AreaTakes(placement) || _seen.Contains(placement))
+                return;
+            if (_areasTaken.GetValueOrDefault((open.Id, end.Id)) >= ModelSettings.AreasPerPlacement)
             {
-                foreach (int key in cluster.Keys)
-                    wanted[key] = true;
+                _postponed.Add((open, end, placement));
+                return;
             }
 
-            int usable = 0;
-            foreach (End end in every)
-            {
-                if (wanted[end.MeetingKey])
-                    usable++;
-            }
+            _ = _seen.Add(placement);
+            if (Try(placement))
+                _areasTaken[(open.Id, end.Id)] = _areasTaken.GetValueOrDefault((open.Id, end.Id)) + 1;
+        }
+    }
 
-            // Mother Brain's room is come to by its right door, as the player comes to her; until her escape reaches the
-            // ship, a cluster is laid first at an open end her escape comes to that makes it reach the ship, her room's
-            // left door first, as Map Rando's maps give the escape its way, while the rest of the map grows first at the
-            // ends the escape comes to the ship from, so that the two meet.
-            bool[] homeward = [];
-            bool placed = false;
-            _placed.Clear();
-            _strands.Clear();
-            bool motherBrain = _isLaid[_world.MotherBrainRoom];
-            bool[]? came = motherBrain ? _world.Escape.EndsReached(Leads(), EscapeWork) : null;
-            if (came is not null && !came[_world.Escape.Ship])
-            {
-                int[] leads = Leads();
-                homeward = _world.Escape.ToShip(leads, EscapeWork);
-                _escaping.Clear();
-                foreach (End end in every)
-                {
-                    if (came[end.Exit.Id] && end.Exit.Id == _world.EscapeDoorExit)
-                        _escaping.Add(end);
-                }
+    /// <summary>The open ends, in order.</summary>
+    public ReadOnlySpan<End> OpenEnds => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_open);
 
-                foreach (End end in every)
-                {
-                    if (came[end.Exit.Id] && end.Exit.Id != _world.EscapeDoorExit)
-                        _escaping.Add(end);
-                }
+    /// <summary>Makes a placement a candidate, where it leaves nothing of the map invalid (evaluate_resolved_proposal_action); whether it does.</summary>
+    private bool Try(Placement placement)
+    {
+        if (PutsNear(placement) || PutsStationsTogether(placement))
+            return false;
+        int area = placement.Area;
+        (bool pair, bool trio) = (PhantoonsShare() is null, PhantoonsTogether() is null);
+        Snapshot snapshot = _snapshots[_candidates];
+        snapshot.Undecided[0] = pair ? (byte)1 : (byte)0;
+        snapshot.Undecided[1] = trio ? (byte)1 : (byte)0;
+        for (int landmark = 0; landmark < World.Areas.Length; landmark++)
+            snapshot.Undecided[2 + landmark] = LandmarksLaid(landmark) ? (byte)0 : (byte)1;
 
-                placed = LayOne(clusters, _escaping, usable, wanted, homeward, homing: true);
-            }
-            else if (!motherBrain)
-            {
-                homeward = _world.Escape.ToShip(Leads(), EscapeWork);
-            }
+        (int X0, int Y0, int X1, int Y1) box = _boxes[area];
+        Span<int> crossings = stackalloc int[_crossings.Length];
+        _crossings.CopyTo(crossings);
+        Put(placement);
+        bool valid = DoorsValid() && ToiletCrosses().Count <= 1 && PhantoonsShare() != false && PhantoonsTogether() != false && AreasValid();
+        if (valid)
+        {
+            _tried.CopyFrom(_distances);
+            _startTried.CopyFrom(_start);
+            AddTo(_tried, _startTried, placement.Piece);
+            valid = WaysValid();
+        }
 
-            // A way through sand left open is met first: Map Rando's maps join every one (#4949). A map with one that no
-            // cluster still to be laid can meet never joins it: it is taken up again at once, not tried cluster by cluster.
-            _sandOpen.Clear();
-            foreach (End end in every)
-            {
-                if (end.Role != Role.Door)
-                    _sandOpen.Add(end);
-            }
+        if (valid)
+        {
+            Tell(snapshot, placement);
+            _candidates++;
+        }
 
-            bool stranded = Stranded(null);
-            if (!stranded && !placed && _sandOpen.Count > 0)
-                placed = LayOne(clusters, _sandOpen, usable, wanted, homeward);
-            if (!stranded)
-                placed = placed || LayOne(clusters, OpenEnds(_reached, reachedOnly: true), usable, wanted, homeward) || LayOne(clusters, every, usable, wanted, homeward);
-            if (!placed)
-            {
-                // Taken up again where it was last kept, a kept place given up once it has failed twice.
-                if (takenUp >= TakenUp || _kept.Count == 0)
-                {
-                    Failure = stranded ? "stranded sand" : "stuck";
-                    return false;
-                }
+        TakeBack(placement, box);
+        crossings.CopyTo(_crossings);
+        return valid;
+    }
 
-                takenUp++;
-                if (takenUp % 2 == 0 && _kept.Count > 1)
-                {
-                    _spare.Push(_kept[^1].State);
-                    _kept.RemoveAt(_kept.Count - 1);
-                }
+    // ---------------------------------------------------------------- what a placement may be
 
-                Restore(_kept[^1].State, clusters);
-            }
+    /// <summary>
+    /// Whether a piece there fits: it and the cells beyond its doors within the map, and clashing with none laid, whose cells
+    /// it may not lie over, nor a door of either open on the other but where one meets it, nor the Toilet cross where it may
+    /// not (candidate_intersects_placed_room, has_geometry_intersection).
+    /// </summary>
+    private bool Fits(Piece piece, (int X, int Y) at)
+    {
+        if (at.X + piece.Box.X0 < 0 || at.Y + piece.Box.Y0 < 0 || at.X + piece.Box.X1 >= Size || at.Y + piece.Box.Y1 >= Size)
+            return false;
+        int faced = 0;
+        foreach ((int cellX, int cellY) in piece.Cells)
+        {
+            (int x, int y) = (cellX + at.X, cellY + at.Y);
+            if (_cells[y * Size + x] != None)
+                return false;
+            faced += _facing[y * Size + x];
+        }
+
+        foreach (End end in piece.Ends)
+        {
+            (int x, int y) = (end.Beyond.X + at.X, end.Beyond.Y + at.Y);
+            if (_cells[y * Size + x] == None)
+                continue;
+            int met = _openAt[EdgeOf(end, at)];
+            if (met == None || _ends[met].Way != (end.Way ^ 1) || _ends[met].Kind != end.Kind)
+                return false;
+            faced--;
+        }
+
+        // A door laid that opens on one of its cells is one of those that meet its own.
+        if (faced != 0)
+            return false;
+        Piece toilet = _world.Toilet;
+        if (piece != toilet)
+            return !_laid[toilet.Id] || !World.Crosses(piece, at, _at[toilet.Id]) || piece.ToiletColumns.Contains(_at[toilet.Id].X - at.X);
+        foreach (Piece other in _world.Pieces)
+        {
+            if (_laid[other.Id] && World.Crosses(other, _at[other.Id], at) && !other.ToiletColumns.Contains(at.X - _at[other.Id].X))
+                return false;
         }
 
         return true;
     }
 
-    /// <summary>Takes <paramref name="cluster"/> out of those still to be laid.</summary>
-    private void Laid(List<Cluster> clusters, Cluster cluster)
+    /// <summary>How many open ends laid have each cell beyond them.</summary>
+    private readonly int[] _facing = new int[Size * Size];
+
+    private static int EdgeOf(End end, (int X, int Y) at)
     {
-        clusters.Remove(cluster);
-        _unlaid[cluster.Id] = false;
+        (int x, int y, int upright) = end.Edge;
+        return (upright * (Size + 1) + y + at.Y) * (Size + 1) + x + at.X;
     }
 
     /// <summary>
-    /// Whether laying <paramref name="cluster"/> moved by <paramref name="moved"/> would leave a way through sand open that
-    /// no cluster still to be laid can then meet: each open end of sand, the cluster's own among them, must have a cluster
-    /// of the rest that fits where it meets it, or the map can never join it (#4949). Laid and taken back, to look.
+    /// Whether a placement's area is one not begun, or that of a room it joins (proposal_placement_area_valid), it stays within
+    /// the area's width and height, and the Toilet is in the area of the room it crosses (candidate_area_valid).
     /// </summary>
-    private bool StrandsSand(Cluster cluster, (int X, int Y) moved, int area)
+    private bool AreaTakes(Placement placement)
     {
-        if (cluster.Sand.Length == 0 && !AnyOpenSand())
+        (Piece piece, (int X, int Y) at, int area) = placement;
+        bool takes = _sizes[area] == 0;
+        foreach (End end in piece.Ends)
+            takes |= _openAt[EdgeOf(end, at)] is >= 0 and int met && _area[_ends[met].Piece.Id] == area;
+        if (!takes)
             return false;
-        // The map laid and taken back is the map before: its walk is kept, not worked out anew.
-        Walk? walked = _walked;
-        Put(cluster, moved, area, _undo);
-        bool stranded = Stranded(cluster);
-        TakeBack(_undo);
-        _walked = walked;
-        return stranded;
-    }
-
-    /// <summary>Whether an end of sand laid is joined to none.</summary>
-    private bool AnyOpenSand()
-    {
-        foreach (End end in _sandLaid)
+        (int x0, int y0, int x1, int y1) = BoxWith(placement);
+        if (x1 - x0 >= ModelSettings.AreaWidth || y1 - y0 >= ModelSettings.AreaHeight)
+            return false;
+        Piece toilet = _world.Toilet;
+        if (piece != toilet)
+            return !_laid[toilet.Id] || _area[toilet.Id] == area || !World.Crosses(piece, at, _at[toilet.Id]);
+        foreach (Piece other in _world.Pieces)
         {
-            if (_joined[end.Exit.Id] < 0)
-                return true;
+            if (_laid[other.Id] && _area[other.Id] != area && World.Crosses(other, _at[other.Id], at))
+                return false;
         }
 
-        return false;
+        return true;
     }
 
-    /// <summary>
-    /// Whether the map as laid has a way through sand open that the clusters still to be laid, less
-    /// <paramref name="laid"/>, can never meet: more open ends of one kind than the ends left that meet them (two ends
-    /// already laid are never joined to each other), or one end that no cluster left fits at, shutting no sand and with an
-    /// area to take it (#4949). Fitting and shutting only grow harder as the map grows, and so does an area's room once
-    /// every area is begun.
-    /// </summary>
-    private bool Stranded(Cluster? laid)
+    private (int X0, int Y0, int X1, int Y1) BoxWith(Placement placement)
     {
-        if (!AnyOpenSand())
-            return false;
-        bool Unlaid(Cluster cluster) => _unlaid[cluster.Id] && cluster != laid;
-        Array.Clear(_needed);
-        foreach (End end in _sandLaid)
+        (int x0, int y0, int x1, int y1) = placement.Piece.Box;
+        (x0, y0, x1, y1) = (x0 + placement.At.X, y0 + placement.At.Y, x1 + placement.At.X, y1 + placement.At.Y);
+        (int X0, int Y0, int X1, int Y1) box = _boxes[placement.Area];
+        return _sizes[placement.Area] == 0 ? (x0, y0, x1, y1) : (Math.Min(box.X0, x0), Math.Min(box.Y0, y0), Math.Max(box.X1, x1), Math.Max(box.Y1, y1));
+    }
+
+    /// <summary>Whether a placement would put two rooms to save in, or two with a refill station, joined or one room apart (connects_nearby_rooms).</summary>
+    private bool PutsNear(Placement placement)
+    {
+        // The rooms laid that it would be joined to, each once.
+        _beside.Clear();
+        foreach (End end in placement.Piece.Ends)
         {
-            if (_joined[end.Exit.Id] >= 0)
+            if (_openAt[EdgeOf(end, placement.At)] is >= 0 and int met && !_beside.Contains(_ends[met].Piece))
+                _beside.Add(_ends[met].Piece);
+        }
+
+        return Near(placement.Piece, static piece => piece.HasSave) || Near(placement.Piece, static piece => piece.HasRefillStation);
+    }
+
+    private bool Near(Piece piece, Func<Piece, bool> has)
+    {
+        int beside = 0;
+        foreach (Piece other in _beside)
+        {
+            if (has(other))
+                beside++;
+            if (!has(piece))
                 continue;
-            int wanted = ++_needed[end.MeetingKey];
-            int left = 0;
-            foreach (SandEnd partner in _world.SandByKey[end.MeetingKey])
+            foreach (End end in other.Ends)
             {
-                if (Unlaid(partner.Cluster))
-                    left++;
+                if (_joined[end.Id] != None && has(_ends[_joined[end.Id]].Piece))
+                    return true;
             }
-
-            if (wanted > left)
-                return true;
         }
 
-        foreach (End end in _sandLaid)
+        return beside > (has(piece) ? 0 : 1);
+    }
+
+    /// <summary>Whether a placement would give the area of Phantoon's rooms a map station besides the Wrecked Ship's own (violates_phantoon_map_station_area).</summary>
+    private bool PutsStationsTogether(Placement placement)
+    {
+        Piece map = _world.PhantoonMap;
+        return placement.Piece.IsPhantoons
+            ? _stations[placement.Area] > (_laid[map.Id] && _area[map.Id] == placement.Area ? 1 : 0)
+            : placement.Piece.HasMapStation && (placement.Area == map.Landmark || IsPhantoonsArea(_world.PhantoonBoss) || IsPhantoonsArea(map) || IsPhantoonsArea(_world.PhantoonSave));
+
+        bool IsPhantoonsArea(Piece piece) => _laid[piece.Id] && _area[piece.Id] == placement.Area;
+    }
+
+    // ---------------------------------------------------------------- what a map may be
+
+    /// <summary>Whether a room not laid fits where it would meet each open end (door_outcome).</summary>
+    private bool DoorsValid()
+    {
+        for (int at = 0; at < _ends.Length; at++)
         {
-            if (_joined[end.Exit.Id] >= 0)
+            End end = _ends[at];
+            if (!_laid[end.Piece.Id] || _joined[at] != None)
                 continue;
-            (int X, int Y) beyond = Outward(end);
-            bool meetable = false;
-            foreach (SandEnd partner in _world.SandByKey[end.MeetingKey])
+            (int x, int y) = (end.Beyond.X + _at[end.Piece.Id].X, end.Beyond.Y + _at[end.Piece.Id].Y);
+            bool met = false;
+            // The one last found to fit it is tried first: most often it does still.
+            for (int tries = 0; tries < end.Compatible.Length; tries++)
             {
-                if (!Unlaid(partner.Cluster))
-                    continue;
-                (int X, int Y) by = (beyond.X - partner.At.X, beyond.Y - partner.At.Y);
-                if (Fits(partner.Cluster, by) && !ShutsSand(partner.Cluster, by) && AreaCouldTake(partner.Cluster, by))
+                int index = (_fits[at] + tries) % end.Compatible.Length;
+                End other = end.Compatible[index];
+                if (!_laid[other.Piece.Id] && Fits(other.Piece, (x - other.At.X, y - other.At.Y)))
                 {
-                    meetable = true;
+                    (met, _fits[at]) = (true, index);
                     break;
                 }
             }
 
-            if (!meetable)
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// The box about <paramref name="cluster"/>'s cells moved by <paramref name="moved"/>, with the Toilet's own where it
-    /// is laid with it, how many cells they are, and the sums of their columns and rows.
-    /// </summary>
-    private ((int X0, int Y0, int X1, int Y1) Box, int Count, (long X, long Y) Sum) CellsMoved(Cluster cluster, (int X, int Y) moved)
-    {
-        (int X0, int Y0, int X1, int Y1) box = (cluster.Box.X0 + moved.X, cluster.Box.Y0 + moved.Y, cluster.Box.X1 + moved.X, cluster.Box.Y1 + moved.Y);
-        int count = cluster.CellList.Length;
-        (long X, long Y) sum = (cluster.Sum.X + (long)moved.X * count, cluster.Sum.Y + (long)moved.Y * count);
-        if (ToiletMoved(cluster, moved) is { } toilet)
-        {
-            Room room = _world.RoomList[_world.ToiletRoom];
-            foreach ((int x, int y) in room.Shape)
-            {
-                (int X, int Y) cell = (room.Cell.X + toilet.X + x, room.Cell.Y + toilet.Y + y);
-                box = (Math.Min(box.X0, cell.X), Math.Min(box.Y0, cell.Y), Math.Max(box.X1, cell.X), Math.Max(box.Y1, cell.Y));
-                sum = (sum.X + cell.X, sum.Y + cell.Y);
-                count++;
-            }
-        }
-
-        return (box, count, sum);
-    }
-
-    /// <summary>Whether an area holding <paramref name="area"/>'s cells as laid could take cells of <paramref name="box"/> and <paramref name="count"/>.</summary>
-    private bool AreaHolds(int area, (int X0, int Y0, int X1, int Y1) box, int count)
-    {
-        if (_sizes[area] > 0)
-        {
-            (int X0, int Y0, int X1, int Y1) old = _boxes[area];
-            box = (Math.Min(box.X0, old.X0), Math.Min(box.Y0, old.Y0), Math.Max(box.X1, old.X1), Math.Max(box.Y1, old.Y1));
-        }
-
-        return box.X1 - box.X0 < Columns && box.Y1 - box.Y0 < Rows && _sizes[area] + count <= MostArea;
-    }
-
-    /// <summary>
-    /// Whether some area could take <paramref name="cluster"/> moved by <paramref name="moved"/>, as <see cref="AreaFor"/>
-    /// judges an area's room, drawing nothing: its landmark's area, or while an area is not yet begun any, or a begun one
-    /// whose box and cells stay within Map Rando's.
-    /// </summary>
-    private bool AreaCouldTake(Cluster cluster, (int X, int Y) moved)
-    {
-        if (cluster.Landmarks.Length == 0 && _begun.Count < World.Areas.Length)
-            return true;
-        ((int X0, int Y0, int X1, int Y1) box, int count, _) = CellsMoved(cluster, moved);
-        if (cluster.Landmarks.Length > 0)
-        {
-            foreach (int area in cluster.Landmarks)
-            {
-                if (AreaHolds(area, box, count))
-                    return true;
-            }
-
-            return false;
-        }
-
-        foreach (int area in _begun)
-        {
-            if (AreaHolds(area, box, count))
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>Whether every way through sand is joined, as on every map Map Rando patches (<see cref="ShutsSand"/>, #4949).</summary>
-    public bool JoinsEverySand() => !AnyOpenSand();
-
-    /// <summary>Whether <paramref name="cell"/> is one of the Toilet's own, laid moved by <paramref name="toilet"/>.</summary>
-    private bool ToiletCovers((int X, int Y) toilet, (int X, int Y) cell)
-    {
-        Room room = _world.RoomList[_world.ToiletRoom];
-        return _world.ShapeOf[_world.ToiletRoom].Contains((cell.X - room.Cell.X - toilet.X, cell.Y - room.Cell.Y - toilet.Y));
-    }
-
-    /// <summary>
-    /// Whether laying <paramref name="cluster"/> moved by <paramref name="moved"/> would shut a way through sand: an end of
-    /// sand of its own whose cell beyond is taken, by the map or by the cluster, by a room that does not meet it there, or an
-    /// open end of sand of the map whose cell beyond the cluster takes without meeting it. Map Rando walls up a door its map
-    /// joins to none (get_walls, randomize.rs), but has no wall for a door of sand (patch.rs: a wall down or up is chosen by
-    /// the door's offset, which no sand door has), so every map it patches joins every way through sand: one shut here
-    /// trapped Samus in its pit (#4949).
-    /// </summary>
-    private bool ShutsSand(Cluster cluster, (int X, int Y) moved)
-    {
-        SandEnd[] sand = cluster.Sand;
-        if (sand.Length == 0 && !AnyOpenSand())
-            return false;
-        (int X, int Y)? toilet = ToiletMoved(cluster, moved);
-        bool Covers((int X, int Y) cell) =>
-            cluster.Covers(cell.X - moved.X, cell.Y - moved.Y) || (toilet is { } by && ToiletCovers(by, cell));
-
-        // Whether one of the cluster's ends of sand, where it would lie, meets an end at a cell facing it.
-        bool ClusterMeets(int key, (int X, int Y) at, (int X, int Y) beyond)
-        {
-            foreach (SandEnd other in sand)
-            {
-                (int X, int Y) otherAt = (other.At.X + moved.X, other.At.Y + moved.Y);
-                if (other.End.Key == key && otherAt == beyond && (otherAt.X + other.Out.X, otherAt.Y + other.Out.Y) == at)
-                    return true;
-            }
-
-            return false;
-        }
-
-        // Whether an open end of the room laid at a cell meets one at a cell facing it.
-        bool MapMeets(int room, int key, (int X, int Y) at, (int X, int Y) beyond)
-        {
-            foreach (End other in _world.EndsOf[room])
-            {
-                if (_joined[other.Exit.Id] < 0 && other.Key == key && At(other) == beyond && Outward(other) == at)
-                    return true;
-            }
-
-            return false;
-        }
-
-        foreach (SandEnd own in sand)
-        {
-            (int X, int Y) at = (own.At.X + moved.X, own.At.Y + moved.Y);
-            (int X, int Y) beyond = (at.X + own.Out.X, at.Y + own.Out.Y);
-            int holds = Holds(beyond);
-            if (!(Covers(beyond) || holds != Empty))
-                continue;
-            if (ClusterMeets(own.End.MeetingKey, at, beyond))
-                continue;
-            if (holds >= 0 && MapMeets(holds, own.End.MeetingKey, at, beyond))
-                continue;
-            return true;
-        }
-
-        foreach (End end in _sandLaid)
-        {
-            if (_joined[end.Exit.Id] >= 0)
-                continue;
-            (int X, int Y) beyond = Outward(end);
-            if (Covers(beyond) && !ClusterMeets(end.MeetingKey, At(end), beyond))
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Lays a cluster beside the Landing Site by which a player holding nothing but what the settings begin with reaches a
-    /// place an item lies from the ship and comes back, as Map Rando's generator is made to give its maps one (its reward
-    /// for an initial item); whether one is laid.
-    /// </summary>
-    private bool LayStart(List<Cluster> clusters)
-    {
-        // A cluster with an end beyond the one it is joined by, so that the Landing Site is not shut in behind it.
-        List<(End End, Cluster Cluster, End Other)> options = _startOptions;
-        options.Clear();
-        foreach (End end in OpenEnds(_every, reachedOnly: false))
-        {
-            foreach (Cluster cluster in clusters)
-            {
-                if (cluster.Ends.Length <= 1)
-                    continue;
-                foreach (End other in cluster.Ends)
-                {
-                    if (end.MeetingKey == other.Key)
-                        options.Add((end, cluster, other));
-                }
-            }
-        }
-
-        Shuffle(options);
-        for (int tried = 0; tried < options.Count && tried < StartTried; tried++)
-        {
-            (End end, Cluster cluster, End other) = options[tried];
-            (int X, int Y) moved = MovedTo(end, other);
-            if (!Fits(cluster, moved) || ShutsSand(cluster, moved))
-                continue;
-            int area = AreaFor(cluster, moved, end.Room);
-            if (area < 0)
-                continue;
-            Walk? walked = _walked;
-            Put(cluster, moved, area, _undo);
-            if (_world.Logic.ReachesAnItemAndBack(Leads()))
-            {
-                Laid(clusters, cluster);
-                return true;
-            }
-
-            TakeBack(_undo);
-            _walked = walked;
-        }
-
-        return false;
-    }
-
-    /// <summary>How far a cluster is moved so that its end <paramref name="other"/>'s cell lies beyond the open end <paramref name="end"/>'s.</summary>
-    private (int X, int Y) MovedTo(End end, End other)
-    {
-        (int X, int Y) beyond = Outward(end);
-        Room room = _world.RoomList[other.Room];
-        return (beyond.X - room.Cell.X - other.Cell.X, beyond.Y - room.Cell.Y - other.Cell.Y);
-    }
-
-    /// <summary>Whether every area is begun and holds Map Rando's fewest cells.</summary>
-    public bool AreasLargeEnough()
-    {
-        foreach (int size in _sizes)
-        {
-            if (size < LeastArea)
+            if (!met)
                 return false;
         }
 
@@ -670,647 +383,530 @@ internal sealed class Layout
     }
 
     /// <summary>
-    /// Where every exit leads on the map as laid, -1 for nowhere: those not joined anew, those joined, and those that follow
-    /// a door. The one array kept for it, worked out again only once the map has changed.
+    /// Whether each way a room of several parts lacks is given by the map within <see cref="ModelSettings.MostReturn"/> doors,
+    /// or may yet be: out by one open end and back by another, two doors more (connection_outcome, return_distance_outcome).
     /// </summary>
-    public int[] Leads()
+    private bool WaysValid()
     {
-        if (_leadsHeld)
-            return _leads;
-        Array.Copy(_world.Fixed, _leads, _leads.Length);
-        for (int exit = 0; exit < _leads.Length; exit++)
+        foreach (MissingWay way in _world.Missing)
         {
-            if (_joined[exit] >= 0)
-                _leads[exit] = _joined[exit];
+            if (!_laid[way.Piece.Id] || _tried[way.From, way.To] <= ModelSettings.MostReturn)
+                continue;
+            if (_tried.ToOpen[way.From] + _tried.FromOpen[way.To] + 2 > ModelSettings.MostReturn)
+                return false;
         }
 
-        foreach ((int exit, int main) in _world.Follows)
-        {
-            if (_leads[main] >= 0)
-                _leads[exit] = _leads[main];
-        }
-
-        _leadsHeld = true;
-        _leadsWorked++;
-        return _leads;
+        return true;
     }
 
-    /// <summary>The map as the pool holds it: where every room lies, each area moved onto its own map, and where every exit leads.</summary>
+    /// <summary>How many rooms the Toilet crosses, and the last of them: one at most of a valid map and one of a whole one (toilet_outcome); none while it is not laid.</summary>
+    private (int Count, int Last) ToiletCrosses()
+    {
+        Piece toilet = _world.Toilet;
+        (int count, int last) = (0, None);
+        if (!_laid[toilet.Id])
+            return (count, last);
+        foreach (Piece piece in _world.Pieces)
+        {
+            if (piece != toilet && _laid[piece.Id] && World.Crosses(piece, _at[piece.Id], _at[toilet.Id]))
+                (count, last) = (count + 1, piece.Id);
+        }
+
+        return (count, last);
+    }
+
+    /// <summary>Whether Phantoon's room and the Wrecked Ship's map room are joined to one room between them; null where they may yet be (phantoon_pair_outcome).</summary>
+    private bool? PhantoonsShare()
+    {
+        Piece? boss = Neighbour(_world.PhantoonBoss), map = Neighbour(_world.PhantoonMap);
+        if (boss is null && map is null)
+            return null;
+        if (boss is not null && map is not null)
+            return boss == map;
+        Piece beside = (boss ?? map)!, wanted = boss is null ? _world.PhantoonBoss : _world.PhantoonMap;
+        if (_laid[wanted.Id])
+            return false;
+        int way = wanted.Ends.Single().Way ^ 1;
+        return beside.Ends.Any(end => end.Way == way && _joined[end.Id] == None) ? null : false;
+    }
+
+    private Piece? Neighbour(Piece piece) =>
+        _laid[piece.Id] && _joined[piece.Ends.Single().Id] is >= 0 and int met ? _ends[met].Piece : null;
+
+    /// <summary>Whether Phantoon's three rooms are in one area; null where they may yet be (phantoon_area_outcome).</summary>
+    private bool? PhantoonsTogether()
+    {
+        (int laid, int area) = (0, None);
+        foreach (Piece piece in (ReadOnlySpan<Piece>)[_world.PhantoonBoss, _world.PhantoonMap, _world.PhantoonSave])
+        {
+            if (!_laid[piece.Id])
+                continue;
+            if (laid++ > 0 && _area[piece.Id] != area)
+                return false;
+            area = _area[piece.Id];
+        }
+
+        return laid == 3 ? true : laid > 0 && !IsOpen(area) ? false : null;
+    }
+
+    private bool IsOpen(int area)
+    {
+        for (int at = 0; at < _ends.Length; at++)
+        {
+            if (_joined[at] == None && _laid[_ends[at].Piece.Id] && _area[_ends[at].Piece.Id] == area)
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool LandmarksLaid(int area)
+    {
+        foreach (Piece piece in _world.Pieces)
+        {
+            if (piece.Landmark == area && !_laid[piece.Id])
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Whether each area is of a size it may be, with one map station and the rooms it is to have, or may yet be: one none of
+    /// whose ends is open any more grows no more (area_bucket_outcomes, vanilla_area_outcomes).
+    /// </summary>
+    private bool AreasValid()
+    {
+        foreach (Piece piece in _world.Pieces)
+        {
+            if (piece.Landmark != None && _laid[piece.Id] && _area[piece.Id] != piece.Landmark)
+                return false;
+        }
+
+        for (int area = 0; area < _sizes.Length; area++)
+        {
+            if (_sizes[area] > ModelSettings.MostArea || _stations[area] > 1)
+                return false;
+            if (_sizes[area] > 0 && (_sizes[area] < ModelSettings.LeastArea || _stations[area] != 1 || !LandmarksLaid(area)) && !IsOpen(area))
+                return false;
+        }
+
+        return true;
+    }
+
+    // ---------------------------------------------------------------- laying
+
+    private void FindOpen(List<End> open)
+    {
+        open.Clear();
+        for (int at = 0; at < _ends.Length; at++)
+        {
+            if (_joined[at] == None && _laid[_ends[at].Piece.Id])
+                open.Add(_ends[at]);
+        }
+
+        open.Sort((one, other) => Order(one).CompareTo(Order(other)));
+
+        // By the edge it is on: across, then down, those passed sideways first.
+        (int, int, int) Order(End end)
+        {
+            (int x, int y, int upright) = end.Edge;
+            (int X, int Y) at = _at[end.Piece.Id];
+            return (x + at.X, y + at.Y, upright);
+        }
+    }
+
+    private void Put(Placement placement)
+    {
+        (Piece piece, (int X, int Y) at, int area) = placement;
+        _boxes[area] = BoxWith(placement);
+        (_laid[piece.Id], _at[piece.Id], _area[piece.Id]) = (true, at, area);
+        _sizes[area] += piece.Cells.Length;
+        _stations[area] += piece.HasMapStation ? 1 : 0;
+        Laid++;
+        foreach ((int x, int y) in piece.Cells)
+            _cells[(y + at.Y) * Size + x + at.X] = piece.Id;
+        _doors.Clear();
+        foreach (End end in piece.Ends)
+        {
+            int edge = EdgeOf(end, at);
+            if (_openAt[edge] is >= 0 and int met)
+            {
+                (_openAt[edge], _joined[end.Id], _joined[met]) = (None, met, end.Id);
+                Face(_ends[met], -1);
+                _doors.Add((end.Part, _ends[met].Part));
+                if (_area[_ends[met].Piece.Id] is int other && other != area)
+                    _crossings[PairOf(area, other)]++;
+            }
+            else
+            {
+                _openAt[edge] = end.Id;
+                Face(end, 1);
+            }
+        }
+    }
+
+    /// <summary>Takes a placement back, the last laid; <paramref name="box"/> is its area's box without it.</summary>
+    private void TakeBack(Placement placement, (int, int, int, int) box)
+    {
+        (Piece piece, (int X, int Y) at, int area) = placement;
+        foreach (End end in piece.Ends)
+        {
+            int edge = EdgeOf(end, at);
+            if (_joined[end.Id] is >= 0 and int met)
+            {
+                (_openAt[edge], _joined[end.Id], _joined[met]) = (met, None, None);
+                Face(_ends[met], 1);
+            }
+            else
+            {
+                _openAt[edge] = None;
+                Face(end, -1);
+            }
+        }
+
+        foreach ((int x, int y) in piece.Cells)
+            _cells[(y + at.Y) * Size + x + at.X] = None;
+        Laid--;
+        _stations[area] -= piece.HasMapStation ? 1 : 0;
+        _sizes[area] -= piece.Cells.Length;
+        _boxes[area] = _sizes[area] == 0 ? default : box;
+        (_laid[piece.Id], _at[piece.Id], _area[piece.Id]) = (false, default, World.Areas.Length);
+    }
+
+    private void Face(End end, int by)
+    {
+        (int X, int Y) at = _at[end.Piece.Id];
+        _facing[(end.Beyond.Y + at.Y) * Size + end.Beyond.X + at.X] += by;
+    }
+
+    private static int PairOf(int one, int other)
+    {
+        (int low, int high) = (Math.Min(one, other), Math.Max(one, other));
+        return low * (2 * World.Areas.Length - low - 1) / 2 + high - low - 1;
+    }
+
+    /// <summary>Adds the piece last put to distances and to where Samus gets from the start, its doors in order (step_impl).</summary>
+    private void AddTo(Distances distances, StartReach start, Piece piece)
+    {
+        distances.Add(piece, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_doors));
+        foreach (End end in piece.Ends)
+        {
+            if (_joined[end.Id] is >= 0 and int met)
+                distances.RemoveOpen(_ends[met].Part);
+            else
+                distances.AddOpen(end.Part);
+        }
+
+        start.Add(piece.Id, _joined);
+    }
+
+    // ---------------------------------------------------------------- what the model is told
+
+    /// <summary>Tells of the map as it is with a placement laid, its distances those of <see cref="_tried"/> (feature_plan_with_occupancy).</summary>
+    private void Tell(Snapshot snapshot, Placement placement)
+    {
+        int areas = World.Areas.Length, step = Laid - 1;
+        snapshot.Placement = placement;
+        for (int piece = 0; piece < _laid.Length; piece++)
+        {
+            snapshot.Unused[piece] = _laid[piece] ? (byte)0 : (byte)1;
+            (snapshot.X[piece], snapshot.Y[piece]) = ((sbyte)_at[piece].X, (sbyte)_at[piece].Y);
+            snapshot.Area[piece] = (byte)_area[piece];
+        }
+
+        int begun = _sizes.Count(size => size > 0);
+        snapshot.ToCome = (begun < areas, Laid < _world.Pieces.Length);
+        snapshot.Price = _prices.OfRoomAtStep(placement.Piece.Id, step) + _prices.OfRoomInArea(placement.Piece.Id, placement.Area)
+            + (_sizes[placement.Area] == placement.Piece.Cells.Length ? _prices.OfAreaInOrder(begun - 1, placement.Area) : 0);
+
+        TellDistances(snapshot.Distances);
+        for (int area = 0; area < areas; area++)
+        {
+            (int x0, int y0, int x1, int y1) = _boxes[area];
+            ReadOnlySpan<int> told = [_sizes[area] > 0 ? 1 : 0, x0, x1, y0, y1, _sizes[area], _stations[area]];
+            for (int at = 0; at < told.Length; at++)
+                snapshot.Areas[at * areas + area] = (short)told[at];
+        }
+
+        snapshot.Areas[^1] = (short)_crossings.Sum();
+        for (int end = 0; end < _ends.Length; end++)
+            snapshot.Match[end] = (short)(_joined[end] == None ? None : _joined[end] - _world.FirstEnd[_ends[end].Way ^ 1]);
+        (int crossed, int room) = ToiletCrosses();
+        snapshot.Crossed = crossed == 1 ? room : None;
+        TellKnown(snapshot.Known);
+        TellRows(snapshot);
+        TellWays(snapshot.Ways);
+        TellNears(snapshot.Nears);
+    }
+
+    private void TellDistances(Span<byte> told)
+    {
+        Distances far = _tried;
+        int parts = _world.PartCount, row = 0;
+        Copy(far.ToFarthest, told);
+        Copy(far.FromFarthest, told);
+        Copy(far.Save.To, told);
+        Copy(far.Save.From, told);
+        Copy(far.Refill.To, told);
+        Copy(far.Refill.From, told);
+        Copy(far.ToOpen, told);
+        Copy(far.FromOpen, told);
+        told[(row * parts)..].Clear();
+        foreach (int part in far.Active)
+        {
+            told[row * parts + part] = Final(far.Save.To[part], far.ToOpen[part]);
+            told[(row + 1) * parts + part] = Final(far.Save.From[part], far.FromOpen[part]);
+            told[(row + 2) * parts + part] = Final(far.Refill.To[part], far.ToOpen[part]);
+            told[(row + 3) * parts + part] = Final(far.Refill.From[part], far.FromOpen[part]);
+        }
+
+        void Copy(byte[] distances, Span<byte> told)
+        {
+            for (int part = 0; part < parts; part++)
+                told[row * parts + part] = (byte)(distances[part] == Distances.None ? 0 : distances[part] + 1);
+            row++;
+        }
+
+        // A distance no open end can shorten any more is final, and told as two more; that there is none, and will be, as one.
+        static byte Final(byte now, byte open) => (byte)(
+            now != Distances.None && now <= open ? Math.Min((int)now, 253) + 2
+            : now == Distances.None && open == Distances.None ? 1
+            : 0);
+    }
+
+    private void TellKnown(Span<byte> told)
+    {
+        told.Clear();
+        int at = 0;
+        foreach (int crossings in _crossings)
+            told[at++] = crossings > 0 ? (byte)1 : (byte)0;
+        foreach (MissingWay way in _world.Missing)
+            Outcome(told, _laid[way.Piece.Id] && _tried[way.From, way.To] != Distances.None ? 0 : None);
+        foreach (MissingWay way in _world.Missing)
+            Outcome(told, _laid[way.Piece.Id] && _tried[way.From, way.To] <= ModelSettings.MostReturn ? 0 : None);
+        Outcome(told, None); // the Toilet's, known only of a whole map
+        Outcome(told, PhantoonsShare() == true ? 0 : None);
+        Outcome(told, PhantoonsTogether() == true ? 0 : None);
+        for (int area = 0; area < _sizes.Length; area++)
+            Outcome(told, LandmarksLaid(area) ? 0 : None);
+        Span<bool> closed = stackalloc bool[_sizes.Length];
+        for (int area = 0; area < closed.Length; area++)
+            closed[area] = _sizes[area] > 0 && !IsOpen(area);
+        for (int what = 0; what < 2; what++)
+        {
+            // Of size and of map stations: too few, right, or too many. An area closed has them right, the map being valid.
+            foreach (bool done in closed)
+            {
+                told[at + 1] = done ? (byte)1 : (byte)0;
+                at += 3;
+            }
+        }
+
+        foreach (Piece piece in _world.Pieces)
+        {
+            if (piece.Water > 0)
+                InArea(told, closed, piece, ModelSettings.Maridia);
+        }
+
+        foreach (Piece piece in _world.Pieces)
+        {
+            if (piece.Heat > 0)
+                InArea(told, closed, piece, ModelSettings.Norfair);
+        }
+
+        // How far apart its parts are, and that no two saves or stations are near, are known only of a whole map.
+        at += 2 * 3;
+        if (at != told.Length)
+            throw new InvalidOperationException($"{at} things known of a map are told, not {told.Length}.");
+
+        void InArea(Span<byte> told, ReadOnlySpan<bool> closed, Piece piece, int area) =>
+            Outcome(told, _laid[piece.Id] ? (_area[piece.Id] == area ? 1 : 0) : closed[area] ? 0 : None);
+
+        void Outcome(Span<byte> told, int outcome)
+        {
+            if (outcome != None)
+                told[at + outcome] = 1;
+            at += 2;
+        }
+    }
+
+    private void TellRows(Snapshot snapshot)
+    {
+        snapshot.Rows.Clear();
+        FindOpen(_openTried);
+        bool hasItem = _startTried.HasItem, isOut = false, isBack = false;
+        foreach (End end in _openTried)
+        {
+            (int outward, int back) = _startTried.At(end.Id);
+            (isOut, isBack) = (isOut || outward > 0, isBack || back > 0);
+        }
+
+        snapshot.NoItem = hasItem ? 0 : isOut && isBack ? None : 1;
+        Array.Fill(_firstRow, None);
+        Span<(int Row, int Far)> near = stackalloc (int, int)[Snapshot.Neighbours];
+        for (int at = 0; at < _openTried.Count; at++)
+        {
+            End end = _openTried[at];
+            (int x, int y, int upright) = EdgeOn(end);
+            if (_firstRow[end.Part] == None)
+                _firstRow[end.Part] = at;
+            (int outward, int back) = _startTried.At(end.Id);
+
+            // The nearest of the others, the first of those as near.
+            near.Fill((None, int.MaxValue));
+            for (int other = 0; other < _openTried.Count; other++)
+            {
+                if (other == at)
+                    continue;
+                (int otherX, int otherY, _) = EdgeOn(_openTried[other]);
+                int far = Math.Abs(otherX - x) + Math.Abs(otherY - y), place = near.Length;
+                while (place > 0 && far < near[place - 1].Far)
+                    place--;
+                if (place == near.Length)
+                    continue;
+                near[place..^1].CopyTo(near[(place + 1)..]);
+                near[place] = (other, far);
+            }
+
+            snapshot.Rows.Add(new Snapshot.Row
+            {
+                X = x, Y = y, Upright = upright, Kind = end.Kind, End = end.Id, Area = _area[end.Piece.Id],
+                Reach = snapshot.NoItem == None ? outward * 3 + back : 0,
+                Cells = CellsAbout(x, y),
+                Near0 = Ways(near[0].Row), Near1 = Ways(near[1].Row), Near2 = Ways(near[2].Row), Near3 = Ways(near[3].Row),
+            });
+
+            (int, int) Ways(int other)
+            {
+                if (other == None)
+                    return (None, 0);
+                int part = _openTried[other].Part;
+                bool there = _tried[end.Part, part] != Distances.None, here = _tried[part, end.Part] != Distances.None;
+                return (other, (there && here ? 1 : 0) | (there ? 2 : 0) | (here ? 4 : 0));
+            }
+        }
+
+        (int X, int Y, int Upright) EdgeOn(End end)
+        {
+            (int x, int y, int upright) = end.Edge;
+            (int X, int Y) by = _at[end.Piece.Id];
+            return (x + by.X, y + by.Y, upright);
+        }
+    }
+
+    /// <summary>Which of the cells about an edge are taken, row by row, a bit each.</summary>
+    private ulong CellsAbout(int x, int y)
+    {
+        const int window = Snapshot.Window;
+        ulong cells = 0;
+        for (int down = 0; down < window; down++)
+        {
+            for (int across = 0; across < window; across++)
+            {
+                (int cellX, int cellY) = (x - window / 2 + across, y - window / 2 + down);
+                if ((uint)cellX < Size && (uint)cellY < Size && _cells[cellY * Size + cellX] != None)
+                    cells |= 1ul << (down * window + across);
+            }
+        }
+
+        return cells;
+    }
+
+    private void TellWays(List<Snapshot.WayQuery> told)
+    {
+        told.Clear();
+        for (int missing = 0; missing < _world.Missing.Length; missing++)
+        {
+            (Piece piece, int from, int to) = _world.Missing[missing];
+            if (!_laid[piece.Id] || _tried.ToOpenPart[from] == None || _tried.FromOpenPart[to] == None)
+                continue;
+            int now = _tried[from, to], toOut = _tried.ToOpen[from], fromBack = _tried.FromOpen[to];
+            if (now == Distances.None || toOut + fromBack + 2 < now)
+                told.Add(new Snapshot.WayQuery(missing, _firstRow[_tried.ToOpenPart[from]], _firstRow[_tried.FromOpenPart[to]], toOut, fromBack, now));
+        }
+    }
+
+    private void TellNears(List<Snapshot.NearQuery> told)
+    {
+        told.Clear();
+        Distances far = _tried;
+        foreach (int part in far.Active)
+        {
+            // To the part, by the open end nearest it that leads to it; and from it, by the nearest it leads to.
+            Snapshot.NearQuery to = Query(part, far.FromOpen[part], far.FromOpenPart[part]), from = Query(part, far.ToOpen[part], far.ToOpenPart[part]);
+            if (Shortens(to, far.Save.From[part]))
+                (to.Targets, to.SaveTo) = (to.Targets | 1, far.Save.From[part]);
+            if (Shortens(from, far.Save.To[part]))
+                (from.Targets, from.SaveFrom) = (from.Targets | 2, far.Save.To[part]);
+            if (Shortens(to, far.Refill.From[part]))
+                (to.Targets, to.RefillTo) = (to.Targets | 4, far.Refill.From[part]);
+            if (Shortens(from, far.Refill.To[part]))
+                (from.Targets, from.RefillFrom) = (from.Targets | 8, far.Refill.To[part]);
+            if (to.Targets != 0 && from.Targets != 0 && to.Row == from.Row && to.Distance == from.Distance)
+            {
+                (to.Targets, to.SaveFrom, to.RefillFrom) = (to.Targets | from.Targets, from.SaveFrom, from.RefillFrom);
+                told.Add(to);
+                continue;
+            }
+
+            if (from.Targets != 0)
+                told.Add(from);
+            if (to.Targets != 0)
+                told.Add(to);
+        }
+
+        Snapshot.NearQuery Query(int part, byte distance, int open) => new()
+        {
+            Part = part, Distance = distance, Row = distance == Distances.None ? None : _firstRow[open],
+            SaveTo = Distances.None, SaveFrom = Distances.None, RefillTo = Distances.None, RefillFrom = Distances.None,
+        };
+
+        static bool Shortens(Snapshot.NearQuery query, byte now) => query.Row != None && (now == Distances.None || query.Distance + 1 < now);
+    }
+
+    // ---------------------------------------------------------------- the map written
+
+    /// <summary>The map as the pool holds it: where every room lies, each area moved to the middle of its own map, and where every exit leads.</summary>
     public PoolMap Written()
     {
+        // An area's own map is 64 cells by 32, its first row left clear.
+        const int width = 64, height = 31, firstRow = 1;
+        var boxes = new (int X0, int Y0, int X1, int Y1)[World.Areas.Length];
+        Array.Fill(boxes, (Size, Size, -1, -1));
+        foreach (Piece piece in _world.Pieces)
+        {
+            ref (int X0, int Y0, int X1, int Y1) box = ref boxes[_area[piece.Id]];
+            (int X, int Y) by = _at[piece.Id];
+            foreach ((int x, int y) in piece.Cells)
+                box = (Math.Min(box.X0, x + by.X), Math.Min(box.Y0, y + by.Y), Math.Max(box.X1, x + by.X), Math.Max(box.Y1, y + by.Y));
+        }
+
         var places = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        for (int number = 0; number < World.Areas.Length; number++)
+        foreach (Piece piece in _world.Pieces)
         {
-            string area = World.Areas[number];
-            (int minX, int minY, int maxX, int maxY) = (int.MaxValue, int.MaxValue, int.MinValue, int.MinValue);
-            foreach (int room in _laidOrder)
-            {
-                if (_areaOf[room] != number)
-                    continue;
-                foreach ((int x, int y) in _world.RoomList[room].Shape)
-                {
-                    (int X, int Y) cell = (_at[room].X + x, _at[room].Y + y);
-                    (minX, minY, maxX, maxY) = (Math.Min(minX, cell.X), Math.Min(minY, cell.Y), Math.Max(maxX, cell.X), Math.Max(maxY, cell.Y));
-                }
-            }
-
-            (int X, int Y) shift = (FirstColumn + Scenes.FloorDiv(Columns - (maxX - minX + 1), 2) - minX, FirstRow + Scenes.FloorDiv(Rows - (maxY - minY + 1), 2) - minY);
-            foreach (int room in _laidOrder)
-            {
-                if (_areaOf[room] == number)
-                    places[PoolMap.NameOf(_world.RoomList[room].Scene)] = $"{area}|{_at[room].X + shift.X}|{_at[room].Y + shift.Y}";
-            }
+            (int x0, int y0, int x1, int y1) = boxes[_area[piece.Id]];
+            (int X, int Y) shift = ((width - (x1 - x0 + 1)) / 2 - x0, firstRow + (height - (y1 - y0 + 1)) / 2 - y0);
+            foreach ((Room room, (int X, int Y) at) in piece.Rooms)
+                places[PoolMap.NameOf(room.Scene)] = $"{World.Areas[_area[piece.Id]]}|{at.X + _at[piece.Id].X + shift.X}|{at.Y + _at[piece.Id].Y + shift.Y}";
         }
 
-        foreach (string scene in _world.Kept)
-        {
-            Room room = _world.Rooms[scene];
-            places[PoolMap.NameOf(scene)] = $"{room.Area}|{room.Cell.X}|{room.Cell.Y}";
-        }
+        foreach (Room room in _world.Kept)
+            places[PoolMap.NameOf(room.Scene)] = $"{room.Area}|{room.Cell.X}|{room.Cell.Y}";
 
+        int[] all = [.. _world.Fixed];
+        foreach (End end in _ends)
+            all[end.Exit.Id] = _ends[_joined[end.Id]].Exit.Id;
+        foreach ((int exit, int main) in _world.Follows)
+            all[exit] = all[main];
         var leads = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        int[] all = Leads();
         List<Exit> exits = _world.Scenes.Exits;
         for (int exit = 0; exit < all.Length; exit++)
         {
-            if (all[exit] >= 0)
+            if (all[exit] != None)
                 leads[$"{PoolMap.NameOf(exits[exit].Room)}|{exits[exit].Name}"] = $"{PoolMap.NameOf(exits[all[exit]].Room)}|{exits[all[exit]].Name}";
         }
 
         return new PoolMap { Places = new Dictionary<string, string>(places, StringComparer.Ordinal), Leads = new Dictionary<string, string>(leads, StringComparer.Ordinal) };
-    }
-
-    /// <summary>How far the Toilet is moved, laid with <paramref name="cluster"/> moved so far, if it crosses a room of it.</summary>
-    private (int X, int Y)? ToiletMoved(Cluster cluster, (int X, int Y) moved)
-    {
-        if (cluster != _toiletCluster)
-            return null;
-        (int crossed, (int dx, int dy)) = _toilet;
-        Room room = _world.RoomList[crossed], toilet = _world.RoomList[_world.ToiletRoom];
-        return (room.Cell.X + moved.X + dx - toilet.Cell.X, room.Cell.Y + moved.Y + dy - toilet.Cell.Y);
-    }
-
-    private (int X, int Y) At(End end)
-    {
-        (int x, int y) = _at[end.Room];
-        return (x + end.Cell.X, y + end.Cell.Y);
-    }
-
-    private (int X, int Y) Outward(End end)
-    {
-        (int x, int y) = At(end);
-        (int dx, int dy) = World.WayOut(end.Exit.Travel);
-        return (x + dx, y + dy);
-    }
-
-    /// <summary>
-    /// Fills <paramref name="into"/> with the ends of the rooms laid that are joined to none, with nothing beyond them; with
-    /// <paramref name="reachedOnly"/>, those alone a player holding everything reaches in the map as it is laid so far,
-    /// where a cluster is laid first, so that the player comes to it.
-    /// </summary>
-    private List<End> OpenEnds(List<End> into, bool reachedOnly)
-    {
-        into.Clear();
-        bool[]? reached = null;
-        int[] nodeOf = _world.Logic.NodeOfExit;
-        if (reachedOnly)
-        {
-            _walked ??= new Walk(_world.Logic, bare: false, _world.Logic.Start);
-            _walked.Extend(Leads());
-            reached = _walked.Nodes;
-        }
-
-        foreach (int room in _laidOrder)
-        {
-            foreach (End end in _world.EndsOf[room])
-            {
-                if (_joined[end.Exit.Id] >= 0 || Taken(Outward(end)))
-                    continue;
-                if (reached is not null && !(nodeOf[end.Exit.Id] >= 0 && reached[nodeOf[end.Exit.Id]]))
-                    continue;
-                into.Add(end);
-            }
-        }
-
-        return into;
-    }
-
-    private bool Fits(Cluster cluster, (int X, int Y) moved)
-    {
-        (int X, int Y)? toilet = ToiletMoved(cluster, moved);
-        (int X0, int Y0, int X1, int Y1) bounds = _extent ?? (int.MaxValue, int.MaxValue, int.MinValue, int.MinValue);
-        foreach ((int x, int y) in cluster.CellList)
-        {
-            (int X, int Y) cell = (x + moved.X, y + moved.Y);
-            if (Taken(cell))
-                return false;
-            bounds = (Math.Min(bounds.X0, cell.X), Math.Min(bounds.Y0, cell.Y), Math.Max(bounds.X1, cell.X), Math.Max(bounds.Y1, cell.Y));
-        }
-
-        if (toilet is { } by)
-        {
-            // The Toilet comes with the room it crosses: its cells between its own the crossed room's or free and none
-            // another of the cluster's, so that it crosses that room alone; its own cells free, and clear of the
-            // cluster's too: the room it crosses may move with another (the Pants Room with the East Pants Room), which
-            // make_maps.py let it lie over, giving a map the game cannot draw (#4939).
-            Room room = _world.RoomList[_world.ToiletRoom], crossed = _world.RoomList[_toilet.Room];
-            HashSet<(int X, int Y)> crossedShape = _world.ShapeOf[_toilet.Room];
-            foreach (int y in _world.ToiletGaps)
-            {
-                (int X, int Y) gap = (room.Cell.X + by.X, room.Cell.Y + by.Y + y);
-                if (Taken(gap))
-                    return false;
-                bool clusters = cluster.Covers(gap.X - moved.X, gap.Y - moved.Y);
-                bool crossedHere = crossedShape.Contains((gap.X - crossed.Cell.X - moved.X, gap.Y - crossed.Cell.Y - moved.Y));
-                if (clusters && !crossedHere)
-                    return false;
-            }
-
-            foreach ((int x, int y) in room.Shape)
-            {
-                (int X, int Y) cell = (room.Cell.X + by.X + x, room.Cell.Y + by.Y + y);
-                if (cluster.Covers(cell.X - moved.X, cell.Y - moved.Y) || Taken(cell))
-                    return false;
-                bounds = (Math.Min(bounds.X0, cell.X), Math.Min(bounds.Y0, cell.Y), Math.Max(bounds.X1, cell.X), Math.Max(bounds.Y1, cell.Y));
-            }
-        }
-
-        return bounds.X1 - bounds.X0 < Grid && bounds.Y1 - bounds.Y0 < Grid;
-    }
-
-    /// <summary>
-    /// What one <see cref="Put"/> did, to be undone (<see cref="TakeBack"/>): how many rooms were laid and cells set
-    /// before it, the exits it joined, and the extent, area, ends of sand laid and leads as they were. One is kept and
-    /// filled again for every placement looked at.
-    /// </summary>
-    private sealed class Undo
-    {
-        public readonly List<int> Joined = [];
-        public (int X0, int Y0, int X1, int Y1)? Extent;
-        public int Laid, Set, Area, Size, Begun, SandLaid, LeadsWorked;
-        public (long X, long Y) Sum;
-        public (int X0, int Y0, int X1, int Y1) Box;
-        public bool LeadsHeld;
-    }
-
-    /// <summary>Takes back what <paramref name="undo"/>'s <see cref="Put"/> did: the rooms it laid and the cells it set, the latest first.</summary>
-    private void TakeBack(Undo undo)
-    {
-        for (int at = _laidOrder.Count - 1; at >= undo.Laid; at--)
-            _isLaid[_laidOrder[at]] = false;
-        _laidOrder.RemoveRange(undo.Laid, _laidOrder.Count - undo.Laid);
-        for (int at = _set.Count - 1; at >= undo.Set; at--)
-            _cells[_set[at]] = Empty;
-        _set.RemoveRange(undo.Set, _set.Count - undo.Set);
-        foreach (int exit in undo.Joined)
-            _joined[exit] = -1;
-        _extent = undo.Extent;
-        (_sizes[undo.Area], _sums[undo.Area], _boxes[undo.Area]) = (undo.Size, undo.Sum, undo.Box);
-        _begun.RemoveRange(undo.Begun, _begun.Count - undo.Begun);
-        _sandLaid.RemoveRange(undo.SandLaid, _sandLaid.Count - undo.SandLaid);
-        // The leads held before are held again only if they were not worked out anew meanwhile.
-        _leadsHeld = undo.LeadsHeld && _leadsWorked == undo.LeadsWorked;
-    }
-
-    /// <summary>Lays <paramref name="cluster"/> moved by <paramref name="moved"/> in <paramref name="area"/>, and what meets; noting in <paramref name="undo"/>, if given, what it does.</summary>
-    private void Put(Cluster cluster, (int X, int Y) moved, int area, Undo? undo)
-    {
-        if (undo is not null)
-        {
-            undo.Joined.Clear();
-            (undo.Laid, undo.Set, undo.Extent, undo.Area, undo.Size, undo.Sum, undo.Box) =
-                (_laidOrder.Count, _set.Count, _extent, area, _sizes[area], _sums[area], _boxes[area]);
-            (undo.Begun, undo.SandLaid, undo.LeadsHeld, undo.LeadsWorked) = (_begun.Count, _sandLaid.Count, _leadsHeld, _leadsWorked);
-        }
-
-        _leadsHeld = false;
-        (int X, int Y)? toilet = ToiletMoved(cluster, moved);
-        foreach (int room in cluster.Rooms)
-            PutRoom(room, moved, area);
-        if (toilet is { } toiletBy)
-            PutRoom(_world.ToiletRoom, toiletBy, area);
-
-        if (toilet is { } gapsBy)
-        {
-            Room room = _world.RoomList[_world.ToiletRoom];
-            foreach (int y in _world.ToiletGaps)
-            {
-                int at = CellIndex(room.Cell.X + gapsBy.X, room.Cell.Y + gapsBy.Y + y);
-                if (_cells[at] == Empty)
-                {
-                    _cells[at] = SetAside;
-                    _set.Add(at);
-                }
-            }
-        }
-
-        // Every end of the cluster that meets one facing it, of its kind, is joined to it.
-        foreach (int room in cluster.Rooms)
-            JoinRoom(room, undo);
-        if (toilet is not null)
-            JoinRoom(_world.ToiletRoom, undo);
-    }
-
-    private void PutRoom(int room, (int X, int Y) by, int area)
-    {
-        Room laid = _world.RoomList[room];
-        _at[room] = (laid.Cell.X + by.X, laid.Cell.Y + by.Y);
-        _isLaid[room] = true;
-        _laidOrder.Add(room);
-        _areaOf[room] = area;
-        foreach (End end in _world.EndsOf[room])
-        {
-            if (end.Role != Role.Door)
-                _sandLaid.Add(end);
-        }
-
-        foreach ((int x, int y) in laid.Shape)
-        {
-            (int X, int Y) cell = (laid.Cell.X + by.X + x, laid.Cell.Y + by.Y + y);
-            int at = CellIndex(cell.X, cell.Y);
-            _cells[at] = room;
-            _set.Add(at);
-            (int X0, int Y0, int X1, int Y1) old = _extent ?? (cell.X, cell.Y, cell.X, cell.Y);
-            _extent = (Math.Min(old.X0, cell.X), Math.Min(old.Y0, cell.Y), Math.Max(old.X1, cell.X), Math.Max(old.Y1, cell.Y));
-            if (_sizes[area] == 0)
-            {
-                _begun.Add(area);
-                _boxes[area] = (cell.X, cell.Y, cell.X, cell.Y);
-            }
-
-            _sizes[area]++;
-            _sums[area] = (_sums[area].X + cell.X, _sums[area].Y + cell.Y);
-            (int X0, int Y0, int X1, int Y1) box = _boxes[area];
-            _boxes[area] = (Math.Min(box.X0, cell.X), Math.Min(box.Y0, cell.Y), Math.Max(box.X1, cell.X), Math.Max(box.Y1, cell.Y));
-        }
-    }
-
-    private void JoinRoom(int room, Undo? undo)
-    {
-        foreach (End end in _world.EndsOf[room])
-        {
-            if (_joined[end.Exit.Id] >= 0)
-                continue;
-            (int X, int Y) beyond = Outward(end);
-            int otherRoom = Holds(beyond);
-            if (otherRoom < 0)
-                continue;
-            foreach (End other in _world.EndsOf[otherRoom])
-            {
-                if (_joined[other.Exit.Id] < 0 && end.MeetingKey == other.Key && At(other) == beyond && Outward(other) == At(end))
-                {
-                    _joined[end.Exit.Id] = other.Exit.Id;
-                    _joined[other.Exit.Id] = end.Exit.Id;
-                    undo?.Joined.Add(end.Exit.Id);
-                    undo?.Joined.Add(other.Exit.Id);
-                    break;
-                }
-            }
-        }
-    }
-
-    /// <summary>Keeps the map as laid and <paramref name="clusters"/>, in a kept place made once and filled again.</summary>
-    private State Save(List<Cluster> clusters)
-    {
-        State state = _spare.Count > 0 ? _spare.Pop() : new State();
-        state.Laid.Clear();
-        foreach (int room in _laidOrder)
-            state.Laid.Add((room, _at[room], _areaOf[room]));
-        state.Set.Clear();
-        foreach (int cell in _set)
-            state.Set.Add((cell, _cells[cell]));
-        if (state.Joined.Length != _joined.Length)
-            state.Joined = new int[_joined.Length];
-        Array.Copy(_joined, state.Joined, _joined.Length);
-        Array.Copy(_sizes, state.Sizes, _sizes.Length);
-        Array.Copy(_sums, state.Sums, _sums.Length);
-        Array.Copy(_boxes, state.Boxes, _boxes.Length);
-        state.Begun.Clear();
-        state.Begun.AddRange(_begun);
-        state.Extent = _extent;
-        state.Clusters.Clear();
-        state.Clusters.AddRange(clusters);
-        return state;
-    }
-
-    /// <summary>Takes the map back to <paramref name="state"/>, and <paramref name="clusters"/> to those still to be laid then.</summary>
-    private void Restore(State state, List<Cluster> clusters)
-    {
-        ClearLaid();
-        _sandLaid.Clear();
-        foreach ((int room, (int X, int Y) at, int area) in state.Laid)
-        {
-            (_at[room], _areaOf[room], _isLaid[room]) = (at, area, true);
-            _laidOrder.Add(room);
-            foreach (End end in _world.EndsOf[room])
-            {
-                if (end.Role != Role.Door)
-                    _sandLaid.Add(end);
-            }
-        }
-
-        foreach ((int cell, int holds) in state.Set)
-        {
-            _cells[cell] = holds;
-            _set.Add(cell);
-        }
-
-        Array.Copy(state.Joined, _joined, _joined.Length);
-        Array.Copy(state.Sizes, _sizes, _sizes.Length);
-        Array.Copy(state.Sums, _sums, _sums.Length);
-        Array.Copy(state.Boxes, _boxes, _boxes.Length);
-        _begun.Clear();
-        _begun.AddRange(state.Begun);
-        _extent = state.Extent;
-        // The map taken back reaches less: it is walked anew.
-        _walked = null;
-        _leadsHeld = false;
-        // A cluster's rooms never change, only which clusters are still to be laid.
-        clusters.Clear();
-        clusters.AddRange(state.Clusters);
-        Array.Clear(_unlaid);
-        foreach (Cluster cluster in clusters)
-            _unlaid[cluster.Id] = true;
-    }
-
-    /// <summary>
-    /// Lays one of <paramref name="clusters"/> at one of the open <paramref name="ends"/>, the rare first, keeping the map
-    /// open, at an end the escape comes to the ship from (<paramref name="homeward"/>) first; with <paramref name="homing"/>,
-    /// only one by which the escape then reaches the ship, of the first tried. Whether one is laid.
-    /// </summary>
-    private bool LayOne(List<Cluster> clusters, List<End> ends, int usable, bool[] wanted, bool[] homeward, bool homing = false)
-    {
-        int tried = 0;
-        int usableHere = 0;
-        // The open ends each kind of end meets, by its key.
-        foreach (int key in _meetingKeys)
-            _meeting[key].Clear();
-        _meetingKeys.Clear();
-        foreach (End end in ends)
-        {
-            if (wanted[end.MeetingKey])
-                usableHere++;
-            List<End> met = _meeting[end.MeetingKey];
-            if (met.Count == 0)
-                _meetingKeys.Add(end.MeetingKey);
-            met.Add(end);
-        }
-
-        List<(int Rare, int Brings, double Order, Cluster Cluster)> optionsOf = _optionsOf;
-        optionsOf.Clear();
-        foreach (Cluster cluster in clusters)
-        {
-            // A cluster laid takes one open end and brings its own others: the map is kept open enough for the rest.
-            int brings = -1;
-            bool meets = false;
-            foreach (int key in cluster.Keys)
-            {
-                if (wanted[key])
-                    brings++;
-                meets |= _meeting[key].Count > 0;
-            }
-
-            if (usable - 1 + brings < Math.Min(Frontier, clusters.Count - 1))
-                continue;
-            // While the player comes to few open ends, a cluster that brings more is laid first; one with no end meeting
-            // an open end is no option.
-            if (meets)
-                optionsOf.Add((IsRare(cluster) ? 0 : 1, usableHere < Thin ? -brings : 0, _rng.NextDouble(), cluster));
-        }
-
-        optionsOf.Sort(ByOption);
-        foreach ((_, _, _, Cluster cluster) in optionsOf)
-        {
-            List<(End End, End Other)> shuffled = _options;
-            shuffled.Clear();
-            foreach (End other in cluster.Ends)
-            {
-                foreach (End end in _meeting[other.Key])
-                    shuffled.Add((end, other));
-            }
-
-            // Mother Brain's room by the door the player comes to her by; at an end the escape comes home from first; then
-            // entered by an end that opens the most of it.
-            Shuffle(shuffled);
-            foreach ((End end, End other) in FirstTried(shuffled, cluster.HoldsMotherBrain, homeward))
-            {
-                // The cluster is moved so that its end's cell lies beyond the open end's.
-                (int X, int Y) moved = MovedTo(end, other);
-                if (!_placed.TryGetValue((cluster.Id, moved.X, moved.Y), out (bool Fits, bool Shuts) placing))
-                {
-                    bool fits = Fits(cluster, moved);
-                    _placed[(cluster.Id, moved.X, moved.Y)] = placing = (fits, fits && ShutsSand(cluster, moved));
-                }
-
-                if (!placing.Fits || placing.Shuts)
-                    continue;
-                int area = AreaFor(cluster, moved, end.Room);
-                if (area < 0)
-                    continue;
-                if (!_strands.TryGetValue((cluster.Id, moved.X, moved.Y, area), out bool strands))
-                    _strands[(cluster.Id, moved.X, moved.Y, area)] = strands = StrandsSand(cluster, moved, area);
-                if (strands)
-                    continue;
-                if (homing)
-                {
-                    tried++;
-                    if (tried > HomingTried)
-                        return false;
-                    if (!_world.Escape.Reached(Leads(), EscapeWork, JoinedWith(cluster, moved)))
-                        continue;
-                }
-
-                Put(cluster, moved, area, null);
-                Laid(clusters, cluster);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// The first <see cref="CandidatesTried"/> of the shuffled <paramref name="options"/>, as a stable sort orders them: at
-    /// an end the escape comes home from (<paramref name="homeward"/>) first, then by an end that opens the most of its
-    /// room; with <paramref name="motherBrain"/>, none by her room's escape door.
-    /// </summary>
-    private List<(End End, End Other)> FirstTried(List<(End End, End Other)> options, bool motherBrain, bool[] homeward)
-    {
-        SortedSet<(bool Away, int Opens)> keys = _firstKeys;
-        keys.Clear();
-        foreach ((End end, End other) in options)
-            keys.Add((!Homeward(homeward, end), -_world.Opens[other.Exit.Id]));
-        List<(End End, End Other)> first = _first;
-        first.Clear();
-        foreach ((bool away, int opens) in keys)
-        {
-            foreach ((End end, End other) in options)
-            {
-                if (first.Count == CandidatesTried)
-                    return first;
-                if (motherBrain && other.Exit.Id == _world.EscapeDoorExit)
-                    continue;
-                if (!Homeward(homeward, end) == away && -_world.Opens[other.Exit.Id] == opens)
-                    first.Add((end, other));
-            }
-        }
-
-        return first;
-    }
-
-    /// <summary>Whether <paramref name="end"/> is one the escape comes to the ship from (<see cref="Escape.ToShip"/>); none is, before the escape is reckoned.</summary>
-    private static bool Homeward(bool[] homeward, End end) => end.Exit.Id < homeward.Length && homeward[end.Exit.Id];
-
-    /// <summary>
-    /// Where the exits joined once <paramref name="cluster"/> is laid moved by <paramref name="moved"/> lead, as <see cref="Put"/>
-    /// joins them and <see cref="Leads"/> gives them, without laying it: every end of the cluster, and of the Toilet laid
-    /// with it, that meets one facing it, and the further blocks of their doorways. Worked out in what is kept for it, and
-    /// that cleared after.
-    /// </summary>
-    private Dictionary<int, int> JoinedWith(Cluster cluster, (int X, int Y) moved)
-    {
-        (int X, int Y)? toilet = ToiletMoved(cluster, moved);
-        void Lay(int room, (int X, int Y) by)
-        {
-            Room laid = _world.RoomList[room];
-            _withAt[room] = (laid.Cell.X + by.X, laid.Cell.Y + by.Y);
-            _withLaid[room] = true;
-            _withRooms.Add(room);
-            foreach ((int x, int y) in laid.Shape)
-            {
-                int at = CellIndex(laid.Cell.X + by.X + x, laid.Cell.Y + by.Y + y);
-                if (at < 0)
-                    continue;
-                _withCells[at] = room;
-                _withSet.Add(at);
-            }
-        }
-
-        foreach (int room in cluster.Rooms)
-            Lay(room, moved);
-        if (toilet is { } toiletBy)
-            Lay(_world.ToiletRoom, toiletBy);
-
-        (int X, int Y) AtWith(End end)
-        {
-            (int x, int y) = _withLaid[end.Room] ? _withAt[end.Room] : _at[end.Room];
-            return (x + end.Cell.X, y + end.Cell.Y);
-        }
-
-        (int X, int Y) OutwardWith(End end)
-        {
-            (int x, int y) = AtWith(end);
-            (int dx, int dy) = World.WayOut(end.Exit.Travel);
-            return (x + dx, y + dy);
-        }
-
-        // Where the exits joined anew lead, and the further blocks of their doorways with them, as Leads gives them.
-        Dictionary<int, int> joined = _withJoined;
-        joined.Clear();
-        bool IsJoined(int exit) => _joined[exit] >= 0 || joined.ContainsKey(exit);
-        void Join(int room)
-        {
-            foreach (End end in _world.EndsOf[room])
-            {
-                if (IsJoined(end.Exit.Id))
-                    continue;
-                (int X, int Y) beyond = OutwardWith(end);
-                int at = CellIndex(beyond.X, beyond.Y);
-                int otherRoom = at < 0 ? Empty : _withCells[at] >= 0 ? _withCells[at] : _cells[at];
-                if (otherRoom < 0)
-                    continue;
-                foreach (End other in _world.EndsOf[otherRoom])
-                {
-                    if (!IsJoined(other.Exit.Id) && end.MeetingKey == other.Key && AtWith(other) == beyond && OutwardWith(other) == AtWith(end))
-                    {
-                        joined[end.Exit.Id] = other.Exit.Id;
-                        joined[other.Exit.Id] = end.Exit.Id;
-                        break;
-                    }
-                }
-            }
-        }
-
-        foreach (int room in cluster.Rooms)
-            Join(room);
-        if (toilet is not null)
-            Join(_world.ToiletRoom);
-
-        foreach (int room in _withRooms)
-            _withLaid[room] = false;
-        _withRooms.Clear();
-        foreach (int at in _withSet)
-            _withCells[at] = Empty;
-        _withSet.Clear();
-
-        _withFollowed.Clear();
-        foreach ((int exit, int to) in joined)
-            _withFollowed.Add((exit, to));
-        foreach ((int exit, int to) in _withFollowed)
-        {
-            foreach (int follower in _world.FollowersOf[exit])
-                joined[follower] = to;
-        }
-
-        return joined;
-    }
-
-    /// <summary>Whether a cluster has an end of a rare kind, sand or an elevator's, brings the Toilet, or is a landmark.</summary>
-    private bool IsRare(Cluster cluster) => cluster.Rare || cluster == _toiletCluster;
-
-    /// <summary>
-    /// The area a cluster laid so is given: a landmark's own; else the area of the room it is laid beside, or failing that
-    /// another already begun, the emptiest first; each held to its area's map and to Map Rando's most cells. An area is
-    /// begun by its landmark alone. None when no area has room for it.
-    /// </summary>
-    private int AreaFor(Cluster cluster, (int X, int Y) moved, int besideRoom)
-    {
-        ((int X0, int Y0, int X1, int Y1) box, int count, (long X, long Y) sum) = CellsMoved(cluster, moved);
-        if (cluster.Landmarks.Length > 0)
-        {
-            foreach (int area in cluster.Landmarks)
-            {
-                if (AreaHolds(area, box, count))
-                    return area;
-            }
-
-            return -1;
-        }
-
-        // The begun area whose cells lie nearest it, the area beside it nearer by a share, so that each area lies together,
-        // as Map Rando's generator holds each near its place; but none far the largest begun while another has room, so
-        // that the areas grow as one another. Each begun area draws its place among equals, in the order begun.
-        double x = sum.X / (double)count, y = sum.Y / (double)count;
-        long cells = 0;
-        foreach (int area in _begun)
-            cells += _sizes[area];
-        double mean = cells / (double)_begun.Count;
-        int besideArea = _areaOf[besideRoom];
-        List<(int Area, double Distance, double Order, int At)> nearness = _nearness;
-        nearness.Clear();
-        foreach (int area in _begun)
-        {
-            double cx = _sums[area].X / (double)_sizes[area], cy = _sums[area].Y / (double)_sizes[area];
-            double near = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) * (area == besideArea ? Beside : 1);
-            nearness.Add((area, near + (_sizes[area] > Balance * mean ? 1000 : 0), _rng.NextDouble(), nearness.Count));
-        }
-
-        nearness.Sort(ByNearness);
-        foreach ((int area, _, _, _) in nearness)
-        {
-            if (AreaHolds(area, box, count))
-                return area;
-        }
-
-        return -1;
-    }
-
-    private void Shuffle<T>(List<T> list)
-    {
-        for (int at = list.Count - 1; at > 0; at--)
-        {
-            int other = _rng.Next(at + 1);
-            (list[at], list[other]) = (list[other], list[at]);
-        }
     }
 }

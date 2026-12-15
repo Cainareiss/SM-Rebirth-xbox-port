@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Game.Randomizer;
 
 namespace MapMaker;
 
@@ -19,7 +20,9 @@ internal sealed class Exit
         Travel = int.Parse(fields.GetValueOrDefault("Travel", "0"), CultureInfo.InvariantCulture);
         Step = double.Parse(fields.GetValueOrDefault("SamusStep", "0"), CultureInfo.InvariantCulture);
         WayIn = w == 0 && h == 0;
-        Cell = (Scenes.FloorDiv((int)x, Scenes.Cell), Scenes.FloorDiv((int)y, Scenes.Cell));
+        // The cell of the room it is left from, whose side of the doorway the room is on: a doorway may stand in the last
+        // column of the cell beside it, as Mt. Everest's lower left one does.
+        Cell = (Scenes.FloorDiv((int)(Travel == 1 ? x + w : x - (Travel == 0 ? 1 : 0)), Scenes.Cell), Scenes.FloorDiv((int)(Travel == 3 ? y + h : y - (Travel == 2 ? 1 : 0)), Scenes.Cell));
     }
 
     /// <summary>The exit's number among every exit of the world.</summary>
@@ -85,9 +88,9 @@ internal sealed class Scenes
     private static readonly Regex ScriptOf = new("^ExtResource\\(\"([^\"]+)\"\\)", RegexOptions.Compiled);
     private static readonly Regex CellPair = new(@"Vector2i\((-?\d+), (-?\d+)\)", RegexOptions.Compiled);
 
-    private Scenes(Dictionary<string, Room> rooms, List<Exit> exits, Dictionary<string, string> itemTypes)
+    private Scenes(Dictionary<string, Room> rooms, List<Exit> exits)
     {
-        (Rooms, Exits, ItemTypes) = (rooms, exits, itemTypes);
+        (Rooms, Exits) = (rooms, exits);
     }
 
     /// <summary>Every room, by its scene, in the order the game's definition lists them.</summary>
@@ -95,9 +98,6 @@ internal sealed class Scenes
 
     /// <summary>Every door of every room, by its number.</summary>
     public List<Exit> Exits { get; }
-
-    /// <summary>The item type file of every place an item lies, by the name the place is remembered by.</summary>
-    public Dictionary<string, string> ItemTypes { get; }
 
     public static (double X, double Y) Vector(string text)
     {
@@ -120,7 +120,6 @@ internal sealed class Scenes
         JsonElement screensOf = legacyRooms.RootElement.GetProperty("rooms");
         var rooms = new Dictionary<string, Room>(StringComparer.Ordinal);
         var exits = new List<Exit>();
-        var itemTypes = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (Match sceneMatch in RoomScene.Matches(list.Groups[1].Value))
         {
             string scene = sceneMatch.Groups[1].Value;
@@ -149,7 +148,8 @@ internal sealed class Scenes
                         .Select(pair => (int.Parse(pair.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(pair.Groups[2].Value, CultureInfo.InvariantCulture)))];
                     JsonElement screens = screensOf.GetProperty(name).GetProperty("screens").GetProperty("$tuple");
                     (double cellX, double cellY) = Vector(fields["MapCell"]);
-                    room = new Room(scene, name, Unquote(fields.GetValueOrDefault("Area", "\"\"")), ((int)cellX, (int)cellY), shape,
+                    string area = Unquote(fields.GetValueOrDefault("Area", "\"\""));
+                    room = new Room(scene, name, area, ((int)cellX, (int)cellY), [.. RoomShapes.Of(scene, shape)],
                         (screens[0].GetInt32(), screens[1].GetInt32()));
                 }
                 else if (path == DoorScript && firstLine.Contains("parent=\".\"", StringComparison.Ordinal))
@@ -158,15 +158,11 @@ internal sealed class Scenes
                     exits.Add(exit);
                     (room ?? throw new InvalidDataException($"{scene} writes a door before its room.")).Exits.Add(exit);
                 }
-
-                if (fields.TryGetValue("TypeFile", out string? typeFile) && fields.TryGetValue("RememberedAs", out string? remembered)
-                    && !itemTypes.TryAdd(Unquote(remembered), Unquote(typeFile)))
-                    throw new InvalidDataException($"The item \"{head.Groups[1].Value}\" of {scene} is remembered as another item is.");
             }
 
             rooms[scene] = room ?? throw new InvalidDataException($"{scene} has no room.");
         }
 
-        return new Scenes(rooms, exits, itemTypes);
+        return new Scenes(rooms, exits);
     }
 }

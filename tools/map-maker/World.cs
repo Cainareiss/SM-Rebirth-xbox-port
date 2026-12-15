@@ -3,708 +3,417 @@ using Game.Randomizer;
 
 namespace MapMaker;
 
-/// <summary>What an end of a room is to the map: a door, a fall through sand, or the way in such a fall comes to.</summary>
-internal enum Role
-{
-    Door,
-    Fall,
-    WayIn,
-}
-
 /// <summary>
-/// An end of sand of a cluster: the cluster, the end, the cell it lies in where the cluster lies unmoved, and the way
-/// out of it to the cell it meets.
+/// An end of a room that the map joins: a door, a fall through sand or the way in such a fall comes to. Map Rando's "door".
 /// </summary>
-internal sealed record SandEnd(Cluster Cluster, End End, (int X, int Y) At, (int X, int Y) Out);
-
-/// <summary>
-/// Rooms that move together on the map, and all that is fixed of them, worked out once as the world is read, so that a
-/// map laying them asks nothing of them twice: their ends, their ends of sand, their cells where they lie unmoved with
-/// the box about them and their sums, the areas their landmarks begin, and which of the world's rooms they hold.
-/// </summary>
-internal sealed class Cluster
+internal sealed class End
 {
+    /// <summary>Its number among every end: those left to the left, then right, up and down, each in the order of their rooms ("door variant").</summary>
     public required int Id { get; init; }
 
-    /// <summary>Its rooms' scenes, in the order the world lists them.</summary>
-    public required List<string> Scenes { get; init; }
+    /// <summary>The way it is left by: 0 left, 1 right, 2 up, 3 down.</summary>
+    public required int Way { get; init; }
 
-    /// <summary>Its rooms by their numbers (<see cref="World.RoomList"/>), as <see cref="Scenes"/> lists them.</summary>
-    public required int[] Rooms { get; init; }
+    /// <summary>Its kind: 0 a door, 1 an elevator's, 2 sand's. An end is joined only to one of its kind.</summary>
+    public required int Kind { get; init; }
 
-    /// <summary>Its cells where it lies unmoved, as a list.</summary>
-    public required (int X, int Y)[] CellList { get; init; }
+    /// <summary>The piece it belongs to.</summary>
+    public required Piece Piece { get; init; }
 
-    /// <summary>Whether each cell of <see cref="Box"/> is one of its own, row by row across the box.</summary>
-    public required bool[] Mask { get; init; }
+    /// <summary>The cell of its piece it lies in.</summary>
+    public required (int X, int Y) At { get; init; }
 
-    /// <summary>Whether the cell at <paramref name="x"/>, <paramref name="y"/>, where it lies unmoved, is one of its own.</summary>
-    public bool Covers(int x, int y) =>
-        x >= Box.X0 && x <= Box.X1 && y >= Box.Y0 && y <= Box.Y1 && Mask[(y - Box.Y0) * (Box.X1 - Box.X0 + 1) + x - Box.X0];
+    /// <summary>The number of its piece's part it is a door of, among every part of every piece.</summary>
+    public required int Part { get; init; }
 
-    /// <summary>Every end of its rooms, room by room.</summary>
-    public required End[] Ends { get; init; }
+    /// <summary>The exit of this game's it is.</summary>
+    public Exit Exit { get; set; } = null!;
 
-    /// <summary>The keys of its ends, as <see cref="Ends"/> lists them.</summary>
-    public required int[] Keys { get; init; }
+    /// <summary>The cell beyond it.</summary>
+    public (int X, int Y) Beyond => (At.X + Outward[Way].X, At.Y + Outward[Way].Y);
 
-    /// <summary>Its ends of sand, which name it: set once it is made.</summary>
-    public SandEnd[] Sand { get; set; } = [];
+    /// <summary>The edge of a cell it lies on, the same for two ends that meet: the cell right of it or below it, and whether it is passed up or down ("door location").</summary>
+    public (int X, int Y, int Upright) Edge => (At.X + (Way == 1 ? 1 : 0), At.Y + (Way == 3 ? 1 : 0), Way >> 1);
 
-    /// <summary>Its cells where it lies unmoved.</summary>
-    public required HashSet<(int X, int Y)> Cells { get; init; }
+    /// <summary>The ends it may be joined to: those that meet it, of pieces that then do not clash with its own (door_variant_compatibility).</summary>
+    public End[] Compatible { get; set; } = [];
 
-    /// <summary>The box about its cells where it lies unmoved.</summary>
-    public required (int X0, int Y0, int X1, int Y1) Box { get; init; }
-
-    /// <summary>The sums of its cells' columns and rows where it lies unmoved.</summary>
-    public required (long X, long Y) Sum { get; init; }
-
-    /// <summary>The areas its landmarks begin, by their numbers, room by room.</summary>
-    public required int[] Landmarks { get; init; }
-
-    /// <summary>Whether it is a landmark or has an end of a rare kind, sand or an elevator's (the Toilet aside).</summary>
-    public required bool Rare { get; init; }
-
-    public required bool HoldsLandingSite { get; init; }
-
-    public required bool HoldsMotherBrain { get; init; }
-
-    /// <summary>Whether it holds a room that stays as it is, or is the Toilet, laid only with the room it crosses: it is not laid as itself.</summary>
-    public required bool Stays { get; init; }
-}
-
-/// <summary>An end of a room the map joins anew.</summary>
-internal sealed record End(Exit Exit, Role Role)
-{
-    /// <summary>Its room's number (<see cref="World.RoomList"/>).</summary>
-    public int Room { get; set; }
-
-    /// <summary>What the end is, by its kind and the way it faces (<see cref="World.Key"/>).</summary>
-    public int Key { get; set; }
-
-    /// <summary>What an end meeting it is: an end meets those whose key is this.</summary>
-    public int MeetingKey { get; set; }
-
-    /// <summary>The cell of its room it is in, as Map Rando's room maps place it (<see cref="World.EndCell"/>).</summary>
-    public (int X, int Y) Cell { get; set; }
+    private static readonly (int X, int Y)[] Outward = [(-1, 0), (1, 0), (0, -1), (0, 1)];
 }
 
 /// <summary>
-/// The arrays and stack the escape's walks are worked out in, one a layout's, so that no walk makes its own: each walk's
-/// answer is its own array, until that walk is asked again.
+/// One room of Map Rando's, laid on the map as one: a room of this game, or two that are parts of one there. The Toilet
+/// is one like any other.
 /// </summary>
-internal sealed class EscapeScratch
+internal sealed class Piece
 {
-    public bool[] Reached = [];
-    public bool[] Homeward = [];
-    public int[] First = [];
-    public int[] Next = [];
-    public readonly Stack<int> Todo = new();
+    /// <summary>Its number: its place among Map Rando's rooms.</summary>
+    public required int Id { get; init; }
 
-    /// <summary><paramref name="array"/> of <paramref name="length"/>, cleared: made the first time, and again only for another length.</summary>
-    public T[] Sized<T>(ref T[] array, int length)
-    {
-        if (array.Length != length)
-            array = new T[length];
-        else
-            Array.Clear(array);
-        return array;
-    }
+    /// <summary>Its name there.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Its cells, from its top-left one.</summary>
+    public required (int X, int Y)[] Cells { get; init; }
+
+    /// <summary>Whether it has a cell, by row and column.</summary>
+    public required bool[,] Map { get; init; }
+
+    /// <summary>The columns of it the Toilet may cross ("toilet_crossing_x").</summary>
+    public required HashSet<int> ToiletColumns { get; init; }
+
+    /// <summary>The first of its parts' numbers, and how many it has.</summary>
+    public required int FirstPart { get; init; }
+
+    public required int PartCount { get; init; }
+
+    /// <summary>How far it is from each of its parts to each other within it: 0, or <see cref="Distances.None"/> where no way leads.</summary>
+    public required byte[] PartDistances { get; init; }
+
+    /// <summary>The area it must be in, as Map Rando's default landmarks have it, by its number; -1 for any.</summary>
+    public required int Landmark { get; init; }
+
+    /// <summary>Whether it is Phantoon's room or the Wrecked Ship's map or save room, which share an area.</summary>
+    public required bool IsPhantoons { get; init; }
+
+    public required bool HasMapStation { get; init; }
+
+    public required bool HasSave { get; init; }
+
+    /// <summary>Whether it refills Samus, the ship and the stations among what does.</summary>
+    public required bool HasRefill { get; init; }
+
+    public required bool HasRefillStation { get; init; }
+
+    /// <summary>How much water and heat are in it, 0 to 3.</summary>
+    public required int Water { get; init; }
+
+    public required int Heat { get; init; }
+
+    /// <summary>Its ends, in the order Map Rando's room has them.</summary>
+    public List<End> Ends { get; } = [];
+
+    /// <summary>Its rooms of this game, each with the cell of it that room's own first one is.</summary>
+    public List<(Room Room, (int X, int Y) At)> Rooms { get; } = [];
+
+    /// <summary>The box about its cells and those beyond its ends, its first cell among them.</summary>
+    public (int X0, int Y0, int X1, int Y1) Box { get; set; }
 }
 
-/// <summary>The escape's timings (escape.json): whether a world's ship is reached from Mother Brain's room, as Map Rando asks.</summary>
-internal sealed class Escape
-{
-    private readonly Dictionary<int, HashSet<int>> _across = [];
-    private readonly Dictionary<int, HashSet<int>> _back = [];
-    private readonly Dictionary<string, int> _ends;
-    private readonly int _exits;
-    private (int[][] Across, int[][] Back)? _tables;
+/// <summary>A way a room of several parts lacks, which the map must give, by the numbers of the parts.</summary>
+internal readonly record struct MissingWay(Piece Piece, int From, int To);
 
-    public Escape(string escapeFile, RandomizerSettings settings, Scenes scenes)
-    {
-        _exits = scenes.Exits.Count;
-        _ends = scenes.Exits.ToDictionary(exit => exit.Written, exit => exit.Id, StringComparer.Ordinal);
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(escapeFile));
-        JsonElement escape = document.RootElement;
-        Start = EndOf(PoolMap.SceneOf(escape.GetProperty("start").GetProperty("room").GetString()!), escape.GetProperty("start").GetProperty("exit").GetString()!);
-        Ship = EndOf(PoolMap.SceneOf(escape.GetProperty("ship").GetProperty("room").GetString()!), escape.GetProperty("ship").GetProperty("exit").GetString()!);
-        HashSet<string> techniques = [.. settings.Techniques];
-        var held = new Dictionary<string, bool>(StringComparer.Ordinal)
-        {
-            ["can_mid_air_morph"] = techniques.Contains("canMidAirMorph"),
-            ["can_acid_dive"] = techniques.Contains("canSuitlessLavaDive"),
-            ["can_kago"] = techniques.Contains("canKago"),
-            ["can_moonfall"] = techniques.Contains("canMoonfall"),
-            ["can_off_camera_shot"] = techniques.Contains("canOffScreenSuperShot"),
-            ["can_reverse_gate"] = techniques.Contains("canHyperGateShot"),
-            ["can_hero_shot"] = techniques.Contains("canHeroShot"),
-            ["can_one_tap_shortcharge"] = settings.Runway <= 25,
-            ["enemies_cleared"] = false,
-            ["can_use_power_bombs"] = false,
-        };
-        foreach (JsonElement room in escape.GetProperty("rooms").EnumerateArray())
-        {
-            string scene = PoolMap.SceneOf(room.GetProperty("room").GetString()!);
-            foreach (JsonElement way in room.GetProperty("ways").EnumerateArray())
-            {
-                if (!way.GetProperty("requires").EnumerateArray().All(requirement => held[requirement.GetString()!]))
-                    continue;
-                int from = EndOf(scene, way.GetProperty("from").GetString()!), to = EndOf(scene, way.GetProperty("to").GetString()!);
-                Add(_across, from, to);
-                Add(_back, to, from);
-            }
-        }
-    }
-
-    public int Start { get; }
-
-    public int Ship { get; }
-
-    /// <summary>
-    /// Every end the escape comes to from Mother Brain's room, as the world's exits lead, but for the exits
-    /// <paramref name="joined"/> leads anew: whether each end, by its number, is one. Worked out in
-    /// <paramref name="scratch"/>, whose <see cref="EscapeScratch.Reached"/> it is, until it is asked again.
-    /// </summary>
-    public bool[] EndsReached(int[] leads, EscapeScratch scratch, Dictionary<int, int>? joined = null)
-    {
-        (int[][] across, _) = Tables();
-        bool[] seen = scratch.Sized(ref scratch.Reached, across.Length);
-        Stack<int> todo = scratch.Todo;
-        todo.Clear();
-        seen[Start] = true;
-        todo.Push(Start);
-        while (todo.Count > 0)
-        {
-            int at = todo.Pop();
-            foreach (int next in across[at])
-            {
-                if (!seen[next])
-                {
-                    seen[next] = true;
-                    todo.Push(next);
-                }
-            }
-
-            if (at >= _exits)
-                continue;
-            int to = joined is not null && joined.TryGetValue(at, out int anew) ? anew : leads[at];
-            if (to >= 0 && !seen[to])
-            {
-                seen[to] = true;
-                todo.Push(to);
-            }
-        }
-
-        return seen;
-    }
-
-    /// <summary>Whether the ship is reached as <paramref name="leads"/> say, but for the exits <paramref name="joined"/> leads anew.</summary>
-    public bool Reached(int[] leads, EscapeScratch scratch, Dictionary<int, int>? joined = null) => EndsReached(leads, scratch, joined)[Ship];
-
-    /// <summary>
-    /// Every end the escape comes to the ship from, as the world's exits lead: whether each end, by its number, is one.
-    /// Worked out in <paramref name="scratch"/>, whose <see cref="EscapeScratch.Homeward"/> it is, until it is asked again.
-    /// </summary>
-    public bool[] ToShip(int[] leads, EscapeScratch scratch)
-    {
-        (_, int[][] back) = Tables();
-        int[] first = scratch.Sized(ref scratch.First, back.Length);
-        Array.Fill(first, -1);
-        int[] next = scratch.Sized(ref scratch.Next, leads.Length);
-        for (int exit = 0; exit < leads.Length; exit++)
-        {
-            if (leads[exit] < 0)
-                continue;
-            next[exit] = first[leads[exit]];
-            first[leads[exit]] = exit;
-        }
-
-        bool[] seen = scratch.Sized(ref scratch.Homeward, back.Length);
-        Stack<int> todo = scratch.Todo;
-        todo.Clear();
-        seen[Ship] = true;
-        todo.Push(Ship);
-        while (todo.Count > 0)
-        {
-            int at = todo.Pop();
-            foreach (int before in back[at])
-            {
-                if (!seen[before])
-                {
-                    seen[before] = true;
-                    todo.Push(before);
-                }
-            }
-
-            for (int led = first[at]; led >= 0; led = next[led])
-            {
-                if (!seen[led])
-                {
-                    seen[led] = true;
-                    todo.Push(led);
-                }
-            }
-        }
-
-        return seen;
-    }
-
-    /// <summary>The escape's ways across rooms, from each end and back to it, by the ends' numbers.</summary>
-    private (int[][] Across, int[][] Back) Tables() => _tables ??= (Table(_across), Table(_back));
-
-    private int[][] Table(Dictionary<int, HashSet<int>> ways)
-    {
-        var table = new int[_ends.Count][];
-        for (int end = 0; end < table.Length; end++)
-            table[end] = ways.TryGetValue(end, out HashSet<int>? to) ? [.. to] : [];
-        return table;
-    }
-
-    private static void Add(Dictionary<int, HashSet<int>> ways, int from, int to)
-    {
-        if (!ways.TryGetValue(from, out HashSet<int>? set))
-            ways[from] = set = [];
-        set.Add(to);
-    }
-
-    /// <summary>The end of the escape a room's end of that name is: its exit's, or one of the escape's own.</summary>
-    private int EndOf(string scene, string name)
-    {
-        string written = $"{scene}|{name}";
-        if (!_ends.TryGetValue(written, out int end))
-        {
-            end = _exits + (_ends.Count - _exits);
-            _ends.Add(written, end);
-        }
-
-        return end;
-    }
-}
-
-/// <summary>The rooms, their doors, what moves together, and what of them cannot move or be joined anew.</summary>
+/// <summary>
+/// The rooms as Map Rando's map generator has them, read from its own list of them (<see cref="ModelFiles.Rooms"/>) and
+/// numbered as there, since its model knows each by its number; and the rooms and exits of this game each of them is.
+/// </summary>
 internal sealed class World
 {
-    public const string Toilet = "res://game/rooms/maridia/toilet.tscn";
-    public const string LandingSite = "res://game/rooms/crateria/landing_site.tscn";
-    public const string MotherBrain = "res://game/rooms/tourian/mother_brain.tscn";
-
-    /// <summary>Mother Brain's room's left door, where the escape begins (Map Rando's escape timer's).</summary>
-    public static readonly ExitRef EscapeDoor = new(MotherBrain, "ToTourianEscape1");
-
-    /// <summary>The six areas the map is parted into, each drawn on its own area's map.</summary>
+    /// <summary>The six areas the map is parted into, in Map Rando's order, each drawn on its own area's map.</summary>
     public static readonly string[] Areas = ["crateria", "brinstar", "norfair", "wrecked_ship", "maridia", "tourian"];
 
-    /// <summary>Map Rando's default landmarks: the room each area is grown from.</summary>
-    public static readonly Dictionary<string, string> Landmarks = new(StringComparer.Ordinal)
+    /// <summary>The rooms Map Rando's default settings keep in an area (its "landmarks"), by their special type, with that area's number.</summary>
+    private static readonly Dictionary<string, int> Landmarks = new(StringComparer.Ordinal)
     {
-        [LandingSite] = "crateria",
-        ["res://game/rooms/brinstar/kraid.tscn"] = "brinstar",
-        ["res://game/rooms/norfair/ridley.tscn"] = "norfair",
-        ["res://game/rooms/wrecked_ship/phantoon.tscn"] = "wrecked_ship",
-        ["res://game/rooms/maridia/draygon.tscn"] = "maridia",
-        [MotherBrain] = "tourian",
+        ["ship"] = 0, ["kraid_boss"] = 1, ["ridley_boss"] = 2, ["phantoon_boss"] = 3, ["phantoon_map"] = 3, ["phantoon_save"] = 3,
+        ["draygon_boss"] = 4, ["mother_brain"] = 5,
     };
 
-    /// <summary>
-    /// The rooms of this game that are parts of one room of Map Rando's (map-gen's room_definitions/zebes.json), with that
-    /// room: the East Pants Room is the Pants Room's east, and the Homing Geemer Room a part of the West Ocean's.
-    /// </summary>
-    private static readonly Dictionary<string, string> Merged = new(StringComparer.Ordinal)
-    {
-        ["res://game/rooms/maridia/east_pants.tscn"] = "res://game/rooms/maridia/pants.tscn",
-        ["res://game/rooms/crateria/pre_bowling.tscn"] = "res://game/rooms/crateria/west_ocean.tscn",
-    };
+    /// <summary>The area that stays as it is, being no part of Map Rando's maps.</summary>
+    private const string KeptArea = "ceres";
 
-    /// <summary>The areas that stay as they are.</summary>
-    private static readonly HashSet<string> KeptAreas = new(StringComparer.Ordinal) { "ceres" };
+    private const int Door = 0, Elevator = 1, Sand = 2;
 
-    private static readonly (int X, int Y)[] WaysOut = [(1, 0), (-1, 0), (0, 1), (0, -1)]; // Door.Way: Right, Left, Down, Up
-    private static readonly int[] Opposite = [1, 0, 3, 2];
-
-    private readonly Dictionary<string, int> _keys = new(StringComparer.Ordinal);
-    private readonly Dictionary<ExitRef, Exit> _exits;
-
-    public World(Scenes scenes, LooseLogic logic, Escape escape, string crossingsFile)
+    public World(Scenes scenes, string roomsFile, IReadOnlyDictionary<string, string> logicNames)
     {
         Scenes = scenes;
-        Logic = logic;
-        Escape = escape;
-        Rooms = scenes.Rooms;
-        var exits = scenes.Exits.ToDictionary(exit => exit.Ref);
-        _exits = exits;
-        foreach (Exit exit in scenes.Exits)
+        Kept = [.. scenes.Rooms.Values.Where(room => room.Area == KeptArea)];
+        var special = new Dictionary<string, Piece>(StringComparer.Ordinal);
+        ReadRooms(roomsFile, special);
+        Start = special["ship"];
+        PhantoonBoss = special["phantoon_boss"];
+        PhantoonMap = special["phantoon_map"];
+        PhantoonSave = special["phantoon_save"];
+        Toilet = special["toilet"];
+        Dictionary<string, Piece> pieceOf = PlaceRooms(logicNames);
+        ReadExits(pieceOf);
+        foreach (End end in Ends)
         {
-            if (exit.To is { } to && !exits.ContainsKey(to))
-                throw new InvalidDataException($"{exit.Written} leads to {to}, which is no exit.");
+            end.Compatible = [.. Ends.Where(other => other.Piece != end.Piece && other.Way == (end.Way ^ 1) && other.Kind == end.Kind
+                && !Clash(end.Piece, other.Piece, (end.Beyond.X - other.At.X, end.Beyond.Y - other.At.Y)))];
         }
-
-        RoomList = [.. Rooms.Values];
-        RoomIdOf = new Dictionary<string, int>(StringComparer.Ordinal);
-        for (int id = 0; id < RoomList.Length; id++)
-            RoomIdOf[RoomList[id].Scene] = id;
-        ToiletRoom = RoomIdOf[Toilet];
-        MotherBrainRoom = RoomIdOf[MotherBrain];
-        EscapeDoorExit = scenes.Exits.Single(exit => exit.Ref == EscapeDoor).Id;
-        Kept = [.. Rooms.Values.Where(room => KeptAreas.Contains(room.Area)).Select(room => room.Scene)];
-        var parent = Rooms.Keys.ToDictionary(scene => scene, scene => scene, StringComparer.Ordinal);
-        string Find(string scene)
-        {
-            while (parent[scene] != scene)
-            {
-                parent[scene] = parent[parent[scene]];
-                scene = parent[scene];
-            }
-
-            return scene;
-        }
-
-        foreach ((string scene, string roomOf) in Merged)
-            parent[Find(scene)] = Find(roomOf);
-        Clusters = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (string scene in Rooms.Keys)
-        {
-            string root = Find(scene);
-            if (!Clusters.TryGetValue(root, out List<string>? members))
-                Clusters[root] = members = [];
-            members.Add(scene);
-        }
-
-        ClusterOf = Rooms.Keys.ToDictionary(scene => scene, Find, StringComparer.Ordinal);
-        foreach (string scene in Kept)
-        {
-            if (Clusters[ClusterOf[scene]].Any(other => !KeptAreas.Contains(Rooms[other].Area)))
-                throw new InvalidDataException($"The kept room {scene} moves with rooms of Zebes.");
-        }
-
-        // Where the Toilet may cross a room: its cells between its own over one or more of the room's in a column Map
-        // Rando allows, its own clear of the room. Each is the room and the Toilet's cell from the room's.
-        Room toilet = Rooms[Toilet];
-        var own = toilet.Shape.ToHashSet();
-        List<int> between = [.. Enumerable.Range(0, toilet.Screens.Y).Where(y => !own.Contains((0, y)))];
-        ToiletCrossings = [];
-        using (JsonDocument crossings = JsonDocument.Parse(File.ReadAllText(crossingsFile)))
-        {
-            foreach (JsonProperty crossed in crossings.RootElement.GetProperty("columns").EnumerateObject())
-            {
-                var cells = Rooms[crossed.Name].Shape.ToHashSet();
-                foreach (JsonElement columnElement in crossed.Value.EnumerateArray())
-                {
-                    int column = columnElement.GetInt32();
-                    for (int dy = -toilet.Screens.Y; dy < toilet.Screens.Y + 8; dy++)
-                    {
-                        if (toilet.Shape.Any(cell => cells.Contains((column, dy + cell.Y))))
-                            continue;
-                        if (between.Any(y => cells.Contains((column, dy + y))))
-                            ToiletCrossings.Add((crossed.Name, (column, dy)));
-                    }
-                }
-            }
-        }
-
-        if (ClusterOf[Toilet] != Toilet || Clusters[Toilet].Count != 1)
-            throw new InvalidDataException("The Toilet moves with another room.");
-        List<string> landmarkClusters = [.. Landmarks.Keys.Select(scene => ClusterOf[scene])];
-        if (landmarkClusters.Distinct().Count() != landmarkClusters.Count)
-            throw new InvalidDataException("Two landmarks move together.");
-
-        // The ends a map joins anew: doors that lead both ways, falls through sand and the ways in they fall to. A door's
-        // further blocks of its doorway follow the door: the one whose way leads back to it is the door.
-        Fixed = new int[scenes.Exits.Count];
-        Array.Fill(Fixed, -1);
-        Follows = [];
-        Ends = Rooms.Keys.ToDictionary(scene => scene, _ => new List<End>(), StringComparer.Ordinal);
-        foreach (Exit exit in scenes.Exits.OrderBy(exit => exit.Written, StringComparer.Ordinal))
-        {
-            if (exit.To is not { } leadsTo)
-                continue;
-            Exit target = exits[leadsTo];
-            bool inside = Kept.Contains(exit.Room) || Kept.Contains(leadsTo.Room) || ClusterOf[exit.Room] == ClusterOf[leadsTo.Room];
-            if (target.WayIn)
-            {
-                if (inside)
-                {
-                    Fixed[exit.Id] = target.Id;
-                }
-                else
-                {
-                    Ends[exit.Room].Add(new End(exit, Role.Fall));
-                    Ends[target.Room].Add(new End(target, Role.WayIn));
-                }
-
-                continue;
-            }
-
-            if (target.To != exit.Ref)
-            {
-                Exit? main = Rooms[exit.Room].Exits.FirstOrDefault(other => other != exit && other.To == leadsTo && exits[other.To.Value].To == other.Ref);
-                if (main is not null)
-                    Follows.Add((exit.Id, main.Id));
-                else
-                    Fixed[exit.Id] = target.Id;
-                continue;
-            }
-
-            if (inside)
-                Fixed[exit.Id] = target.Id;
-            else
-                Ends[exit.Room].Add(new End(exit, Role.Door));
-        }
-
-        foreach (End end in Ends.Values.SelectMany(ends => ends))
-        {
-            end.Room = RoomIdOf[end.Exit.Room];
-            end.Key = KeyId(Key(end, false));
-            end.MeetingKey = KeyId(Key(end, true));
-            end.Cell = EndCell(end);
-        }
-
-        // How many of its room's other ends a player holding everything comes to from each end, within the room, the
-        // flags of the world taken as held: a room is entered first by an end that opens the rest of it, as Map Rando's
-        // generator joins its rooms' parts by their connections.
-        Opens = new int[scenes.Exits.Count];
-        foreach ((string scene, List<End> ends) in Ends)
-        {
-            List<int> nodes = [.. ends.Select(end => logic.NodeOfExit[end.Exit.Id])];
-            foreach (End end in ends)
-            {
-                int start = logic.NodeOfExit[end.Exit.Id];
-                var seen = new HashSet<int> { start };
-                var todo = new Stack<int>();
-                todo.Push(start);
-                while (todo.Count > 0)
-                {
-                    int at = todo.Pop();
-                    if (at < 0)
-                        continue;
-                    foreach (Way way in logic.Ways[at])
-                    {
-                        if (seen.Add(way.To))
-                            todo.Push(way.To);
-                    }
-                }
-
-                Opens[end.Exit.Id] = nodes.Distinct().Count(node => node >= 0 && node != start && seen.Contains(node));
-            }
-        }
-
-        Keys = _keys.Count;
-        FollowersOf = new int[scenes.Exits.Count][];
-        Array.Fill(FollowersOf, []);
-        foreach (IGrouping<int, (int Exit, int Main)> group in Follows.GroupBy(follow => follow.Main))
-            FollowersOf[group.Key] = [.. group.Select(follow => follow.Exit)];
-        var rare = Clusters.Keys.ToDictionary(root => root, root => Clusters[root].Any(scene => Landmarks.ContainsKey(scene))
-            || Clusters[root].Any(scene => Ends[scene].Any(end => end.Role != Role.Door || Kind(end.Exit, end.Role).Name == "elevator")), StringComparer.Ordinal);
-
-        // Each cluster and all that is fixed of it, in the order of Clusters, and then its ends of sand, which name it, and
-        // every end of sand by its key: worked out once, for every map laid (#4949).
-        var clusters = new List<Cluster>(Clusters.Count);
-        foreach ((string root, List<string> members) in Clusters)
-        {
-            var cells = new HashSet<(int X, int Y)>();
-            (int X0, int Y0, int X1, int Y1) box = (int.MaxValue, int.MaxValue, int.MinValue, int.MinValue);
-            (long X, long Y) sum = (0, 0);
-            foreach (string scene in members)
-            {
-                Room room = Rooms[scene];
-                foreach ((int x, int y) in room.Shape)
-                {
-                    (int X, int Y) cell = (room.Cell.X + x, room.Cell.Y + y);
-                    cells.Add(cell);
-                    box = (Math.Min(box.X0, cell.X), Math.Min(box.Y0, cell.Y), Math.Max(box.X1, cell.X), Math.Max(box.Y1, cell.Y));
-                    sum = (sum.X + cell.X, sum.Y + cell.Y);
-                }
-            }
-
-            int width = box.X1 - box.X0 + 1;
-            var mask = new bool[width * (box.Y1 - box.Y0 + 1)];
-            foreach ((int x, int y) in cells)
-                mask[(y - box.Y0) * width + x - box.X0] = true;
-            clusters.Add(new Cluster
-            {
-                Id = clusters.Count,
-                Scenes = members,
-                Rooms = [.. members.Select(scene => RoomIdOf[scene])],
-                CellList = [.. cells],
-                Mask = mask,
-                Ends = [.. members.SelectMany(scene => Ends[scene])],
-                Keys = [.. members.SelectMany(scene => Ends[scene]).Select(end => end.Key)],
-                Cells = cells,
-                Box = box,
-                Sum = sum,
-                Landmarks = [.. members.Where(Landmarks.ContainsKey).Select(scene => Array.IndexOf(Areas, Landmarks[scene]))],
-                Rare = rare[root],
-                HoldsLandingSite = members.Contains(LandingSite),
-                HoldsMotherBrain = members.Contains(MotherBrain),
-                Stays = members.Any(Kept.Contains) || members.Contains(Toilet),
-            });
-        }
-
-        var byKey = new List<SandEnd>?[Keys];
-        foreach (Cluster cluster in clusters)
-        {
-            var sand = new List<SandEnd>();
-            foreach (string scene in cluster.Scenes)
-            {
-                Room room = Rooms[scene];
-                foreach (End end in Ends[scene])
-                {
-                    if (end.Role == Role.Door)
-                        continue;
-                    var each = new SandEnd(cluster, end, (room.Cell.X + end.Cell.X, room.Cell.Y + end.Cell.Y), WayOut(end.Exit.Travel));
-                    sand.Add(each);
-                    (byKey[end.Key] ??= []).Add(each);
-                }
-            }
-
-            cluster.Sand = [.. sand];
-        }
-
-        ClusterList = [.. clusters];
-        SandByKey = [.. byKey.Select(ofKey => ofKey?.ToArray() ?? [])];
-        Laid = [.. clusters.Where(cluster => !cluster.Stays)];
-        LandingCluster = clusters.Single(cluster => cluster.HoldsLandingSite);
-        ClusterOfScene = new Dictionary<string, Cluster>(StringComparer.Ordinal);
-        foreach (Cluster cluster in clusters)
-        {
-            foreach (string scene in cluster.Scenes)
-                ClusterOfScene[scene] = cluster;
-        }
-
-        ShapeOf = [.. RoomList.Select(room => room.Shape.ToHashSet())];
-        ToiletGaps = [.. between];
-        EndsOf = [.. RoomList.Select(room => Ends[room.Scene].ToArray())];
-        ToiletCrossingRooms = [.. ToiletCrossings.Select(crossing => (RoomIdOf[crossing.Room], crossing.Cell))];
-        ClusterOfRoom = [.. RoomList.Select(room => ClusterOfScene[room.Scene])];
     }
-
-    /// <summary>The cluster each room is in, by the room's number.</summary>
-    public Cluster[] ClusterOfRoom { get; }
-
-    /// <summary>Every room, numbered by its place here: a room's number reads it, its ends and its shape directly.</summary>
-    public Room[] RoomList { get; }
-
-    /// <summary>Each room's number, by its scene: read as the world is made and a map written, never while one is laid.</summary>
-    public Dictionary<string, int> RoomIdOf { get; }
-
-    /// <summary>The ends of each room that a map joins anew, by the room's number.</summary>
-    public End[][] EndsOf { get; }
-
-    public int ToiletRoom { get; }
-
-    public int MotherBrainRoom { get; }
-
-    /// <summary>The number of Mother Brain's room's escape door's exit (<see cref="EscapeDoor"/>).</summary>
-    public int EscapeDoorExit { get; }
-
-    /// <summary>Where the Toilet may cross a room (<see cref="ToiletCrossings"/>), the room by its number.</summary>
-    public (int Room, (int X, int Y) Cell)[] ToiletCrossingRooms { get; }
-
-    /// <summary>Every cluster, in the order of <see cref="Clusters"/>.</summary>
-    public Cluster[] ClusterList { get; }
-
-    /// <summary>The clusters a map lays itself, in the order of <see cref="Clusters"/>: those that do not stay as they are.</summary>
-    public Cluster[] Laid { get; }
-
-    /// <summary>The cluster that holds the Landing Site, which a map grows from.</summary>
-    public Cluster LandingCluster { get; }
-
-    /// <summary>The cluster each room is in.</summary>
-    public Dictionary<string, Cluster> ClusterOfScene { get; }
-
-    /// <summary>Each room's cells where it lies within its own map, as a set, by the room's number.</summary>
-    public HashSet<(int X, int Y)>[] ShapeOf { get; }
-
-    /// <summary>The rows of the Toilet's column between its own cells, which it crosses another room through.</summary>
-    public int[] ToiletGaps { get; }
-
-    /// <summary>Every end of sand of the clusters, by its key.</summary>
-    public SandEnd[][] SandByKey { get; }
 
     public Scenes Scenes { get; }
 
-    public LooseLogic Logic { get; }
+    /// <summary>Every room of Map Rando's.</summary>
+    public Piece[] Pieces { get; private set; } = [];
 
-    public Escape Escape { get; }
+    /// <summary>Every end.</summary>
+    public End[] Ends { get; private set; } = [];
 
-    public Dictionary<string, Room> Rooms { get; }
+    /// <summary>The number of the first end left each way.</summary>
+    public int[] FirstEnd { get; } = new int[4];
+
+    /// <summary>The room with the ship, which the map is begun with, as Map Rando begins one for a game that starts there.</summary>
+    public Piece Start { get; }
+
+    public Piece PhantoonBoss { get; }
+
+    public Piece PhantoonMap { get; }
+
+    public Piece PhantoonSave { get; }
+
+    public Piece Toilet { get; }
 
     /// <summary>The rooms that stay as they are.</summary>
-    public HashSet<string> Kept { get; }
+    public List<Room> Kept { get; }
 
-    /// <summary>The rooms that move together, by the first of them.</summary>
-    public Dictionary<string, List<string>> Clusters { get; }
+    /// <summary>How many parts the pieces have, all together.</summary>
+    public int PartCount { get; private set; }
 
-    public Dictionary<string, string> ClusterOf { get; }
+    /// <summary>Every way a room of several parts lacks ("missing_connections").</summary>
+    public MissingWay[] Missing { get; private set; } = [];
 
-    public List<(string Room, (int X, int Y) Cell)> ToiletCrossings { get; }
-
-    /// <summary>Where each exit that is not joined anew leads, -1 for one that is, or leads nowhere.</summary>
-    public int[] Fixed { get; }
+    /// <summary>Where each exit that the map does not join leads, -1 for one that it does, or that leads nowhere.</summary>
+    public int[] Fixed { get; private set; } = [];
 
     /// <summary>The further blocks of a doorway, each with the door it follows.</summary>
-    public List<(int Exit, int Main)> Follows { get; }
+    public List<(int Exit, int Main)> Follows { get; } = [];
 
-    /// <summary>The further blocks of each door's doorway, by the door's exit's number: none for most.</summary>
-    public int[][] FollowersOf { get; }
-
-    /// <summary>The ends of each room that a map joins anew.</summary>
-    public Dictionary<string, List<End>> Ends { get; }
-
-    /// <summary>How many of its room's other ends each end opens.</summary>
-    public int[] Opens { get; }
-
-    /// <summary>How many kinds of end there are, by the way they face (<see cref="End.Key"/>).</summary>
-    public int Keys { get; }
-
-    public static (int X, int Y) WayOut(int travel) => WaysOut[travel];
-
-    /// <summary>What an end is joined to: a door to a door of its kind facing it, a fall to a way in facing it.</summary>
-    public (string Name, int Facing) Kind(Exit exit, Role role)
+    /// <summary>Whether the Toilet, at <paramref name="toilet"/>, crosses a piece at <paramref name="at"/> (room_crosses_toilet).</summary>
+    public static bool Crosses(Piece piece, (int X, int Y) at, (int X, int Y) toilet)
     {
-        if (role != Role.Door)
-            return ("sand", role == Role.Fall ? exit.Travel : Opposite[exit.Travel]);
-        if (exit.Travel is 0 or 1)
-            return ("across", exit.Travel == 0 ? 1 : 0);
-        Exit partner = _exits[exit.To!.Value];
-        bool lift = exit.Step == 0 || partner.Step == 0;
-        return (lift ? "elevator" : "up and down", exit.Travel == 2 ? 1 : 0);
-    }
-
-    /// <summary>The cell of the room an end is in, as Map Rando's room maps place it: an elevator's at the end of its shaft.</summary>
-    private (int X, int Y) EndCell(End end)
-    {
-        if (end.Role == Role.Door && Kind(end.Exit, end.Role).Name == "elevator")
+        // The Toilet's own cells are its first and last two; it passes through the six between.
+        const int from = 2, to = 7;
+        int column = toilet.X - at.X;
+        if ((uint)column >= (uint)piece.Map.GetLength(1))
+            return false;
+        for (int open = from; open <= to; open++)
         {
-            List<int> column = [.. Rooms[end.Exit.Room].Shape.Where(cell => cell.X == end.Exit.Cell.X).Select(cell => cell.Y)];
-            return (end.Exit.Cell.X, end.Exit.Travel == 2 ? column.Max() : column.Min());
+            int row = toilet.Y + open - at.Y;
+            if ((uint)row < (uint)piece.Map.GetLength(0) && piece.Map[row, column])
+                return true;
         }
 
-        return end.Exit.Cell;
+        return false;
+    }
+
+    private void ReadRooms(string roomsFile, Dictionary<string, Piece> special)
+    {
+        string[] ways = ["left", "right", "up", "down"];
+        using JsonDocument rooms = JsonDocument.Parse(File.ReadAllText(roomsFile));
+        int[] count = new int[ways.Length];
+        foreach (JsonElement door in rooms.RootElement.EnumerateArray().SelectMany(room => room.GetProperty("doors").EnumerateArray()).SelectMany(part => part.EnumerateArray()))
+            count[Array.IndexOf(ways, door.GetProperty("direction").GetString())]++;
+        for (int way = 1; way < ways.Length; way++)
+            FirstEnd[way] = FirstEnd[way - 1] + count[way - 1];
+        Ends = new End[count.Sum()];
+        int[] next = [.. FirstEnd];
+        var pieces = new List<Piece>();
+        var missing = new List<MissingWay>();
+        foreach (JsonElement room in rooms.RootElement.EnumerateArray())
+        {
+            JsonElement[] rows = [.. room.GetProperty("map").EnumerateArray()];
+            var map = new bool[rows.Length, rows[0].GetArrayLength()];
+            var cells = new List<(int, int)>();
+            for (int y = 0; y < rows.Length; y++)
+            {
+                for (int x = 0; x < map.GetLength(1); x++)
+                {
+                    map[y, x] = rows[y][x].GetInt32() != 0;
+                    if (map[y, x])
+                        cells.Add((x, y));
+                }
+            }
+
+            JsonElement[] parts = [.. room.GetProperty("doors").EnumerateArray()];
+            string? type = room.TryGetProperty("special_type", out JsonElement named) ? named.GetString() : null;
+            bool Is(string property) => room.TryGetProperty(property, out JsonElement value) && value.GetBoolean();
+            int Tier(string property) => room.TryGetProperty(property, out JsonElement value) ? value.GetInt32() : 0;
+            var piece = new Piece
+            {
+                Id = pieces.Count,
+                Name = room.GetProperty("name").GetString()!,
+                Cells = [.. cells],
+                Map = map,
+                ToiletColumns = [.. room.GetProperty("toilet_crossing_x").EnumerateArray().Select(column => column.GetInt32())],
+                FirstPart = PartCount,
+                PartCount = parts.Length,
+                PartDistances = PartDistances(parts.Length, Ways(room, "connections")),
+                Landmark = type is not null ? Landmarks.GetValueOrDefault(type, -1) : -1,
+                IsPhantoons = type is "phantoon_boss" or "phantoon_map" or "phantoon_save",
+                HasMapStation = Is("map_station"),
+                HasSave = Is("save"),
+                HasRefill = Is("refill"),
+                HasRefillStation = Is("refill_station"),
+                Water = Tier("water"),
+                Heat = Tier("heat"),
+            };
+            pieces.Add(piece);
+            if (type is not null)
+                special.Add(type, piece);
+            for (int part = 0; part < parts.Length; part++)
+            {
+                foreach (JsonElement door in parts[part].EnumerateArray())
+                {
+                    int way = Array.IndexOf(ways, door.GetProperty("direction").GetString());
+                    var end = new End
+                    {
+                        Id = next[way]++,
+                        Way = way,
+                        Kind = door.GetProperty("kind").GetInt32(),
+                        Piece = piece,
+                        At = (door.GetProperty("x").GetInt32(), door.GetProperty("y").GetInt32()),
+                        Part = PartCount + part,
+                    };
+                    piece.Ends.Add(end);
+                    Ends[end.Id] = end;
+                }
+            }
+
+            (int X, int Y)[] spanned = [(0, 0), .. piece.Cells, .. piece.Ends.Select(end => end.Beyond)];
+            piece.Box = (spanned.Min(cell => cell.X), spanned.Min(cell => cell.Y), spanned.Max(cell => cell.X), spanned.Max(cell => cell.Y));
+            missing.AddRange(Ways(room, "missing_connections").Select(way => new MissingWay(piece, PartCount + way.From, PartCount + way.To)));
+            PartCount += parts.Length;
+        }
+
+        Pieces = [.. pieces];
+        Missing = [.. missing];
+    }
+
+    private static (int From, int To)[] Ways(JsonElement room, string property) =>
+        [.. room.GetProperty(property).EnumerateArray().Select(way => (way[0].GetInt32(), way[1].GetInt32()))];
+
+    /// <summary>How far each part of a room is from each other within it (room_part_distances): passing within a room is no distance.</summary>
+    private static byte[] PartDistances(int parts, (int From, int To)[] ways)
+    {
+        byte[] distances = new byte[parts * parts];
+        Array.Fill(distances, Distances.None);
+        for (int part = 0; part < parts; part++)
+            distances[part * parts + part] = 0;
+        foreach ((int from, int to) in ways)
+            distances[from * parts + to] = 0;
+        for (int via = 0; via < parts; via++)
+        {
+            for (int from = 0; from < parts; from++)
+            {
+                for (int to = 0; to < parts; to++)
+                {
+                    if (distances[from * parts + via] == 0 && distances[via * parts + to] == 0)
+                        distances[from * parts + to] = 0;
+                }
+            }
+        }
+
+        return distances;
+    }
+
+    /// <summary>Finds which piece each room of this game is of, and where in it; its cells are those of its rooms.</summary>
+    private Dictionary<string, Piece> PlaceRooms(IReadOnlyDictionary<string, string> logicNames)
+    {
+        Dictionary<string, Piece> byName = Pieces.ToDictionary(piece => piece.Name, StringComparer.Ordinal);
+        var pieceOf = new Dictionary<string, Piece>(StringComparer.Ordinal);
+        foreach (Room room in Scenes.Rooms.Values.Where(room => room.Area != KeptArea))
+        {
+            Room first = RoomNames.Merged.TryGetValue(PoolMap.NameOf(room.Scene), out string? whole) ? Scenes.Rooms[PoolMap.SceneOf(whole)] : room;
+            Piece piece = byName[RoomNames.Of(first.Scene, logicNames[first.Scene])];
+            piece.Rooms.Add((room, (room.Cell.X - first.Cell.X, room.Cell.Y - first.Cell.Y)));
+            pieceOf.Add(room.Scene, piece);
+        }
+
+        foreach (Piece piece in Pieces)
+        {
+            HashSet<(int, int)> cells = [.. piece.Rooms.SelectMany(each => each.Room.Shape.Select(cell => (cell.X + each.At.X, cell.Y + each.At.Y)))];
+            if (!cells.SetEquals(piece.Cells))
+                throw new InvalidDataException($"{piece.Name} takes other cells than the rooms of this game it is: {string.Join(", ", piece.Rooms.Select(each => each.Room.Scene))}.");
+        }
+
+        return pieceOf;
     }
 
     /// <summary>
-    /// What an end is, by its kind and the way it faces; with <paramref name="meeting"/>, what an end meeting it is: so
-    /// that an end meets those whose key is its meeting key.
+    /// Finds which exit of this game's each end is: doors that lead both ways, falls through sand and the ways in they come
+    /// to. A door's further blocks of its doorway follow it, and one within a piece, or of a room that stays, leads where it did.
     /// </summary>
-    private string Key(End end, bool meeting)
+    private void ReadExits(Dictionary<string, Piece> pieceOf)
     {
-        int travel = meeting ? Opposite[end.Exit.Travel] : end.Exit.Travel;
-        if (end.Role == Role.Door)
-            return $"{Kind(end.Exit, end.Role).Name}|{travel}";
-        Role role = meeting ? (end.Role == Role.Fall ? Role.WayIn : Role.Fall) : end.Role;
-        return $"{role}|{travel}";
-    }
+        Dictionary<ExitRef, Exit> exits = Scenes.Exits.ToDictionary(exit => exit.Ref);
+        Fixed = new int[Scenes.Exits.Count];
+        Array.Fill(Fixed, -1);
 
-    private int KeyId(string key)
-    {
-        if (!_keys.TryGetValue(key, out int id))
+        // This game's ways are 0 right, 1 left, 2 down, 3 up: each Map Rando's other of the pair.
+        void Join(Exit exit, int kind, int way)
         {
-            id = _keys.Count;
-            _keys.Add(key, id);
+            Piece piece = pieceOf[exit.Room];
+            (Room room, (int X, int Y) at) = piece.Rooms.Single(each => each.Room.Scene == exit.Room);
+            (int X, int Y) cell = kind == Elevator ? ShaftEnd(room, exit) : exit.Cell;
+            End[] ends = [.. piece.Ends.Where(end => end.Way == way && end.Kind == kind && end.At == (cell.X + at.X, cell.Y + at.Y))];
+            if (ends.Length != 1 || ends[0].Exit is not null)
+                throw new InvalidDataException($"{exit.Written} is no one door of Map Rando's {piece.Name}.");
+            ends[0].Exit = exit;
         }
 
-        return id;
+        foreach (Exit exit in Scenes.Exits)
+        {
+            if (exit.To is not { } leadsTo)
+                continue;
+            if (!exits.TryGetValue(leadsTo, out Exit? target))
+                throw new InvalidDataException($"{exit.Written} leads to {leadsTo}, which is no exit.");
+            bool inside = !pieceOf.TryGetValue(exit.Room, out Piece? here) || !pieceOf.TryGetValue(leadsTo.Room, out Piece? there) || here == there;
+            // Map Rando's rooms have no door where Pseudo Plasma Spark's side passage comes into the Plasma Spark Room, the one
+            // way in of no doorway that is not through sand: a map joins it to nothing.
+            if (target.WayIn && !inside && exit.Travel is (0 or 1))
+                continue;
+            if (target.WayIn && !inside)
+            {
+                Join(exit, Sand, exit.Travel ^ 1);
+                Join(target, Sand, exit.Travel);
+            }
+            else if (!target.WayIn && target.To != exit.Ref
+                && Scenes.Rooms[exit.Room].Exits.FirstOrDefault(other => other != exit && other.To == leadsTo && target.To == other.Ref) is { } main)
+            {
+                Follows.Add((exit.Id, main.Id));
+            }
+            else if (inside || target.WayIn || target.To != exit.Ref)
+            {
+                Fixed[exit.Id] = target.Id;
+            }
+            else
+            {
+                // A door arrived through with no step of Samus's own is an elevator's, whose ride carries her.
+                Join(exit, exit.Travel is not (0 or 1) && (exit.Step == 0 || target.Step == 0) ? Elevator : Door, exit.Travel ^ 1);
+            }
+        }
+
+        End[] without = [.. Ends.Where(end => end.Exit is null)];
+        if (without.Length > 0)
+            throw new InvalidDataException($"{without.Length} doors of Map Rando's are no exit of this game's, the first in {without[0].Piece.Name}.");
+    }
+
+    /// <summary>
+    /// Whether a piece and another, so far from it, clash: their cells lie over each other, a door of one opens on the other
+    /// where it has none to meet it, or one is the Toilet and crosses the other where it may not (slow_has_geometry_intersection).
+    /// </summary>
+    private bool Clash(Piece one, Piece other, (int X, int Y) by)
+    {
+        (int X, int Y) back = (-by.X, -by.Y);
+        return one.Cells.Any(cell => Has(other, (cell.X - by.X, cell.Y - by.Y))) || OpensOn(one, other, by) || OpensOn(other, one, back)
+            || (one == Toilet && Crosses(other, by, (0, 0)) && !other.ToiletColumns.Contains(back.X))
+            || (other == Toilet && Crosses(one, (0, 0), by) && !one.ToiletColumns.Contains(by.X));
+
+        static bool Has(Piece piece, (int X, int Y) cell) =>
+            (uint)cell.Y < (uint)piece.Map.GetLength(0) && (uint)cell.X < (uint)piece.Map.GetLength(1) && piece.Map[cell.Y, cell.X];
+
+        static bool OpensOn(Piece from, Piece on, (int X, int Y) by) => from.Ends.Any(end =>
+            Has(on, (end.Beyond.X - by.X, end.Beyond.Y - by.Y))
+            && !on.Ends.Any(met => met.Way == (end.Way ^ 1) && met.Kind == end.Kind && met.At == (end.Beyond.X - by.X, end.Beyond.Y - by.Y)));
+    }
+
+    /// <summary>The cell of its room's map an elevator's end is in, as Map Rando's maps place it: the end of its shaft.</summary>
+    private static (int X, int Y) ShaftEnd(Room room, Exit exit)
+    {
+        int[] column = [.. room.Shape.Where(cell => cell.X == exit.Cell.X).Select(cell => cell.Y)];
+        return (exit.Cell.X, exit.Travel == 2 ? column.Max() : column.Min());
     }
 }
