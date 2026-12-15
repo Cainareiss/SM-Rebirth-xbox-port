@@ -87,10 +87,13 @@ public sealed class GameInput
     public GameInput With(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed) =>
         new(_held.Union(held), _pressed.Union(pressed), ButtonsPressed, Pointer, Touches);
 
-    /// <summary>Whether exactly the same actions are held in this input as in <paramref name="other"/>.</summary>
+    /// <summary>
+    /// Whether exactly the same actions of play are held in this input as in <paramref name="other"/>. The menus' own
+    /// (<see cref="GameAction.Menus"/>) are left out: a button that gives one gives play's action beside it.
+    /// </summary>
     public bool HoldsSameAs(GameInput other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return _held.SetEquals(other._held);
+        return _held.Except(GameAction.Menus).SetEquals(other._held.Except(GameAction.Menus));
     }
 }

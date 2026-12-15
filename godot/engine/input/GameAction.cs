@@ -63,6 +63,12 @@ public readonly record struct GameAction(string Name)
     public static IReadOnlyList<GameAction> Standard { get; } =
         [Left, Right, Up, Down, Jump, Attack, Pause, Confirm, Cancel, MenuUp, MenuDown, MenuLeft, MenuRight];
 
+    /// <summary>
+    /// The actions only menus and messages read. Each is on buttons that give play an action of its own as well, so what
+    /// play is asked for is what is held besides them (<see cref="GameInput.HoldsSameAs"/>).
+    /// </summary>
+    public static IReadOnlyList<GameAction> Menus { get; } = [Confirm, Cancel, MenuUp, MenuDown, MenuLeft, MenuRight];
+
     /// <summary>The player's directions, each a control the player may put on any button.</summary>
     public static IReadOnlyList<GameAction> Directions { get; } = [Up, Down, Left, Right];
 

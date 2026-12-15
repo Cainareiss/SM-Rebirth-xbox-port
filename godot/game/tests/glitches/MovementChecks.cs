@@ -2693,6 +2693,9 @@ public sealed class MovementChecks
             string expected = string.Join(",", fields[status], fields[flash], fields[shine] == "0000" ? "none" : "charged");
             if (actual != expected)
                 failures.Add($"up {fields[up]} right {fields[right]} contact {fields[contact]} new Down {fields[newDown]}: riding,flash,charge expected {expected}, got {actual} in {samus.State.GetType().Name}");
+
+            // The ride goes on, the flash's colouring turning on her, with the Power Bomb the elevator took gone from the room.
+            play.Steps(30);
         }
 
         Expect.Equal(0, failures.Count, string.Join("; ", failures));

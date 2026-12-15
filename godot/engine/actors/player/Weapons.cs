@@ -302,9 +302,12 @@ public sealed class Weapons
         _heldFor = 0;
     }
 
-    /// <summary>The live shots of the weapon named <paramref name="weapon"/>.</summary>
+    /// <summary>
+    /// The live shots of the weapon named <paramref name="weapon"/>. One the room has let go of is none of them, though
+    /// nothing has forgotten it yet (<see cref="StepCooldown"/>): an elevator's ride takes her shots, and fires nothing.
+    /// </summary>
     public IReadOnlyList<Projectile> LiveOf(string weapon) =>
-        _live.TryGetValue(weapon, out List<Projectile>? live) ? live : [];
+        _live.TryGetValue(weapon, out List<Projectile>? live) ? [.. live.Where(GodotObject.IsInstanceValid)] : [];
 
     /// <summary>Throws away any charge being built, as when the player is interrupted.</summary>
     public void DropCharge()

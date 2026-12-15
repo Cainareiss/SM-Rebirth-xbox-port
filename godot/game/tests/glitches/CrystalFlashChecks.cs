@@ -79,6 +79,36 @@ public sealed class CrystalFlashChecks
     }
 
     /// <summary>
+    /// The chord pressed on the standard buttons, a controller's and a keyboard's, starts a crystal flash: the buttons
+    /// give the menus' actions beside play's (down the menus' down, the keyboard's attack their cancel), and those are
+    /// nothing held besides the chord.
+    /// </summary>
+    [Check]
+    public void TheChordOnTheStandardButtonsStartsACrystalFlash()
+    {
+        int decidedOn = UpdatesToTheBlastsEnd();
+        foreach (bool keyboard in new[] { false, true })
+        {
+            using var play = new GlitchPlay(Room, PixelPosition.FromWhole(LaidAt.X.Whole, 235), Facing.Right);
+            Arm(play.Samus, 0);
+            GameAction[] chord = Chord(0), given = GivenWith(play, chord, keyboard), before = [.. given.Where(action => action != GameAction.Attack)];
+            Expect.True(given.Length > chord.Length, "the buttons of the chord give actions of the menus too");
+            play.HoldAlready(before);
+            for (int update = 0; update <= decidedOn; update++)
+                play.Step(given);
+            Expect.True(play.Samus.State is CrystalFlashState, $"a crystal flash starts on the {(keyboard ? "keyboard" : "controller")}, not {play.Samus.State.GetType().Name}");
+        }
+    }
+
+    /// <summary>Every action the game is given while the buttons of <paramref name="actions"/>, on the keyboard or on a controller, are held.</summary>
+    private static GameAction[] GivenWith(GlitchPlay play, GameAction[] actions, bool keyboard)
+    {
+        Engine.Core.Options options = play.Session.Options;
+        var buttons = actions.SelectMany(action => options.ButtonsOf(action.Name)).Where(button => button.StartsWith("key:", StringComparison.Ordinal) == keyboard).ToHashSet();
+        return [.. play.Session.Definition.AllActions.Where(action => options.ButtonsOf(action.Name).Any(buttons.Contains))];
+    }
+
+    /// <summary>
     /// A crystal flash from its start to her being let go, facing either way and at each of the eight places on the
     /// clock's count of eight its updates may begin from, with energy 49 of 1,499 and ten of each ammunition, and her
     /// hit immunity set to 77 before each update: on every update her height from where she began, her energy and
