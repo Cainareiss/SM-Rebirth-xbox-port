@@ -1,5 +1,13 @@
 # Credits
 
+## Engine
+
+Super Metroid Rebirth is made with the [Godot Engine](https://godotengine.org/license), copyright (c) 2014-present Godot
+Engine contributors, copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur, and with
+[.NET](https://github.com/dotnet/runtime), copyright (c) .NET Foundation and Contributors. Each is under the MIT licence,
+whose text is under Sound below. What Godot itself carries is listed, with its licences, in its
+[COPYRIGHT.txt](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt).
+
 ## Fonts
 
 Super Metroid Rebirth writes its menus' words in these fonts. Each is shipped with every file of its archive, in
@@ -54,7 +62,7 @@ The sounds and music made from the player's ROM are written by OggVorbisEncoder
 (https://github.com/SteveLillis/.NET-Ogg-Vorbis-Encoder), a managed port of libvorbis's encoder, copyright (c) 2016 Steve
 Lillis, MIT licence, kept with two defects fixed in `extractor/OggVorbisEncoder/`.
 
-VARIA's map files and OggVorbisEncoder are each under this licence:
+Godot, .NET, VARIA's map files and OggVorbisEncoder are each under this licence:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 > documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
