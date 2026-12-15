@@ -1,0 +1,79 @@
+{
+  "wall_jump_reach": 10,
+  "knockback_updates": 8,
+  "shinespark_windup_updates": 58,
+  "boost_stage_step": 2,
+  "landing_pictures": [10, 10],
+  "spin_landing_pictures": [3, 10, 10],
+  "standing_turn_pictures": [2, 1, 1],
+  "turn_pictures": [1, 1, 1],
+  "rules": {
+    "landing_holds_still": true,
+    "fall_keeps_speed_off_floor": true,
+    "spring_ball_rolls_as_run": true,
+    "spring_ball_falls_as_jump": true,
+    "jump_gathers_unheard": true,
+    "wall_jump_steered": true,
+    "wall_jump_strikes_at_once": true,
+    "safety_outlasts_attack": true,
+    "light_sand": true,
+    "heavy_spikes_hurt_unpowered": true,
+    "boost_paced_by_stage": true,
+    "boost_outlasts_spin_turn": true,
+    "quick_morph": true,
+    "backflip": true,
+    "damage_boost_lifts": true,
+    "respin": true,
+    "jump_adds_half_dash": true,
+    "spark_launched_as_held": true,
+    "spark_runs_on_from_slopes": true,
+    "spark_costs_nothing": true,
+    "spark_crash_draws_in": true,
+    "spin_free_in_liquid": true,
+    "grapple_lets_go_spinning": true,
+    "instant_bomb": true,
+    "super_missile_recoil": true,
+    "draygon_lets_go_in_damage_boost": true,
+    "passes_frozen_enemies": true
+  },
+  "mediums": {
+    "air": {
+      "speeds": { "space_jump_least_fall": 1, "space_jump_most_fall": 8 },
+      "moves": {
+        "bomb_jumping": { "acceleration": 0.375, "top_speed": 4 },
+        "crawling_jumping": { "top_speed": 2.25 }
+      }
+    },
+    "water": {
+      "picture_hold": 4,
+      "wall_jump_speed": 2.25,
+      "boosted_wall_jump_speed": 2.5,
+      "speeds": { "bomb_jump": 1.0625, "space_jump_least_fall": 1, "space_jump_most_fall": 8 },
+      "moves": {
+        "bomb_jumping": { "acceleration": 0.375, "top_speed": 4 },
+        "running": { "acceleration": 0.0625, "top_speed": 1.75, "deceleration": 1.03125 },
+        "jumping": { "acceleration": 0.77734375 },
+        "spin_jumping": { "acceleration": 0.99609375 },
+        "crawling": { "acceleration": 0.0234375 },
+        "crawling_in_air": { "acceleration": 0.9375 },
+        "crawling_jumping": { "acceleration": 0.9375 }
+      }
+    },
+    "lava": {
+      "jump_speed": 3.75,
+      "boosted_jump_speed": 4.5,
+      "speeds": { "bomb_jump": 2.0625, "space_jump_least_fall": 1, "space_jump_most_fall": 8 },
+      "moves": {
+        "bomb_jumping": { "acceleration": 0.375, "top_speed": 4 }
+      }
+    },
+    "acid": {
+      "jump_speed": 3.75,
+      "boosted_jump_speed": 4.5,
+      "speeds": { "bomb_jump": 2.0625, "space_jump_least_fall": 1, "space_jump_most_fall": 8 },
+      "moves": {
+        "bomb_jumping": { "acceleration": 0.375, "top_speed": 4 }
+      }
+    }
+  }
+}

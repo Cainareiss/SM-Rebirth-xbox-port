@@ -1,0 +1,31 @@
+{
+  "mediums": {
+    "air": {
+      "gravity": 0.203125,
+      "fall_speed_limit": 7,
+      "jump_speed": 6.875,
+      "boosted_jump_speed": 9,
+      "wall_jump_speed": 7.625,
+      "boosted_wall_jump_speed": 8.5,
+      "speeds": { "bomb_jump": 3.75 },
+      "moves": {
+        "jumping": { "top_speed": 2.25 },
+        "spin_jumping": { "top_speed": 2.375 },
+        "falling": { "top_speed": 2 },
+        "crawling_in_air": { "top_speed": 2 },
+        "crawling_jumping": { "top_speed": 3.25 },
+        "wall_jumping": { "top_speed": 3.375 }
+      }
+    },
+    "water": {
+      "fall_speed_limit": 7,
+      "picture_hold": 2
+    },
+    "lava": {
+      "fall_speed_limit": 7
+    },
+    "acid": {
+      "fall_speed_limit": 7
+    }
+  }
+}

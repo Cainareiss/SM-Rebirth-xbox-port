@@ -1,0 +1,62 @@
+{
+  "cooldown": 10,
+  "held_cooldown": 10,
+  "variants": {
+    "wave": {
+      "cooldown": 10,
+      "held_cooldown": 10
+    },
+    "ice": {
+      "cooldown": 10,
+      "held_cooldown": 10
+    },
+    "wave_ice": {
+      "cooldown": 10,
+      "held_cooldown": 10
+    },
+    "spazer": {
+      "cooldown": 11,
+      "held_cooldown": 11
+    },
+    "wave_spazer": {
+      "cooldown": 11,
+      "held_cooldown": 11
+    },
+    "ice_spazer": {
+      "cooldown": 11,
+      "held_cooldown": 11
+    },
+    "wave_ice_spazer": {
+      "cooldown": 11,
+      "held_cooldown": 11
+    },
+    "plasma": {
+      "cooldown": 12,
+      "held_cooldown": 12
+    },
+    "wave_plasma": {
+      "cooldown": 12,
+      "held_cooldown": 12
+    },
+    "ice_plasma": {
+      "cooldown": 12,
+      "held_cooldown": 12
+    },
+    "wave_ice_plasma": {
+      "cooldown": 12,
+      "held_cooldown": 12
+    },
+    "spazer_plasma": {
+      "held_cooldown": 25
+    },
+    "wave_spazer_plasma": {
+      "held_cooldown": 25
+    },
+    "ice_spazer_plasma": {
+      "held_cooldown": 25
+    },
+    "wave_ice_spazer_plasma": {
+      "held_cooldown": 25
+    }
+  }
+}

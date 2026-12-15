@@ -17,7 +17,8 @@
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
       "versions": {
-        "1.0.0": "1.5.0-test"
+        "1.0.0": "1.5.0-test",
+        "1.1.0": "1.5.0-test"
       },
       "options": [
         {
@@ -36,6 +37,12 @@
           "id": "weapon_cooldown",
           "name": "Weapon Cooldown",
           "description": "Redux's waits between her beams' and missiles' shots.",
+          "on": true
+        },
+        {
+          "id": "one_shot_doors",
+          "name": "One-Shot Doors",
+          "description": "A red door opens with one missile, as in Zero Mission and Fusion, in place of five.",
           "on": true
         }
       ],
