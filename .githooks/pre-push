@@ -1,4 +1,6 @@
 #!/bin/sh
+# The hooks are turned on once in a clone, by the main checkout's absolute path, so that its worktrees, on whatever
+# branch, use them too: git config core.hooksPath "$(pwd)/.githooks"
 set -eu
 . "$(dirname "$0")/attribution-guard.sh"
 
@@ -112,20 +114,3 @@ if ! command -v git-lfs >/dev/null 2>&1; then
     exit 1
 fi
 printf '%s\n' "$pushed" | git lfs pre-push "$@"
-
-printf '%s\n' '
-
-DISCORD UPDATES: AFTER this push succeeds, drain the published commit queue.
-Before handing control back to the user:
-1. Run: pwsh -File tools/discord-updates.ps1 next
-2. If status is next, inspect ONLY that commit with git show --first-parent SHA.
-3. Write a concise plain-language summary; exclude API keys and credentials.
-4. Preview, then post with its full SHA and SummaryFile using the tracked CLI.
-5. Verify the Discord receipt, then repeat from step 1 until status is caught-up.
-Do not stop after one post, reset the tracker, skip commits, or use raw webhooks.
-Posting is already authorized. Reconcile uncertain delivery before continuing.
-See AGENTS.md and tools/discord-updates.md for exact commands and recovery.
-This hook is a reminder; posting begins only after a successful push.
-
-' >&2
-exit 0

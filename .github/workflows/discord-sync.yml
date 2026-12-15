@@ -4,8 +4,8 @@ name: Discord sync
 # issue becomes a post, and its edits, comments, closing and reopening follow it there. An issue opened before this
 # workflow has no post, and its events are passed over; a manual run makes one for it.
 #
-# The Discord message IDs are committed to the discord-sync branch, not to main as Kairo's are: every commit on main is
-# announced in Discord as a version (tools/discord-updates.md).
+# The Discord message IDs are committed to the discord-sync branch, not to main as Kairo's are, so that main's history is
+# the project's own.
 on:
   issues:
     types: [opened, edited, closed, reopened]

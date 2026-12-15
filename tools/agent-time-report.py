@@ -47,7 +47,7 @@ def classify_command(name, tool_input):
     for marker, label in (("verify-all", "verify-all"), ("slice.ps1", "slice script"), ("bl.sh", "build"), ("dotnet build", "build"),
                           ("runv.sh", "focused checks"), ("SuperMetroid.Verification.dll", "focused checks"),
                           ("enemy_typed_gen.py", "generator"), ("_wire.py", "edit scripts"), ("_tests.py", "edit scripts"),
-                          ("_rest", "edit scripts"), ("discord-updates", "discord"), ("git push", "git"),
+                          ("_rest", "edit scripts"), ("git push", "git"),
                           ("git commit", "git")):
         if marker in command:
             return label
