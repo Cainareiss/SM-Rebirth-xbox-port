@@ -62,14 +62,15 @@ internal static partial class Program
                 return 0;
             }
 
-            if (args.Length != 2)
+            bool refuseCopies = args is [_, _, "--refuse-copies"];
+            if (args.Length != 2 && !refuseCopies)
             {
-                Console.Error.WriteLine("Usage: SuperMetroidRebirthAssets --version | SuperMetroidRebirthAssets --setup-words | SuperMetroidRebirthAssets <rom> <assets folder>");
+                Console.Error.WriteLine("Usage: SuperMetroidRebirthAssets --version | SuperMetroidRebirthAssets --setup-words | SuperMetroidRebirthAssets <rom> <assets folder> [--refuse-copies]");
                 return 2;
             }
 
             new Thread(EndWhenTheGameGoes) { IsBackground = true, Name = "Game watch" }.Start();
-            AssetExtraction.Engine.RebirthAssets.Make(Path.GetFullPath(args[0]), Path.GetFullPath(args[1]), new Reports(), refuseCopies: false);
+            AssetExtraction.Engine.RebirthAssets.Make(Path.GetFullPath(args[0]), Path.GetFullPath(args[1]), new Reports(), refuseCopies);
             return 0;
         }
         catch (Exception exception)

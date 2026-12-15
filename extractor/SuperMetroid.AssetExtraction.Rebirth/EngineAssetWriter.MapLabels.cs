@@ -24,6 +24,9 @@ public sealed partial class EngineAssetWriter
         [MapSpriteId.ElevatorMaridia] = ["MARIDIA"],
     };
 
+    /// <summary>The outline and the words of each elevator's destination, by the outline's path: drawn once, however many elevators lead there.</summary>
+    private readonly Dictionary<string, (string Picture, List<PlacedWordsData> Words)> _elevatorLabels = new(StringComparer.Ordinal);
+
     /// <summary>
     /// The labels of <paramref name="area"/>'s map. A boss's sign shows once the area's map is had, as
     /// <paramref name="revealedBy"/> records, until the boss is beaten; then its cross and its sign in other colours
@@ -76,13 +79,16 @@ public sealed partial class EngineAssetWriter
             MapSpriteId sprite = MapLandmarks.ElevatorPicture(elevator.Destination);
             string frame = MapSpriteDefinitions.Names[sprite];
             (int width, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            string[] lines = ElevatorWords[sprite];
-            (string picture, List<PlacedWordsData> words) = CutWords(SpriteSheetId.MapSprites, frame,
-                $"{folder}/{EngineSheets.FileName(frame)}_{Named(MapSpriteColouring.Labels)}.png",
-                [.. lines.Select((line, row) => new WordArt(0, row, width / Cell, 1, line, LetterInk.AllButDarkest, $"map_{Slug(line)}", $"map_label_{Slug(line)}", ClearUnder: true))],
-                MapSpriteShades.Drawn(screen, MapSpriteColouring.Labels).Key);
+            string path = $"{folder}/{EngineSheets.FileName(frame)}_{Named(MapSpriteColouring.Labels)}.png";
+            if (!_elevatorLabels.TryGetValue(path, out (string Picture, List<PlacedWordsData> Words) label))
+            {
+                _elevatorLabels[path] = label = CutWords(SpriteSheetId.MapSprites, frame, path,
+                    [.. ElevatorWords[sprite].Select((line, row) => new WordArt(0, row, width / Cell, 1, line, LetterInk.AllButDarkest, $"map_{Slug(line)}", $"map_label_{Slug(line)}", ClearUnder: true))],
+                    MapSpriteShades.Drawn(screen, MapSpriteColouring.Labels).Key);
+            }
+
             Position16<MapPixels> at = places.Get(elevator.Id);
-            labels.Add(new AreaLabelData { X = at.X - originX, Y = at.Y - originY, Picture = picture, Words = words, When = revealedBy });
+            labels.Add(new AreaLabelData { X = at.X - originX, Y = at.Y - originY, Picture = label.Picture, Words = label.Words, When = revealedBy });
         }
 
         return labels;

@@ -6,7 +6,7 @@
 # beside the main checkout ("Super Metroid.smc"), which this never changes.
 #
 # Each time it makes the assets it records, in the checkout's own git folder, what the extractor's sources were
-# (every file under extractor, committed or not). With -IfStale it makes them only when the checkout has no assets or
+# (every file under extractor and core, committed or not). With -IfStale it makes them only when the checkout has no assets or
 # those sources are no longer what was recorded: godot/movie.ps1 runs it so before every movie, so the assets follow
 # the extractor however a change to it arrives, by a merge made here or elsewhere, by a commit or by hand.
 # It says as it starts why it is making them, then each step as it begins: building the extractor, and each part the
@@ -47,7 +47,7 @@ try {
     $why = if (-not $IfStale) { 'asked for' }
         elseif (-not (Test-Path $assets)) { 'this checkout has none' }
         elseif (-not (Test-Path $record)) { 'nothing records what extractor made them' }
-        else { 'the extractor''s sources under extractor changed since they were made' }
+        else { 'the extractor''s sources, under extractor or core, changed since they were made' }
     $log = Join-Path $PSScriptRoot '.godot\assets.log'
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     Write-Output "Making the Godot game's assets: $why. The extractor's output is shown here and kept in $log."
@@ -78,6 +78,8 @@ try {
     $start = [System.Diagnostics.ProcessStartInfo]::new($runner)
     $start.ArgumentList.Add($rom)
     $start.ArgumentList.Add($assets)
+    # Where the extractor is worked on, a picture drawn twice fails the making; the game's own making is spared the check.
+    $start.ArgumentList.Add('--refuse-copies')
     $start.UseShellExecute = $false
     $start.RedirectStandardInput = $true
     $start.RedirectStandardOutput = $true
