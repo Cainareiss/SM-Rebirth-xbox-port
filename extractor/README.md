@@ -2,7 +2,7 @@
 
 This directory holds the program that makes Rebirth's assets from the player's own ROM, and what it reads. The game
 in `godot/` never references it, but for the Android build, which carries it to make the assets on the device
-([the v1.0.0 manifesto](../docs/v1.0.0-manifesto.md), section 1).
+([the manifesto](../docs/manifesto.md), section 2).
 
 It is what is left of the C# port, the game once released as Classic. That game was deleted on the owner's order of
 2026-12-08: "Delete the classic project and all of the resources/files/code that only relates to Classic". What

@@ -46,7 +46,7 @@ The gameplay pictures are from the game's own attract demos, drawn by Rebirth at
 - **Assets anyone can open.** The assets made from your ROM are plain text, images and sound in neutral formats,
   meant to be read and changed.
 
-The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.md).
+What the project is and the principles of its design are in [the manifesto](docs/manifesto.md).
 
 ## Features
 
@@ -144,7 +144,7 @@ played, your platform, and how to make the problem happen. For a crash or a slow
 ## Development
 
 - [Setting up the Godot project](godot/README.md): from a fresh clone to the game running in the Godot editor.
-- Rebirth lives in [`godot/`](godot/). Start with [the v1.0.0 manifesto](docs/v1.0.0-manifesto.md),
+- Rebirth lives in [`godot/`](godot/). Start with [the manifesto](docs/manifesto.md),
   [the architecture guide](docs/godot-architecture.md) and [the type system](docs/godot-types.md).
 - The asset extractor, which makes the game's assets from the ROM, lives in [`extractor/`](extractor/).
 - The test fixtures (`glitch-demos/`, `csharp/test-fixtures/`, the Godot glitch fixtures) are kept in Git LFS, and a

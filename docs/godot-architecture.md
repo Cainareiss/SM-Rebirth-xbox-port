@@ -1,7 +1,7 @@
 # Godot architecture
 
-This is the design guide for the game. [The v1.0.0 manifesto](v1.0.0-manifesto.md) states the goal and
-the rules; this document says how the project is built. Where they disagree, the manifesto wins.
+This is the design guide for the game. [The manifesto](manifesto.md) says what the project is and the principles of
+its design; this document says how it is built. Where they disagree, the manifesto wins.
 
 The game is written new in Godot. The old C# code is reference material for what the game does: what the asset
 extractor reads of it is in `extractor/`, and the rest, deleted with the Classic game, is in the repository's
@@ -28,7 +28,7 @@ Do not use it to answer:
 - What state should an object hold, and in what fields?
 - What should things be called?
 
-The disassembly and bank references in AGENTS.md remain available for the same purpose.
+The disassembly and bank references the [README](../README.md#development) links are there for the same purpose.
 
 ## Things that are not carried over
 
@@ -89,7 +89,7 @@ Every actor scene follows the same skeleton: root node with the actor's script; 
 (see Collision); a state machine; any movement components it uses; and the data file its values come from.
 
 **Why, and extending it.** An entity is the unit the player would point at and name, because that is the unit a
-person editing a room, a modder changing a file and the owner building a new game all think in. Splitting one
+person editing a room, a modder changing a file and whoever builds a new game on the engine all think in. Splitting one
 thing across several entities is the old code's shape and is always wrong here. When a thing seems to need more
 than one entity, ask what the player sees: one boss with arms is one entity with parts; a boss and the rocks it
 throws are a boss and projectiles. When an actor needs something the skeleton lacks, it is a new child with one
@@ -174,7 +174,7 @@ gets round to it. A pool that has a limit keeps its limit and its behaviour when
 ### Failures
 
 One guarded boundary at the host. A participant does not catch an error and let the rest of the update continue on
-half-finished state, and nothing retries a phase automatically. AGENTS.md's no-dialog error policy applies.
+half-finished state, and nothing retries a phase automatically. No error is shown in a dialog that takes the screen.
 
 **Why, and extending it.** The loop exists so that the order things happen in is written down in one place and is
 the same every time. Godot will happily run every node's own callback in tree order; the moment gameplay depends on
@@ -262,10 +262,6 @@ rotation. That is small enough to own.
 
 **Prototype**
 
-Build this much, in the engine with stand-in content, before anything depends on it: a player moving on terrain with
-slopes; one simple enemy; one enemy with several hurtboxes, as a boss has; shots against all three. If one system
-handles those cleanly, continue. If it does not, stop and bring what failed to the owner.
-
 A few collision results in the original come from how it stored things, not from geometry. When a slice meets one,
 apply the manifesto's test. If the player can observe it, it is kept: in the one enemy or object it belongs to, or,
 if it changes how the engine's collision behaves, as a compatibility answer to a named option on the collision call.
@@ -318,7 +314,7 @@ switching on what another thing is, an interface is missing.
   passage needs of the exit it arrives at before that room is made is the exit's own, read from the world's index;
   an exit says nothing of the room on its far side.
 
-**Why, and extending it.** A room scene is where the owner and anyone else will spend their time in the editor, so
+**Why, and extending it.** A room scene is where people will spend their time in the editor, so
 it should read as the room: open it and see what is there. Hence one scene per room, real nodes for placed things,
 and runtime state kept out of the scene. Anything new that belongs to a room is a node placed in it or a setting on
 it; anything that changes while playing lives in the room's runtime state and is lost when the room is left unless
@@ -476,8 +472,7 @@ it is remembered.
   what stands in a room never lie there, and what lies behind it (`Backdrop`) and what is laid over it
   (`OverlayEffect`, as the Ceres escape's red haze) are each cut at the edges of the room's area where they are
   drawn. A room's liquid, and the look drawn in its place, is the one exception: its level fills all the display
-  shows (`Room.LiquidArea`), past the room's edges too, as the owner's report of lava stopping short of a wide view
-  asked (#4505). The room's area is its terrain and whatever its turning floors cover as they are turned: the Ceres shaft is
+  shows (`Room.LiquidArea`), past the room's edges too, so that lava does not stop short of a wide view (#4505). The room's area is its terrain and whatever its turning floors cover as they are turned: the Ceres shaft is
   a plane far wider than its terrain, and its haze covers all of it. Where nothing is drawn the display is black,
   the project's clear colour. Nothing is laid over the display to hide part of it:
   where something would be seen that the cartridge never showed, the fix is made where that thing is (the gunship
@@ -549,8 +544,8 @@ placed from the `ShownView` and fills the display, not the standard screen.
   NuGet writes one (`NuGetVersion`, `VersionRange`), and a mod is offered at its newest version for the running game. The
   folders of the mods switched on are laid over the assets, the first over the rest (`ContentLibrary.LayOver`): a file
   is read from the first that holds it; a data file key by key, the first to give a key giving its value, a key none
-  gives the assets', and a key given as `null` null (`Rebirth.Json.JsonLayers`, the owner's ruling: "a missing key
-  cascades. An explicit null is returned as null"). Every reader gets this through the library, with nothing of its
+  gives the assets', and a key given as `null` null (`Rebirth.Json.JsonLayers`: a missing key cascades, and an
+  explicit null is null). Every reader gets this through the library, with nothing of its
   own. The tree, with the folders laid over it, is flattened whole as the library is made and again as other folders
   are laid (`Engine.Content.AssetTree`, #4883): the one file every path reads, and every data file's values laid key by
   key, are worked out then and held, and nothing is looked for on the disk to know what a path reads while the game
@@ -624,14 +619,14 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 ## Building and checking
 
 - The Godot project is built and run from the command line without opening the editor. `godot/build.ps1` builds it
-  and `godot/check.ps1` builds it and then runs its checks; they are the only way the agent builds or checks.
+  and `godot/check.ps1` builds it and then runs its checks; they are the only way it is built or checked.
   The glitch checks' fixtures come through Git LFS, which a clone skips; the README says how to fetch them.
   `build.ps1` builds nothing when the project file and every source under `engine/`, `game/` and `core/` are as they were
   when the last build began: a check or a movie on unchanged code starts at once.
 - The build also fails on what compiles and still cannot load in the editor (`godot/check-editor-types.ps1`, run by
   `build.ps1`): a class made in the editor (`[Tool]`) whose exported property is of a script type that is not made
-  there. The editor hands such a property a placeholder it cannot take and reports an invalid cast. The owner's rule:
-  "These errors shouldn't be possible in the editor, and should be caught by whatever \"build\" script you're using."
+  there. The editor hands such a property a placeholder it cannot take and reports an invalid cast. Such errors are for the
+  build to catch, never the editor.
   A script type held by a `[Tool]` class is marked `[Tool]` as well.
 - The scripts find Godot through the `GODOT4_BIN` environment variable, set at user scope to the Godot .NET
   executable (the main one, not the `_console` launcher, which fails when its path contains a space).
@@ -669,50 +664,28 @@ Super Metroid in it.
 
 ## Build order
 
-The game was built in this order, and what is added to it goes by the same reasoning. Each stage's types are in [the type system](godot-types.md).
+The risky ideas are proved first, then each engine system is built before the things of the game that use it, working
+outward from the player: the player, rooms, room objects, enemies, bosses, screens, cinematics.
 
-1. Remove the old-code instructions from AGENTS.md (#2579).
-2. **Foundation:** the project and its settings, the build and check scripts, the shared values, `ContentLibrary`,
-   `InputSampler`, `GameDefinition`, `GameSession` and `GameLoop`.
-3. **Two proofs.** Nothing below starts until both work.
-   - The collision prototype (see Collision).
-   - Values from files: one stand-in enemy whose health and speed come from a text file, shown read-only in the
-     inspector when it is clicked in a room, not written into the scene when the scene is saved, loaded the same
-     way by an exported build, and editable and saved when no file is named. If Godot cannot do all of that with
-     one mechanism, stop and bring what failed to the owner.
-4. **The player:** the engine's `Player` controller, its standard states, `Inventory` and `Weapons`, then Samus on
-   top of it, in a test room.
-5. **Rooms:** `Terrain` and blocks, `Room` setup and teardown, exits, barriers and the room transition, the camera
-   and its zones, liquids, room effects, backdrops; then this game's rooms.
-6. **Room objects:** every engine kind, then this game's use of each.
-7. **Enemies:** the engine's `Enemy`, `Projectile`, `Pickup` and `Effect`, then every enemy of this game.
-8. **Bosses:** every boss, its encounter and its room's sequence.
-9. **Screens:** the engine's message box, map view, saving and options, then this game's HUD, pause screen and menus.
-10. **Cinematics and the rest:** title and demos, intro, Ceres, the escape, ending and credits.
-11. **Export** for Windows, Linux and Android.
-
-In every stage the engine part is built first, checked with stand-in content, and only then used by the game part.
+The engine part is built first, checked with stand-in content, and only then used by the game part.
 If building a thing of this game shows the engine is missing something any game would want, the engine gets it
 first.
 
-Each asset format is defined, and documented beside `ContentLibrary`, in the stage that first needs it, and the
-asset extractor is changed to write it in that same stage. That is the one place work on the game touches the old
+Each asset format is defined, and documented beside `ContentLibrary`, with the first thing that needs it, and the
+asset extractor is changed to write it in the same change. That is the one place work on the game touches the old
 code: the extractor's output, and whatever small change lets the extractor read a value it needs.
-The extractor reads the old code's definitions, and of the old code only what it reaches is kept; the rest went
-with the Classic game (the manifesto's section 1). A value typed where it could have been read from the old code is
+The extractor reads the old code's definitions, and of the old code only what it reaches is kept; the rest is in
+the repository's history. A value typed where it could have been read from the old code is
 not a defect, so long as it is right. The room generator (`tools/godot-rooms`) does not read the old code: what it
 took from the old room definitions is kept in `legacy-definitions.json` beside it, as they read when it was frozen
 (#4764), as `tools/movie-trace/cartridge-tables.json` keeps the cartridge's tables. Of the old code, the text checks
 beside it read the names of its sounds, music and messages, and its constants (`check_value_kinds.py`).
 
-Sound is added with each stage's things; `SoundRequests` and `AudioDirector` are built in stage 4.
-
 **Why, and extending it.** The order is: prove the risky ideas, then build each engine system before the game
 things that use it, working outward from the player. That way every piece of Super Metroid lands on an engine part
-that already works with stand-in content, and the engine never gets shaped around one enemy's needs. Stages can be
-split into as many tickets as the work needs. Within a stage, order by dependency and do the general thing before
-the particular. If a later stage shows an earlier engine part was wrong, fix the engine part; do not work around
-it in the game.
+that already works with stand-in content, and the engine never gets shaped around one enemy's needs. Order
+work by dependency, and do the general thing before the particular. If something new shows an engine part was wrong, fix
+the engine part; do not work around it in the game.
 
 ## Working a slice
 
@@ -730,11 +703,7 @@ it in the game.
 ## Checking parity
 
 The recorded movies are played through the game from their inputs (`godot/movie.ps1`) and compared with the cartridge on
-observable results, update by update ([SMV gameplay parity](smv-gameplay-parity.md)). The owner opened testing with them
-on 2026-11-27: "All movies need to pass and these are the movies by which we judge that the rule #1 parity is
-maintained". A mismatch is investigated from the observable that differs; the fix is
+observable results, update by update ([SMV gameplay parity](smv-gameplay-parity.md)). Each must agree
+to its end: they are what parity is judged by. A mismatch is investigated from the observable that differs; the fix is
 in the new design, not a step back toward the original's structure.
 
-## Open decisions
-
-The manifesto's section 7 lists what the owner has not decided. Do not settle any of it in a ticket or in code.

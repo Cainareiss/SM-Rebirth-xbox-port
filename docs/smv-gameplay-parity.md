@@ -8,7 +8,7 @@ every recording, present and future.
 
 This document describes how a recorded movie becomes the trace the game is played against
 (`godot/movie.ps1`). The game is checked against it on observable results
-([v1.0.0 manifesto](v1.0.0-manifesto.md), section 4): the cartridge memory a trace records is the
+([the manifesto](manifesto.md), section 4): the cartridge memory a trace records is the
 oracle's side, read to know what the cartridge did.
 
 ## Acceptance criterion for every movie

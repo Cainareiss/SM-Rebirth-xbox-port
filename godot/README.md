@@ -78,5 +78,5 @@ and stops at once without one. With `-IfStale` it makes them only when the extra
 
 ## Where to go next
 
-Start with [the v1.0.0 manifesto](../docs/v1.0.0-manifesto.md), then
+Start with [the manifesto](../docs/manifesto.md), then
 [the architecture guide](../docs/godot-architecture.md) and [the type system](../docs/godot-types.md).
