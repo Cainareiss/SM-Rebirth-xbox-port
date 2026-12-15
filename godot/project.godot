@@ -38,6 +38,11 @@ window/handheld/orientation=4
 
 project/assembly_name="Engine"
 
+[editor_overrides]
+
+text_editor/behavior/indent/type=1
+text_editor/behavior/indent/size=4
+
 [engine]
 
 game_definition="res://game/game_definition.tres"
