@@ -253,7 +253,7 @@ public sealed class GameSession
     public Camera Camera { get; }
 
     /// <summary>
-    /// The part of the room on the display, about the camera's view: presentation alone, which nothing in play reads.
+    /// The part of the room on the display, about the camera's view, which play goes by only as <see cref="PlayView"/> says.
     /// The host tells it the display's size.
     /// </summary>
     public ShownView Shown { get; }

@@ -5,8 +5,9 @@ namespace Engine.World;
 
 /// <summary>
 /// The part of the room on the display: the camera's view and, where the display is wider or taller than the standard
-/// screen, as much more of the room about it as the display has room for. It is presentation alone. Play goes by the
-/// camera, whose view is the standard screen's size whatever the display's, and nothing in play reads this.
+/// screen, as much more of the room about it as the display has room for. The view scrolls by the
+/// camera, whose view is the standard screen's size whatever the display's; play reads this only for which enemies take
+/// their turns and how far shots go, and only where the game lets it go by the display (<see cref="GameSession.PlayView"/>).
 /// One per session.
 /// </summary>
 /// <remarks>

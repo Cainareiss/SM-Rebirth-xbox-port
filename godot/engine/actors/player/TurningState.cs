@@ -37,7 +37,7 @@ public sealed class TurningState : PlayerState
 
     /// <summary>
     /// Whether a jump can be asked for during the turn: not in a standing one that leads to standing, begun in one of
-    /// the player's jumpless aims (<see cref="Player.JumplessTurnAims"/>). One that leads to a state of its own takes it.
+    /// the player's jumpless aims (<see cref="PlayerValues.JumplessTurnAims"/>). One that leads to a state of its own takes it.
     /// </summary>
     public bool TakesJump { get; private set; } = true;
 

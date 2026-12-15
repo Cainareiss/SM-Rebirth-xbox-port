@@ -1,8 +1,8 @@
 namespace Engine.Shared;
 
 /// <summary>
-/// The sequence of numbers behind <see cref="GameRandom"/>. The engine has a plain one of its own; a game whose
-/// outcomes must follow a particular sequence supplies it here.
+/// The sequence of numbers behind <see cref="GameRandom"/>. The engine has none of its own: the game
+/// supplies it (<see cref="Core.GameDefinition.CreateRandomSequence"/>), so its outcomes may follow a particular sequence.
 /// </summary>
 public interface IRandomSequence
 {
