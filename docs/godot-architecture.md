@@ -198,8 +198,10 @@ requires it.
 | Belongs to one actor | That actor. |
 | Shared and never changes | A shared definition resource. |
 
-- No process-wide mutable state: no mutable statics, and no autoload used as a global bag. Two sessions (the game
-  and an editor preview) must be able to exist at once.
+- No global state of the game's: nothing about its enemies, its bosses, its rooms, the player or the world is a mutable
+  static or lies in an autoload. Two sessions (the game and an editor preview) must be able to exist at once.
+- What is outside the game is global, and is written so: there is one computer, so the folder the player's files are in, the
+  renderer the game started with and the controller pressed last are statics.
 - Dependencies are handed over when an object is built. No service locator, and no "world" object that exposes
   everything.
 - Shared code does not mean shared state. A movement routine can serve every actor while each keeps its own

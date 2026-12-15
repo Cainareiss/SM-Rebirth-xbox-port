@@ -48,8 +48,9 @@ Two things hold throughout:
   **how it is organised**.
 - **A thing does its own work.** What is particular to one enemy, item or object is in it. What several share is a part each
   of them holds, or a base they share; a shared base is the engine's if another game would want it.
-- **State has one owner.** Everything else asks the owner to change it. There is no state that anything can change from
-  anywhere.
+- **The game's state has one owner.** An enemy, a boss, a room, the world: each holds its own, and everything else asks it to
+  change. None of it is global. What is outside the game, such as the controller last pressed, is global, as there is only
+  one computer.
 - **The order of an update is fixed and written down.** One thing tells another by calling it, at a known point in that
   order, never by leaving a message to be handled later.
 - **Code asks what a thing can do, not what it is.** A question about Samus, a piece of equipment or an enemy is asked of an
