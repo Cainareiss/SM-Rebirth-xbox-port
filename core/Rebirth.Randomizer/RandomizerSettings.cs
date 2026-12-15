@@ -57,6 +57,9 @@ public sealed partial class RandomizerSettings
     /// <summary>How many pairs of doors a world of MAP is dealt of each colour, by its name: red, green and yellow (<see cref="DoorRules.Deal"/>).</summary>
     public Dictionary<string, int> Doors { get; set; } = [];
 
+    /// <summary>How the items are placed.</summary>
+    public ItemPlacement Placement { get; set; } = new();
+
     /// <summary>The capacity of each amount the player begins with, by the amount's name.</summary>
     public Dictionary<string, int> Starting { get; set; } = [];
 
@@ -72,7 +75,7 @@ public sealed partial class RandomizerSettings
 
     /// <summary>The settings the text of <see cref="File"/> <paramref name="text"/> gives.</summary>
     /// <exception cref="JsonReadException">It cannot be read.</exception>
-    /// <exception cref="InvalidDataException">It gives no attempts or seconds, or a difficulty is missing or has no share of energy or escape's multiplier.</exception>
+    /// <exception cref="InvalidDataException">It gives no attempts or seconds, does not say how items are placed, or a difficulty is missing or has no share of energy or escape's multiplier.</exception>
     public static RandomizerSettings Read(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -80,6 +83,9 @@ public sealed partial class RandomizerSettings
         settings.Deserialize(text);
         if (settings.Attempts < 1 || settings.Seconds <= 0)
             throw new InvalidDataException("It gives no attempts or no seconds for the randomizer to work with.");
+        ItemPlacement placement = settings.Placement;
+        if (placement.Rate <= 0 || placement.AmmunitionCounted <= 0 || placement.Last.Length == 0 || placement.InOrder.Count != 2 || placement.Traded.Count != 2)
+            throw new InvalidDataException("It does not say how the items are placed: a rate, the share of ammunition counted, the last item, and the two pairs of them.");
         foreach (RandomizerDifficulty difficulty in Enum.GetValues<RandomizerDifficulty>())
         {
             if (!settings.Difficulties.TryGetValue(difficulty, out RandomizerSkill? skill))

@@ -15,7 +15,8 @@ namespace Game.Randomizer;
 public static class Traversal
 {
     /// <summary>
-    /// What a player holding <paramref name="holdings"/> reaches in <paramref name="world"/>, judged by <paramref name="settings"/>.
+    /// What a player holding <paramref name="holdings"/> reaches in <paramref name="world"/>, judged by <paramref name="settings"/>,
+    /// raising every flag they can.
     /// </summary>
     /// <param name="world">The world.</param>
     /// <param name="holdings">What the player holds.</param>
@@ -23,41 +24,51 @@ public static class Traversal
     /// <param name="raised">The flags raised already, by a player of the same world holding no more than this one does; none to raise them all anew.</param>
     public static Reached Of(LogicWorld world, Holdings holdings, RandomizerSettings settings, IReadOnlySet<string>? raised = null)
     {
+        return Onward(world, holdings, settings, Pass(world, holdings, settings, raised ?? new HashSet<string>()));
+    }
+
+    /// <summary>What the player of <paramref name="from"/> reaches in all, going on with the flags they raised until they raise no more.</summary>
+    public static Reached Onward(LogicWorld world, Holdings holdings, RandomizerSettings settings, Reached from)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        Reached reached = from;
+        while (reached.Raises)
+            reached = Pass(world, holdings, settings, reached.Flags);
+        return reached;
+    }
+
+    /// <summary>
+    /// What a player holding <paramref name="holdings"/> reaches in one pass through <paramref name="world"/>, the flags
+    /// <paramref name="raised"/> held as they are: every place those let them come to, with the flags they find and can come
+    /// back from raised only for the next pass.
+    /// </summary>
+    public static Reached Pass(LogicWorld world, Holdings holdings, RandomizerSettings settings, IReadOnlySet<string> raised)
+    {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(holdings);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(raised);
         Logic logic = world.Logic;
-        var flags = new HashSet<string>(raised ?? new HashSet<string>(), StringComparer.Ordinal);
-        while (true)
+        var flags = new HashSet<string>(raised, StringComparer.Ordinal);
+        var walk = new Walk(world, holdings, settings.Skill, flags);
+        walk.From((logic.Start.Room, logic.Start.Node, 0));
+        HashSet<Place> home = walk.ComingBackTo(logic.Start);
+        var now = new HashSet<string>(flags, StringComparer.Ordinal);
+        foreach ((Place at, IReadOnlyList<string> here) in walk.Found)
         {
-            // The player goes everywhere the flags raised so far let them, and raises each flag they can come back from.
-            var walk = new Walk(world, holdings, settings.Skill, flags);
-            walk.From((logic.Start.Room, logic.Start.Node, 0));
-            HashSet<Place> home = walk.ComingBackTo(logic.Start);
-            var found = new HashSet<string>(StringComparer.Ordinal);
-            foreach ((Place at, IReadOnlyList<string> here) in walk.Found)
-            {
-                if (here.All(flag => flags.Contains(flag) || found.Contains(flag)))
-                    continue;
-                if (home.Contains(at) || GoesOn(at, here, flags, on => on.Meets(home)))
-                    found.UnionWith(here);
-            }
-
-            found.ExceptWith(flags);
-            if (found.Count > 0)
-            {
-                flags.UnionWith(found);
-                continue;
-            }
-
-            bool finishes = Ends(flags) || walk.Found.Any(each => GoesOn(each.At, each.Flags, flags, on => Ends(on.Flags)));
-            var kept = new HashSet<string>(StringComparer.Ordinal);
-            var trapped = new HashSet<string>(StringComparer.Ordinal);
-            foreach ((Place at, string place) in walk.Items)
-                (home.Contains(at) ? kept : trapped).Add(place);
-            trapped.ExceptWith(kept);
-            return new Reached(kept, trapped, flags, walk.Rooms, walk.Left, finishes);
+            if (!here.All(now.Contains) && (home.Contains(at) || GoesOn(at, here, flags, on => on.Meets(home))))
+                now.UnionWith(here);
         }
+
+        var kept = new HashSet<string>(StringComparer.Ordinal);
+        var trapped = new HashSet<string>(StringComparer.Ordinal);
+        foreach ((Place at, string place) in walk.Items)
+            (home.Contains(at) ? kept : trapped).Add(place);
+        trapped.ExceptWith(kept);
+        return new Reached(() => Ends(flags) || walk.Found.Any(each => GoesOn(each.At, each.Flags, flags, on => Ends(on.Flags))))
+        {
+            Places = kept, Trapped = trapped, Flags = now, Raises = now.Count > flags.Count, Rooms = walk.Rooms, Left = walk.Left,
+        };
 
         bool Ends(HashSet<string> held) => logic.Goal.Holds(new Situation(holdings, held, settings.Skill, 0, null, world));
 
@@ -193,11 +204,29 @@ public static class Traversal
 }
 
 /// <summary>What a traversal reached.</summary>
-/// <param name="Places">The places of the items the player can take and come back with, by the names they are remembered by.</param>
-/// <param name="Trapped">The places of the items the player can take but not come back with.</param>
-/// <param name="Flags">The flags of the world raised where the player can come back from.</param>
-/// <param name="Rooms">The rooms reached, by their place in the logic, whether there is a way back or not.</param>
-/// <param name="Left">The exits the player can leave by: reached, with their locks opened.</param>
-/// <param name="Finishes">Whether what finishes the game was reached.</param>
-public sealed record Reached(
-    IReadOnlySet<string> Places, IReadOnlySet<string> Trapped, IReadOnlySet<string> Flags, IReadOnlySet<int> Rooms, IReadOnlySet<ExitRef> Left, bool Finishes);
+/// <param name="finishes">Judges whether what finishes the game was reached, which takes walks of its own.</param>
+public sealed class Reached(Func<bool> finishes)
+{
+    private readonly Lazy<bool> _finishes = new(finishes);
+
+    /// <summary>The places of the items the player can take and come back with, by the names they are remembered by.</summary>
+    public required IReadOnlySet<string> Places { get; init; }
+
+    /// <summary>The places of the items the player can take but not come back with.</summary>
+    public required IReadOnlySet<string> Trapped { get; init; }
+
+    /// <summary>The flags of the world raised where the player can come back from.</summary>
+    public required IReadOnlySet<string> Flags { get; init; }
+
+    /// <summary>Whether any of those was raised by the last pass, so that another may go further.</summary>
+    public required bool Raises { get; init; }
+
+    /// <summary>The rooms reached, by their place in the logic, whether there is a way back or not.</summary>
+    public required IReadOnlySet<int> Rooms { get; init; }
+
+    /// <summary>The exits the player can leave by: reached, with their locks opened.</summary>
+    public required IReadOnlySet<ExitRef> Left { get; init; }
+
+    /// <summary>Whether what finishes the game was reached.</summary>
+    public bool Finishes => _finishes.Value;
+}

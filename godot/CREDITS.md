@@ -88,7 +88,7 @@ made from:
 
 sm-json-data's rooms were joined to this game's by "Map Rando"'s room geometry and vanilla map
 (https://github.com/blkerby/MapRandomizer, MIT licence, by maddo and kyleb), which are not carried. The mod's sets of
-techniques (its own and its MEDIUM and HARD options) are Map Rando's Basic, Medium and Hard skill presets, and the shuffle
+techniques (its own and its MEDIUM and HARD options) are Map Rando's Basic, Medium and Hard skill presets, its items are placed by Map Rando's rules, and the shuffle
 of doors between areas is VARIA's area randomizer's (https://github.com/theonlydude/RandomMetroidSolver, MIT licence).
 
 The mod's maps (`randomizer/maps.json`) are made by the map maker (`tools/map-maker`) by the rules of Map Rando's map

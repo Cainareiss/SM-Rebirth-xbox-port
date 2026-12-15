@@ -35,7 +35,7 @@ public static class WorldRandomizer
             throw new ArgumentException("MAP is chosen with no maps to draw from.", nameof(maps));
         var random = new Random(seed);
         var budget = new Budget(settings.Seconds);
-        Holdings everything = Holdings.Starting(settings.Starting).With(index.ItemTypes.Values.Select(typeOf));
+        Holdings everything = Holdings.Starting(settings).With(index.ItemTypes.Values.Select(typeOf));
         IReadOnlySet<string> reachedAuthored = Traversal.Of(new LogicWorld(logic, Lookup(index.Authored.Leads)), everything, settings).Places;
         bool laidAnew = chosen.Rooms != RoomRandomizing.None;
         DoorRules? rules = chosen.Rooms == RoomRandomizing.Map ? DoorHeads.Rules(index) : null;
@@ -55,13 +55,13 @@ public static class WorldRandomizer
             DealtDoors? doors = rules?.Deal(leadsTo, settings.DoorCounts(), random);
             var judged = new LogicWorld(logic, leadsTo, doors);
 
-            // The world laid anew must be finishable holding everything; with the doors between areas shuffled on the
-            // authored map, every place a player holding everything reaches in the authored world must be reached in it too.
-            // A world of MAP is held to what Map Rando holds its own to, and may have rooms no player comes to.
-            if (laidAnew)
+            // With the doors between areas shuffled on the authored map, every place a player holding everything reaches in
+            // the authored world must be reached in the one laid anew too, which must be finishable then. A world of MAP is held to
+            // what Map Rando holds its own to, its items placed (ItemFiller), and may have rooms no player comes to.
+            if (chosen.Rooms == RoomRandomizing.Areas)
             {
                 Reached reached = Traversal.Of(judged, everything, settings);
-                if (!reached.Finishes || (chosen.Rooms != RoomRandomizing.Map && !reachedAuthored.IsSubsetOf(reached.Places)))
+                if (!reachedAuthored.IsSubsetOf(reached.Places) || !reached.Finishes)
                     continue;
             }
 

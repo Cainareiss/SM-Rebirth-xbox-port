@@ -17,7 +17,7 @@ public static class Solver
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(typeOf);
         ArgumentNullException.ThrowIfNull(settings);
-        Holdings holdings = Holdings.Starting(settings.Starting);
+        Holdings holdings = Holdings.Starting(settings);
         var taken = new HashSet<string>(StringComparer.Ordinal);
         var rounds = new List<IReadOnlyList<string>>();
         IReadOnlySet<string>? raised = null;

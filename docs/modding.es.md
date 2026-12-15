@@ -250,7 +250,12 @@ Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#pr
   estrategias con nombre, `techniques` y `notables`, la pista más corta en que cargar el Speed Booster, `runway`, cuántas
   veces el daño de una estrategia se pide que el jugador lleve en energía, `energy_share`, y cuántas veces los tiempos de
   Map Rando da un mundo de MAP para escapar, `escape_timer_multiplier`), las capacidades con que empieza
-  el jugador (`starting`), cuántos pares de puertas de cada color se reparten en un mundo de MAP (`doors`: `red`, `green`, `yellow`), y cuántas disposiciones y segundos de procesador puede tomar (`attempts`, `seconds`). Su
+  el jugador (`starting`), cuántos pares de puertas de cada color se reparten en un mundo de MAP (`doors`: `red`, `green`, `yellow`), cómo se colocan los objetos (`placement`, cada objeto por su
+  archivo de datos: cuántas veces su parte justa se colocan en cada paso los que aún no se han colocado, `rate`; cuáles
+  tienden a salir pronto, `early`, y tarde, `late`, y cuál sale el último, `last`; cuáles llenan un lugar que no abre nada,
+  `fillers`, y de cuáles se coloca uno en cuanto hay sitio, `early_fillers`; dos que salen en ese orden, `in_order`, y dos
+  que se cambian el puesto al azar, `traded`; y la parte de la munición encontrada con la que cuenta la lógica,
+  `ammunition_counted`), y cuántas disposiciones y segundos de procesador puede tomar (`attempts`, `seconds`). Su
   lógica es el `randomizer/logic.json` a su lado, los mapas de los que saca MAP, `randomizer/maps.json` (cada mapa: el
   lugar de cada sala, `places`, como su sala y `área|columna|fila`, y adónde lleva cada salida que lleva a alguna
   parte, `leads`, cada una como `sala|salida`, una sala nombrada por la ruta de su escena dentro de `res://game/rooms/`

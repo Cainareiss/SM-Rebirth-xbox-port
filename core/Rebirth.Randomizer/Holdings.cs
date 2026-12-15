@@ -2,7 +2,9 @@ namespace Game.Randomizer;
 
 /// <summary>
 /// What the player holds as the randomizer's logic judges it: the equipment owned and how much of each amount can be
-/// carried, from what they begin with and the items they have taken. It never changes; taking an item makes another.
+/// carried, from what they begin with and the items they have taken. Of the ammunition found only a share is counted on
+/// (<see cref="ItemPlacement.AmmunitionCounted"/>), in whole tanks, as Map Rando does, so that a player may miss some. It
+/// never changes; taking an item makes another.
 /// </summary>
 public sealed class Holdings
 {
@@ -10,18 +12,29 @@ public sealed class Holdings
     private const string Energy = "energy", ReserveEnergy = "reserve_energy";
 
     private readonly HashSet<string> _owned;
+
+    /// <summary>The capacity of each amount the player begins with, and the tanks found of each, by how much each raises it.</summary>
+    private readonly IReadOnlyDictionary<string, int> _starting;
+    private readonly Dictionary<(string Amount, int By), int> _tanks;
+    private readonly float _ammunitionCounted;
     private readonly Dictionary<string, int> _capacities;
 
-    private Holdings(HashSet<string> owned, Dictionary<string, int> capacities)
+    private Holdings(HashSet<string> owned, IReadOnlyDictionary<string, int> starting, Dictionary<(string Amount, int By), int> tanks, float ammunitionCounted)
     {
-        (_owned, _capacities) = (owned, capacities);
+        (_owned, _starting, _tanks, _ammunitionCounted) = (owned, starting, tanks, ammunitionCounted);
+        _capacities = new Dictionary<string, int>(starting, StringComparer.Ordinal);
+        foreach (((string amount, int by), int found) in tanks)
+        {
+            float counted = amount is Energy or ReserveEnergy ? found : MathF.Round(ammunitionCounted * found, MidpointRounding.AwayFromZero);
+            _capacities[amount] = _capacities.GetValueOrDefault(amount) + (int)counted * by;
+        }
     }
 
-    /// <summary>What a player begins with: no equipment, and the capacities <paramref name="starting"/> gives.</summary>
-    public static Holdings Starting(IReadOnlyDictionary<string, int> starting)
+    /// <summary>What a player begins with by <paramref name="settings"/>: no equipment, and the capacities they give.</summary>
+    public static Holdings Starting(RandomizerSettings settings)
     {
-        ArgumentNullException.ThrowIfNull(starting);
-        return new Holdings(new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, int>(starting, StringComparer.Ordinal));
+        ArgumentNullException.ThrowIfNull(settings);
+        return new Holdings(new HashSet<string>(StringComparer.Ordinal), settings.Starting, [], (float)settings.Placement.AmmunitionCounted);
     }
 
     /// <summary>These holdings with every item of <paramref name="types"/> taken besides.</summary>
@@ -29,16 +42,16 @@ public sealed class Holdings
     {
         ArgumentNullException.ThrowIfNull(types);
         var owned = new HashSet<string>(_owned, StringComparer.Ordinal);
-        var capacities = new Dictionary<string, int>(_capacities, StringComparer.Ordinal);
+        var tanks = new Dictionary<(string, int), int>(_tanks);
         foreach (ItemGrant type in types)
         {
             if (type.GrantsEquipment.Length > 0)
                 owned.Add(type.GrantsEquipment);
             if (type.Expands.Length > 0)
-                capacities[type.Expands] = capacities.GetValueOrDefault(type.Expands) + type.ExpandsBy;
+                tanks[(type.Expands, type.ExpandsBy)] = tanks.GetValueOrDefault((type.Expands, type.ExpandsBy)) + 1;
         }
 
-        return new Holdings(owned, capacities);
+        return new Holdings(owned, _starting, tanks, _ammunitionCounted);
     }
 
     /// <summary>Whether <paramref name="equipment"/> is owned.</summary>

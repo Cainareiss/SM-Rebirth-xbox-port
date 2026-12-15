@@ -251,7 +251,11 @@ find newer versions in your repository.
   strats, `techniques` and `notables`, the shortest runway to charge the speed booster on, `runway`, how many times
   over a strat's damage the player is asked to carry in energy, `energy_share`, and how many times over Map Rando's
   timings a world of MAP gives the player to escape in, `escape_timer_multiplier`), the capacities a player begins with
-  (`starting`), how many pairs of doors a world of MAP is dealt of each colour (`doors`: `red`, `green`, `yellow`), and how many layouts and seconds of processor time it may take (`attempts`, `seconds`). Its logic is
+  (`starting`), how many pairs of doors a world of MAP is dealt of each colour (`doors`: `red`, `green`, `yellow`), how the items are placed (`placement`, each item by its data file: how
+  many times over their even share those not placed before are placed at each step, `rate`; which come likelier `early` and
+  `late`, and the one that comes `last`; which fill a place that opens nothing, `fillers`, and one of which is placed as soon
+  as there is room, `early_fillers`; two that come in that order, `in_order`, and two that trade places at random, `traded`;
+  and the share of the ammunition found that the logic counts on, `ammunition_counted`), and how many layouts and seconds of processor time it may take (`attempts`, `seconds`). Its logic is
   `randomizer/logic.json` beside it, the maps MAP draws from `randomizer/maps.json` (each map: every room's place,
   `places`, as its room and `area|column|row`, and where every exit that leads anywhere leads, `leads`, each as
   `room|exit`, a room named by its scene's path within `res://game/rooms/` without `.tscn`, as `crateria/landing_site`;

@@ -57,7 +57,7 @@ public sealed class RandomizerChecks
     public void AHarderDifficultyCountsOnReachingMoreWithoutTheGravitySuit()
     {
         (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemGrant> typeOf) = Randomizer();
-        Holdings held = Holdings.Starting(settings.Starting).With(index.ItemTypes.Values.Select(typeOf).Where(item => item.GrantsEquipment != "gravity_suit"));
+        Holdings held = Holdings.Starting(settings).With(index.ItemTypes.Values.Select(typeOf).Where(item => item.GrantsEquipment != "gravity_suit"));
         Expect.False(held.Owns("gravity_suit"));
         var world = new LogicWorld(logic, exit => index.Authored.LeadsTo(exit));
         int easy = Reached(RandomizerDifficulty.Easy), medium = Reached(RandomizerDifficulty.Medium), hard = Reached(RandomizerDifficulty.Hard);
@@ -79,7 +79,7 @@ public sealed class RandomizerChecks
     public void HoldingEveryItemThePlayerReachesEveryRoomAndTheEnd()
     {
         (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemGrant> typeOf) = Randomizer();
-        Holdings everything = Holdings.Starting(settings.Starting).With(index.ItemTypes.Values.Select(typeOf));
+        Holdings everything = Holdings.Starting(settings).With(index.ItemTypes.Values.Select(typeOf));
         Reached reached = Traversal.Of(new LogicWorld(logic, exit => index.Authored.LeadsTo(exit)), everything, settings);
         Expect.True(reached.Finishes, "the end is reached");
         Expect.Equal(logic.Rooms.Count, reached.Rooms.Count);

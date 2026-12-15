@@ -205,6 +205,17 @@
     "green": 15,
     "yellow": 10
   },
+  "placement": {
+    "rate": 2,
+    "early": ["items/morph_ball.json", "items/bombs.json"],
+    "late": ["items/varia_suit.json", "items/gravity_suit.json"],
+    "last": "items/missile_tank.json",
+    "early_fillers": ["items/energy_tank.json"],
+    "fillers": ["items/reserve_tank.json", "items/super_missile_tank.json", "items/power_bomb_tank.json", "items/charge_beam.json", "items/ice_beam.json", "items/wave_beam.json", "items/spazer_beam.json", "items/plasma_beam.json", "items/xray_scope.json"],
+    "in_order": ["items/spazer_beam.json", "items/plasma_beam.json"],
+    "traded": ["items/energy_tank.json", "items/reserve_tank.json"],
+    "ammunition_counted": 0.7
+  },
   "starting": {
     "energy": 99
   },
