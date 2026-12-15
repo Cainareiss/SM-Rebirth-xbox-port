@@ -262,9 +262,8 @@ run counter would require choosing a higher code before shipping another update.
 
 ## Discord delivery and retries
 
-The announcement runs in the publishing job after release publication. It uses a
-separate webhook from the commit-update tracker, disables mentions/link embeds, and
-waits for Discord's message receipt. It reports the release link and both target platforms.
+The announcement runs in the publishing job after release publication. It disables
+mentions/link embeds, and waits for Discord's message receipt. It reports the release link and both target platforms.
 Missing configuration or a failed send makes the job fail visibly while keeping the
 already-published GitHub release available.
 
