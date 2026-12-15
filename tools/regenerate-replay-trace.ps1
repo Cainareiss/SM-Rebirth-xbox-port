@@ -23,8 +23,12 @@ The committed trace's directory name under csharp/test-fixtures/replay-traces.
 The built native capture adapter for the movie's format: tools/smv-native-capture for .smv, tools/lsmv-native-capture
 for .lsmv (see their READMEs).
 
+.PARAMETER StartFrame
+The movie's frame the trace begins at, for a trace that does not begin with the movie. grapple-speed-keep begins at 323.
+
 .PARAMETER Compactor
-The built tools/replay-trace-compactor executable, which runs --compact.
+The built tools/replay-trace-compactor executable, which runs --compact. Build it with
+pwsh -File tools/build.ps1 tools/replay-trace-compactor/ReplayTraceCompactor.csproj.
 #>
 [CmdletBinding()]
 param(
@@ -32,6 +36,7 @@ param(
     [Parameter(Mandatory)][string]$Rom,
     [Parameter(Mandatory)][string]$Name,
     [Parameter(Mandatory)][string]$Capture,
+    [Nullable[int]]$StartFrame,
     [string]$Compactor = (Join-Path $PSScriptRoot 'replay-trace-compactor\bin\Debug\net10.0\ReplayTraceCompactor.exe')
 )
 
@@ -70,7 +75,9 @@ switch ([System.IO.Path]::GetExtension($movie).ToLowerInvariant()) {
     }
     default { throw "Movie $movie is neither .smv nor .lsmv." }
 }
-Invoke-Step 'update conversion' 'python' @((Join-Path $repository 'tools\convert-smv-updates.py'), $movie, $captured, '--rom', $rom, '--output', (Join-Path $captured 'updates.json'))
+$conversion = @((Join-Path $repository 'tools\convert-smv-updates.py'), $movie, $captured, '--rom', $rom, '--output', (Join-Path $captured 'updates.json'))
+if ($null -ne $StartFrame) { $conversion += @('--start-frame', "$StartFrame") }
+Invoke-Step 'update conversion' 'python' $conversion
 # The compactor writes into an empty directory and verifies every record against the capture before it returns.
 Invoke-Step 'compaction' $compactorTool @('--compact', $captured, $compact)
 
