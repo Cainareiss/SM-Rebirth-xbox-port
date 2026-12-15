@@ -257,7 +257,7 @@ public sealed class Mover
             if (options.RestsAgainstSlopes && stop.Back is { } surface)
             {
                 int rested = step > 0 ? shift - surface : shift + surface;
-                return Pixels.FromParts(start.Whole + rested, step > 0 && !options.RestsAtPixelStart ? Pixels.FractionsPerPixel - 1 : 0);
+                return Pixels.FromParts(start.Whole + rested, step > 0 ? Pixels.FractionsPerPixel - 1 : 0);
             }
 
             // Otherwise the body keeps its part of a pixel: going down it goes only the whole pixels of the move,
@@ -267,13 +267,12 @@ public sealed class Mover
         }
 
         // Otherwise it rests against what stopped it, never further back than where it began: at the far end of its
-        // pixel going right or down, unless the move says it rests at the pixel's start, and at the pixel's start going
-        // left or up.
+        // pixel going right or down, and at the pixel's start going left or up.
         // A move that rests as the cartridge's enemies do takes a tile only part of which is solid for a whole one
         // here: it rests against the tile's edge, or where it began when that lies further back.
         int? rests = options.RestsAgainstSlopes && stop.BackToTile is { } wholeTile ? wholeTile : stop.Back;
         int moved = rests is not { } back ? 0 : step > 0 ? Math.Max(0, shift - back) : Math.Min(0, shift + back);
-        return Pixels.FromParts(start.Whole + moved, step > 0 && !options.RestsAtPixelStart ? Pixels.FractionsPerPixel - 1 : 0);
+        return Pixels.FromParts(start.Whole + moved, step > 0 ? Pixels.FractionsPerPixel - 1 : 0);
     }
 
     /// <summary>

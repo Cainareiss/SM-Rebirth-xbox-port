@@ -691,7 +691,7 @@ public partial class FxShots : Node
                     {
                         var tl = typeof(Engine.Actors.Effect).GetField("_timeline", Inside)!.GetValue(fx);
                         var pl = typeof(Engine.Actors.Effect).GetField("_player", Inside)!.GetValue(fx);
-                        GD.Print($"[fx] f{_frames} {fx.Name} at {fx.Position} standsFor {typeof(Engine.Actors.Effect).GetField("_standsFor", Inside)!.GetValue(fx)} holds {fx.HoldsPlace} visual {fx.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.ShownPicture?.GetSize()} shown {fx.IsVisibleInTree()}");
+                        GD.Print($"[fx] f{_frames} {fx.Name} at {fx.Position} holds {fx.HoldsPlace} visual {fx.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.ShownPicture?.GetSize()} shown {fx.IsVisibleInTree()}");
                         if (_frames == 480 && fx.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.ShownPicture is { } tex)
                             tex.GetImage().SavePng($"C:/Users/Service Account/Videos/ticket-shots/looks/t4655_fx_{fx.Name}.png");
                     }

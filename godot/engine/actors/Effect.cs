@@ -14,14 +14,12 @@ namespace Engine.Actors;
 public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlace, Core.ISoundSource
 {
     /// <summary>
-    /// What it leaves in the place it holds among the room's: one that holds the place for an enemy
-    /// (<c>HoldingPlaceFor</c>) leaves where the enemy is and the speed it has; one whose leaver gave it a
-    /// speed to leave (<see cref="SpeedLeftInPlace"/>) leaves that where it is; any other, null, leaves where it is
-    /// with the speed it found there.
+    /// What it leaves in the place it holds among the room's: one whose leaver gave it a speed to leave
+    /// (<see cref="SpeedLeftInPlace"/>) leaves that where it is; any other, null, leaves where it is with the speed it
+    /// found there.
     /// </summary>
     public PlaceLeftover? LeftInPlace =>
-        _standsFor is { } enemy ? new PlaceLeftover(enemy.Position, enemy.Velocity)
-        : SpeedLeftInPlace is { } speed ? new PlaceLeftover(Position, speed)
+        SpeedLeftInPlace is { } speed ? new PlaceLeftover(Position, speed)
         : null;
 
     /// <summary>
@@ -29,9 +27,6 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     /// that leaves the speed it found.
     /// </summary>
     public PixelVelocity? SpeedLeftInPlace { get; set; }
-
-    /// <summary>The enemy it holds a place for, if it holds one for an enemy.</summary>
-    private Enemy? _standsFor;
 
     /// <inheritdoc/>
     public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps) => _visual?.Recolour(source, swaps);
