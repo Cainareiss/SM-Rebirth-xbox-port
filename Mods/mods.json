@@ -60,22 +60,9 @@
         "1.1.0": "1.6.0-test.3",
         "1.2.0": "1.6.0-test.3",
         "1.3.0": "2.0.0-unstable",
-        "1.4.0": "2.0.0-unstable.3"
+        "1.4.0": "2.0.0-unstable.3",
+        "1.5.0": "2.0.0-unstable.9"
       },
-      "options": [
-        {
-          "id": "hard",
-          "name": "Hard",
-          "description": "Counts on Map Rando's Hard techniques.",
-          "on": false
-        },
-        {
-          "id": "medium",
-          "name": "Medium",
-          "description": "Counts on Map Rando's Medium techniques.",
-          "on": false
-        }
-      ],
       "tags": [
         "randomizer"
       ]

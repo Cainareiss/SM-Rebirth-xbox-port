@@ -344,6 +344,12 @@ public partial class FxShots : Node
         ("difficulty_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
         ("gameover_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 200),
         ("randomizer_t4965_randomizer_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        // DIFFICULTY on the randomizer's page (#5011), in English and where its words are longest.
+        ("randomizer_t5011_randomizer_difficulty0", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("randomizer_t5011_randomizer_difficulty1", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("randomizer_t5011_randomizer_difficulty2", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("randomizer_t5011_randomizer_difficulty2_lang-brazilian_portuguese", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("randomizer_t5011_randomizer_difficulty2_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
         ("savemap_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 200),
         ("options_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
         ("options_t4965_lang-french_optpage-special", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
@@ -1819,13 +1825,13 @@ public partial class FxShots : Node
             }
 
             // A row "randomizer..._rooms<N>" puts the cursor on ROOM RANDOMIZE on its 30th update and steps its choice N times
-            // (#4930).
-            if (System.Text.RegularExpressions.Regex.Match(name, "^randomizer.*_rooms([0-9]+)") is { Success: true } rooms && _frames == 30)
+            // (#4930); "_difficulty<N>" does so on DIFFICULTY (#5011).
+            if (System.Text.RegularExpressions.Regex.Match(name, "^randomizer.*_(rooms|difficulty)([0-9]+)") is { Success: true } choice && _frames == 30)
             {
                 Game.Menus.RandomizerMode features = Everything(_loop).OfType<Game.Menus.RandomizerMode>().First();
-                typeof(Game.Menus.RandomizerMode).GetMethod("MoveTo", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(features, [1]);
-                for (int step = 0; step < int.Parse(rooms.Groups[1].Value); step++)
-                    typeof(Game.Menus.RandomizerMode).GetMethod("StepRooms", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(features, [1]);
+                typeof(Game.Menus.RandomizerMode).GetMethod("MoveTo", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(features, [choice.Groups[1].Value == "rooms" ? 1 : 2]);
+                for (int step = 0; step < int.Parse(choice.Groups[2].Value); step++)
+                    typeof(Game.Menus.RandomizerMode).GetMethod("StepChoice", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(features, [1]);
             }
 
             // A row "optionsmenu..._pagenamed-<page>" opens the options menu's page of that name on its first update (#4927).

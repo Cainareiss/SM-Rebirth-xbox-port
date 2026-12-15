@@ -49,6 +49,28 @@ public sealed class RandomizerChecks
     }
 
     /// <summary>
+    /// The difficulty chosen is what the logic judges by (#5011): holding every item but the gravity suit, which EASY never
+    /// counts on the player doing without in Maridia, the player is counted on to reach more places at MEDIUM, and at
+    /// HARD no fewer than at MEDIUM.
+    /// </summary>
+    [Check]
+    public void AHarderDifficultyCountsOnReachingMoreWithoutTheGravitySuit()
+    {
+        (RandomizerSettings settings, Logic logic, WorldIndex index, Func<string, ItemGrant> typeOf) = Randomizer();
+        Holdings held = Holdings.Starting(settings.Starting).With(index.ItemTypes.Values.Select(typeOf).Where(item => item.GrantsEquipment != "gravity_suit"));
+        Expect.False(held.Owns("gravity_suit"));
+        var world = new LogicWorld(logic, exit => index.Authored.LeadsTo(exit));
+        int easy = Reached(RandomizerDifficulty.Easy), medium = Reached(RandomizerDifficulty.Medium), hard = Reached(RandomizerDifficulty.Hard);
+        Expect.True(easy < medium && medium <= hard, $"the places reached: {easy} at EASY, {medium} at MEDIUM, {hard} at HARD");
+
+        int Reached(RandomizerDifficulty difficulty)
+        {
+            settings.Difficulty = difficulty;
+            return Traversal.Of(world, held, settings).Places.Count;
+        }
+    }
+
+    /// <summary>
     /// Holding every item, a player the settings judge reaches every room of the logic and what finishes the game: the
     /// ground an assumed fill stands on. (Holding nothing, the authored world is not finishable by the logic's
     /// techniques, as Map Rando's Basic counts on none that beat Spore Spawn with missiles.)

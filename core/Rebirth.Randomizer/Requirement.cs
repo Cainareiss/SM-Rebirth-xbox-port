@@ -96,15 +96,15 @@ public abstract record Requirement
     }
 }
 
-/// <summary>What a requirement is judged by: what the player holds, the flags reached, the settings, the room's obstacles cleared, and the room and the world it is in.</summary>
+/// <summary>What a requirement is judged by: what the player holds, the flags reached, what is counted on of the player, the room's obstacles cleared, and the room and the world it is in.</summary>
 /// <param name="Holdings">What the player holds.</param>
 /// <param name="Flags">The flags of the world reached.</param>
-/// <param name="Settings">The randomizer's settings: the techniques and strats it counts on.</param>
+/// <param name="Skill">What the difficulty counts on of the player.</param>
 /// <param name="Obstacles">The room's obstacles cleared, a bit each.</param>
 /// <param name="Room">The room; null where what is asked is of no room.</param>
 /// <param name="World">The world the room is in.</param>
 public readonly record struct Situation(
-    Holdings Holdings, IReadOnlySet<string> Flags, RandomizerSettings Settings, int Obstacles, LogicRoom? Room, LogicWorld World);
+    Holdings Holdings, IReadOnlySet<string> Flags, RandomizerSkill Skill, int Obstacles, LogicRoom? Room, LogicWorld World);
 
 /// <summary>Nothing is required.</summary>
 public sealed record Free : Requirement
@@ -133,18 +133,18 @@ public sealed record HasEquipment(string Equipment) : Requirement
     public override bool Holds(in Situation here) => here.Holdings.Owns(Equipment);
 }
 
-/// <summary>The settings count on the player knowing a technique.</summary>
+/// <summary>The difficulty counts on the player knowing a technique.</summary>
 public sealed record KnowsTechnique(string Technique) : Requirement
 {
     /// <inheritdoc/>
-    public override bool Holds(in Situation here) => here.Settings.Knows(Technique);
+    public override bool Holds(in Situation here) => here.Skill.Knows(Technique);
 }
 
-/// <summary>The settings count on the player doing a strat they name.</summary>
+/// <summary>The difficulty counts on the player doing a strat it names.</summary>
 public sealed record NotableAllowed(string Notable) : Requirement
 {
     /// <inheritdoc/>
-    public override bool Holds(in Situation here) => here.Settings.Allows(Notable);
+    public override bool Holds(in Situation here) => here.Skill.Allows(Notable);
 }
 
 /// <summary>A flag of the world has been reached: a boss beaten, a statue used.</summary>
@@ -208,16 +208,16 @@ public sealed record HasCapacity(string Amount, int AtLeast) : Requirement
     public override bool Holds(in Situation here) => here.Holdings.Capacity(Amount) >= AtLeast;
 }
 
-/// <summary>The player carries more energy than a strat's damage, as many times over as the settings ask (<see cref="RandomizerSettings.EnergyShare"/>).</summary>
+/// <summary>The player carries more energy than a strat's damage, as many times over as the difficulty asks (<see cref="RandomizerSkill.EnergyShare"/>).</summary>
 public sealed record HasEnergy(int Damage) : Requirement
 {
     /// <inheritdoc/>
-    public override bool Holds(in Situation here) => here.Holdings.TotalEnergy > Damage * here.Settings.EnergyShare;
+    public override bool Holds(in Situation here) => here.Holdings.TotalEnergy > Damage * here.Skill.EnergyShare;
 }
 
-/// <summary>A runway is long enough for the settings to count on the speed booster charging on it (<see cref="RandomizerSettings.Runway"/>).</summary>
+/// <summary>A runway is long enough for the difficulty to count on the speed booster charging on it (<see cref="RandomizerSkill.Runway"/>).</summary>
 public sealed record RunwayAtLeast(int Tiles) : Requirement
 {
     /// <inheritdoc/>
-    public override bool Holds(in Situation here) => Tiles >= here.Settings.Runway;
+    public override bool Holds(in Situation here) => Tiles >= here.Skill.Runway;
 }

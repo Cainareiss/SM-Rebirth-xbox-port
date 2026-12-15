@@ -5,7 +5,7 @@ namespace Game.Randomizer;
 /// <summary>
 /// The randomizer's settings, the data file <see cref="File"/> laid over the game by the Randomizer mod. The game's own
 /// assets hold none, so the randomizer is there only while a mod gives it: the file is the feature's switch, and its
-/// values are what a new file is randomized by. A mod's options lay other values over it (a harder set of techniques).
+/// values are what a new file is randomized by.
 /// </summary>
 [JsonSerializable]
 [JsonNaming(JsonCase.Snake)]
@@ -45,23 +45,14 @@ public sealed partial class RandomizerSettings
     /// <summary>The areas whose doors the shuffle of doors between areas keeps as they are, by the names rooms give them.</summary>
     public List<string> KeptAreas { get; set; } = [];
 
-    /// <summary>The techniques the logic counts on the player knowing, by sm-json-data's names.</summary>
-    public List<string> Techniques { get; set; } = [];
+    /// <summary>The difficulty a new file is randomized at: as the file gives it, the one the page of features begins on (#5011).</summary>
+    public RandomizerDifficulty Difficulty { get; set; }
 
-    /// <summary>The named strats of rooms the logic counts on the player doing, each "Room|Strat".</summary>
-    public List<string> Notables { get; set; } = [];
+    /// <summary>What each difficulty counts on of the player, every one of them given.</summary>
+    public Dictionary<RandomizerDifficulty, RandomizerSkill> Difficulties { get; set; } = [];
 
-    /// <summary>The fewest tiles of runway the logic counts on the speed booster charging on.</summary>
-    public int Runway { get; set; } = 33;
-
-    /// <summary>How many times over a strat's damage the logic asks the player to carry in energy.</summary>
-    public double EnergyShare { get; set; } = 1;
-
-    /// <summary>
-    /// How many times over Map Rando's timings a world of MAP gives the player to escape in, but for the share of each
-    /// timing it does not scale: Map Rando's skill preset's, as the techniques are (<see cref="EscapeTimes"/>).
-    /// </summary>
-    public double EscapeTimerMultiplier { get; set; }
+    /// <summary>What <see cref="Difficulty"/> counts on of the player.</summary>
+    public RandomizerSkill Skill => Difficulties[Difficulty];
 
     /// <summary>How many pairs of doors a world of MAP is dealt of each colour, by its name: red, green and yellow (<see cref="DoorRules.Deal"/>).</summary>
     public Dictionary<string, int> Doors { get; set; } = [];
@@ -79,25 +70,24 @@ public sealed partial class RandomizerSettings
     /// <exception cref="InvalidDataException">It names a colour no door is dealt.</exception>
     public IReadOnlyDictionary<DoorColour, int> DoorCounts() => Doors.ToDictionary(count => DoorColours.Named(count.Key), count => count.Value);
 
-    private HashSet<string>? _techniques;
-    private HashSet<string>? _notables;
-
-    /// <summary>Whether the logic counts on the player knowing <paramref name="technique"/>.</summary>
-    public bool Knows(string technique) => (_techniques ??= new HashSet<string>(Techniques, StringComparer.Ordinal)).Contains(technique);
-
-    /// <summary>Whether the logic counts on the player doing the strat <paramref name="notable"/>.</summary>
-    public bool Allows(string notable) => (_notables ??= new HashSet<string>(Notables, StringComparer.Ordinal)).Contains(notable);
-
     /// <summary>The settings the text of <see cref="File"/> <paramref name="text"/> gives.</summary>
     /// <exception cref="JsonReadException">It cannot be read.</exception>
-    /// <exception cref="InvalidDataException">It gives no attempts, seconds, share of energy or escape's multiplier.</exception>
+    /// <exception cref="InvalidDataException">It gives no attempts or seconds, or a difficulty is missing or has no share of energy or escape's multiplier.</exception>
     public static RandomizerSettings Read(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var settings = new RandomizerSettings();
         settings.Deserialize(text);
-        if (settings.Attempts < 1 || settings.Seconds <= 0 || settings.EnergyShare <= 0 || settings.EscapeTimerMultiplier <= 0)
-            throw new InvalidDataException("It gives no attempts, no seconds, no share of energy or no escape's multiplier for the randomizer to work with.");
+        if (settings.Attempts < 1 || settings.Seconds <= 0)
+            throw new InvalidDataException("It gives no attempts or no seconds for the randomizer to work with.");
+        foreach (RandomizerDifficulty difficulty in Enum.GetValues<RandomizerDifficulty>())
+        {
+            if (!settings.Difficulties.TryGetValue(difficulty, out RandomizerSkill? skill))
+                throw new InvalidDataException($"It does not give the difficulty {difficulty}.");
+            if (skill.EnergyShare <= 0 || skill.EscapeTimerMultiplier <= 0)
+                throw new InvalidDataException($"Its difficulty {difficulty} gives no share of energy or no escape's multiplier.");
+        }
+
         return settings;
     }
 }

@@ -244,11 +244,12 @@ Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#pr
   disparos. Las formas de un arma con cada conjunto de equipo, sus `variants`, se nombran por sus rayos (`wave_ice`,
   `spazer_plasma`, `hyper`), así que un mod cambia una por su nombre.
 - El aleatorizador: el `randomizer/randomizer.json` de un mod enciende la página de las funciones del aleatorizador tras
-  la dificultad, y da con qué se aleatorizan las partidas nuevas: con qué funciones empieza la página (`items`, `areas`, `map`),
-  las áreas cuyas puertas quedan como están (`kept_areas`), las técnicas y las estrategias con nombre con que cuenta la
-  lógica (`techniques`, `notables`), la pista más corta en que cuenta con cargar el Speed Booster (`runway`), cuántas
-  veces el daño de una estrategia pide que el jugador lleve en energía (`energy_share`), cuántas veces los tiempos de
-  Map Rando da a un mundo de MAP para escapar (`escape_timer_multiplier`), las capacidades con que empieza
+  la dificultad, y da con qué se aleatorizan las partidas nuevas: con qué funciones empieza la página (`items`, `areas`, `map`)
+  y en qué dificultad (`difficulty`: `easy`, `medium` o `hard`), las áreas cuyas puertas quedan como están
+  (`kept_areas`), con qué cuenta cada una de las tres dificultades (`difficulties`, con las tres: las técnicas y las
+  estrategias con nombre, `techniques` y `notables`, la pista más corta en que cargar el Speed Booster, `runway`, cuántas
+  veces el daño de una estrategia se pide que el jugador lleve en energía, `energy_share`, y cuántas veces los tiempos de
+  Map Rando da un mundo de MAP para escapar, `escape_timer_multiplier`), las capacidades con que empieza
   el jugador (`starting`), cuántos pares de puertas de cada color se reparten en un mundo de MAP (`doors`: `red`, `green`, `yellow`), y cuántas disposiciones y segundos de procesador puede tomar (`attempts`, `seconds`). Su
   lógica es el `randomizer/logic.json` a su lado, los mapas de los que saca MAP, `randomizer/maps.json` (cada mapa: el
   lugar de cada sala, `places`, como su sala y `área|columna|fila`, y adónde lleva cada salida que lleva a alguna
@@ -257,8 +258,7 @@ Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#pr
   tiempos de la huida con que se cronometra un mundo de MAP, `randomizer/escape.json` (dónde empieza, `start`, y acaba,
   `ship`, cada uno una `room`, nombrada como los mapas nombran las salas, y una `exit`, y los `ways` de cada sala de una salida a otra, `from` y `to`, en `seconds`,
   la parte que el multiplicador no escala, `unscaled`, y las condiciones de Map Rando con que vale, `requires`). El mod
-  Randomizer del propio proyecto es uno, y sus opciones son
-  conjuntos de técnicas más difíciles.
+  Randomizer del propio proyecto es uno.
 
 ## Ejemplos
 
@@ -270,5 +270,4 @@ La carpeta [`Mods`](../Mods) del repositorio propio del juego lleva tres:
   que dan solo los valores que Redux cambia. One-Shot Doors da como 1 la `health` de cada tapa de puerta roja
   (`objects/door_cap_red_<lado>.json`), así que un misil la abre.
 - **Randomizer** aleatoriza una partida nueva, desde la versión 2.0.0 del juego: su carpeta `randomizer` da la lógica,
-  los mapas y los ajustes de la página, y sus opciones **Hard** y **Medium**, conjuntos de técnicas más difíciles con
-  que cuenta la lógica.
+  los mapas y los ajustes de la página, sus tres dificultades entre ellos.

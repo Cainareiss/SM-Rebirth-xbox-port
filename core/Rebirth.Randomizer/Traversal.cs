@@ -31,7 +31,7 @@ public static class Traversal
         while (true)
         {
             // The player goes everywhere the flags raised so far let them, and raises each flag they can come back from.
-            var walk = new Walk(world, holdings, settings, flags);
+            var walk = new Walk(world, holdings, settings.Skill, flags);
             walk.From((logic.Start.Room, logic.Start.Node, 0));
             HashSet<Place> home = walk.ComingBackTo(logic.Start);
             var found = new HashSet<string>(StringComparer.Ordinal);
@@ -59,7 +59,7 @@ public static class Traversal
             return new Reached(kept, trapped, flags, walk.Rooms, walk.Left, finishes);
         }
 
-        bool Ends(HashSet<string> held) => logic.Goal.Holds(new Situation(holdings, held, settings, 0, null, world));
+        bool Ends(HashSet<string> held) => logic.Goal.Holds(new Situation(holdings, held, settings.Skill, 0, null, world));
 
         // Whether a player who finds those flags there, and then any more on the way, comes to what is asked for. What they
         // can bring back to where they are they have all of; what they cannot, they go on from, each way by itself.
@@ -74,7 +74,7 @@ public static class Traversal
                 do
                 {
                     before = next.Flags.Count;
-                    on = new Walk(world, holdings, settings, next.Flags);
+                    on = new Walk(world, holdings, settings.Skill, next.Flags);
                     on.From(next.At);
                     if (arrives(on))
                         return true;
@@ -103,7 +103,7 @@ public static class Traversal
     }
 
     /// <summary>One walk through the world with the flags raised held as they are: every place it comes to, and how.</summary>
-    private sealed class Walk(LogicWorld world, Holdings holdings, RandomizerSettings settings, HashSet<string> flags)
+    private sealed class Walk(LogicWorld world, Holdings holdings, RandomizerSkill skill, HashSet<string> flags)
     {
         /// <summary>The flags raised as it goes.</summary>
         public HashSet<string> Flags => flags;
@@ -153,7 +153,7 @@ public static class Traversal
             {
                 LogicRoom room = world.Logic.Rooms[at.Room];
                 Rooms.Add(at.Room);
-                var here = new Situation(holdings, flags, settings, at.Obstacles, room, world);
+                var here = new Situation(holdings, flags, skill, at.Obstacles, room, world);
                 // An item is taken only where its lock holds (#4931): one the game puts there only under a state of the world.
                 if (room.Items.TryGetValue(at.Node, out string? place) && world.Opens(room, at.Node, here))
                     Items.Add((at, place));

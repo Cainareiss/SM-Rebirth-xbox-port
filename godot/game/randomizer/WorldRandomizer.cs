@@ -68,7 +68,7 @@ public static class WorldRandomizer
             // A world of MAP is given the time of its own escape, as Map Rando gives it; one whose ship Mother Brain's room
             // does not lead to will not do.
             int? escapeTime = null;
-            if (chosen.Rooms == RoomRandomizing.Map && (escapeTime = escape.Hundredths(leadsTo, settings)) is null)
+            if (chosen.Rooms == RoomRandomizing.Map && (escapeTime = escape.Hundredths(leadsTo, settings.Skill)) is null)
                 continue;
 
             IReadOnlyDictionary<string, string>? items = index.ItemTypes;

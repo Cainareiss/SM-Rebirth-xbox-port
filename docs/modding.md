@@ -246,10 +246,11 @@ find newer versions in your repository.
   `spazer_plasma`, `hyper`), so a mod changes one by its name.
 - The randomizer: a mod's `randomizer/randomizer.json` switches on the page of the randomizer's features after the
   difficulty, and gives what new files are randomized by: which features the page begins with (`items`, `areas`,
-  `map`), the areas whose doors stay as they are (`kept_areas`), the techniques and named strats the logic counts on
-  (`techniques`, `notables`), the shortest runway it counts on charging the speed booster on (`runway`), how many times
-  over a strat's damage it asks the player to carry in energy (`energy_share`), how many times over Map Rando's
-  timings a world of MAP gives the player to escape in (`escape_timer_multiplier`), the capacities a player begins with
+  `map`) and on which difficulty (`difficulty`: `easy`, `medium` or `hard`), the areas whose doors stay as they are
+  (`kept_areas`), what each of the three difficulties counts on (`difficulties`, all three given: the techniques and named
+  strats, `techniques` and `notables`, the shortest runway to charge the speed booster on, `runway`, how many times
+  over a strat's damage the player is asked to carry in energy, `energy_share`, and how many times over Map Rando's
+  timings a world of MAP gives the player to escape in, `escape_timer_multiplier`), the capacities a player begins with
   (`starting`), how many pairs of doors a world of MAP is dealt of each colour (`doors`: `red`, `green`, `yellow`), and how many layouts and seconds of processor time it may take (`attempts`, `seconds`). Its logic is
   `randomizer/logic.json` beside it, the maps MAP draws from `randomizer/maps.json` (each map: every room's place,
   `places`, as its room and `area|column|row`, and where every exit that leads anywhere leads, `leads`, each as
@@ -258,8 +259,7 @@ find newer versions in your repository.
   are not its own, as rows of `#` and `.` parted by `/`), and the escape's timings a world of MAP is timed
   by, `randomizer/escape.json` (where it begins, `start`, and ends, `ship`, each a `room`, named as the maps name rooms, and an `exit`, and each room's
   `ways` from one exit to another, `from` and `to`, in `seconds`, the share the multiplier does not scale, `unscaled`,
-  and Map Rando's conditions it holds under, `requires`). The project's own Randomizer mod is one, its options harder
-  sets of techniques.
+  and Map Rando's conditions it holds under, `requires`). The project's own Randomizer mod is one.
 
 ## Examples
 
@@ -271,4 +271,4 @@ The game's own repository's [`Mods`](../Mods) folder holds three:
   Redux changes. One-Shot Doors gives each red door cap's `health` as 1 (`objects/door_cap_red_<side>.json`), so one
   missile opens it.
 - **Randomizer** randomizes a new file, from game version 2.0.0: its `randomizer` folder gives the logic, the maps and
-  the page's settings, and its options **Hard** and **Medium** harder sets of techniques for the logic to count on.
+  the page's settings, its three difficulties among them.
