@@ -134,7 +134,6 @@ instead, and a trace that needs refreshing is regenerated from its movie and the
 | 13% Speed Booster | `csharp/test-fixtures/replay-traces/low-13-percent` |
 | 100% | `csharp/test-fixtures/replay-traces/full-100-percent` |
 | lowc (contributed) | `csharp/test-fixtures/replay-traces/lowc` |
-| Samus drunk (contributed) | `csharp/test-fixtures/replay-traces/samus-drunk` |
 | Grapple speed keep | `csharp/test-fixtures/replay-traces/grapple-speed-keep` |
 | Green Brinstar floor clip | `csharp/test-fixtures/replay-traces/green-brinstar-floor-clip` |
 | Ridley showcase | `csharp/test-fixtures/replay-traces/ridley` |
