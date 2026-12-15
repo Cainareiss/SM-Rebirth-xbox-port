@@ -74,7 +74,8 @@ def main() -> int:
         host = "windows-x86_64" if os.name == "nt" else "linux-x86_64"
         tools = pathlib.Path(os.environ["ANDROID_NDK_ROOT"]) / "toolchains/llvm/prebuilt" / host / "bin"
         suffix = ".exe" if os.name == "nt" else ""
-        clang(out, [str(tools / f"clang++{suffix}"), "--target=aarch64-linux-android24"], str(tools / f"llvm-ar{suffix}"), shared=False)
+        # The level .NET's own linux-bionic build links for.
+        clang(out, [str(tools / f"clang++{suffix}"), "--target=aarch64-linux-android21"], str(tools / f"llvm-ar{suffix}"), shared=False)
     return 0
 
 

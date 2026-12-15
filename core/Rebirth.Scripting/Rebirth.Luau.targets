@@ -15,6 +15,9 @@
   <ItemGroup Condition=" '$(PublishAot)' == 'true' ">
     <NativeLibrary Include="$(LuauStatic)" />
     <DirectPInvoke Include="rebirth_luau" />
+    <!-- Luau is C++, whose own library the linker is told of. -->
+    <LinkerArg Condition=" '$(LuauPlatform)' == 'android' " Include="-lc++_static -lc++abi" />
+    <LinkerArg Condition=" '$(LuauPlatform)' == 'linux' " Include="-lstdc++" />
   </ItemGroup>
   <ItemGroup Condition=" '$(PublishAot)' != 'true' ">
     <None Include="$(LuauOutput)$(LuauShared)" Link="$(LuauShared)" CopyToOutputDirectory="PreserveNewest" Visible="false" />

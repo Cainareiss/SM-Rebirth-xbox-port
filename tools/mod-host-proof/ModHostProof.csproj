@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Proves the host of mods' code apart from the game (#4973): README in Program.cs. -->
+  <!-- Proves the host of mods' code apart from the game (#4973): its usage is in Program.cs. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -15,4 +15,12 @@
     <None Include="waver.luau" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Import Project="../../core/Rebirth.Scripting/Rebirth.Luau.targets" />
+  <!-- As in godot/Engine.csproj: the linker is handed these by unquoted paths, which a space in a user's folder breaks. -->
+  <Target Name="QuoteNativeLibrariesWithSpaces" AfterTargets="SetupOSSpecificProps" Condition=" '$(GodotTargetPlatform)' == 'android' ">
+    <ItemGroup>
+      <_SpacedNativeLibrary Include="@(LinkerArg)" Condition=" $([System.String]::Copy('%(Identity)').Contains(' ')) and Exists('%(Identity)') " />
+      <LinkerArg Remove="@(_SpacedNativeLibrary)" />
+      <LinkerArg Include="@(_SpacedNativeLibrary->'&quot;%(Identity)&quot;')" />
+    </ItemGroup>
+  </Target>
 </Project>
