@@ -24,7 +24,7 @@ public sealed partial class RandomizerSettings
     public const string EscapeFile = "randomizer/escape.json";
 
     /// <summary>Whether the page of features begins with items randomized.</summary>
-    public bool Items { get; set; } = true;
+    public bool Items { get; set; }
 
     /// <summary>Whether the page of features begins with the doors between areas shuffled; not with <see cref="Map"/> (<see cref="RoomsAtFirst"/>).</summary>
     public bool Areas { get; set; }
