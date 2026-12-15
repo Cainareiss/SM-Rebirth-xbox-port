@@ -1,6 +1,6 @@
 # Godot architecture
 
-This is the design guide for the v1.0.0 Godot game. [The v1.0.0 manifesto](v1.0.0-manifesto.md) states the goal and
+This is the design guide for the game. [The v1.0.0 manifesto](v1.0.0-manifesto.md) states the goal and
 the rules; this document says how the project is built. Where they disagree, the manifesto wins.
 
 The game is written new in Godot. The old C# code is reference material for what the game does: what the asset
@@ -56,6 +56,9 @@ a person describing the game to someone would never mention it. Add it here when
 ## Project layout
 
 - The project is `godot/`. It has no references to the old code.
+- What the game shares with the asset extractor and the map maker, and needs no Godot, is beside it in `core/`: exact
+  numbers, the classes of the data files and how they are read (`Rebirth.Core`), and the randomizer's logic
+  (`Rebirth.Randomizer`). The game links them in.
 - It has three layers: `engine/` (a game engine with nothing of Super Metroid in it), `game/` (Super Metroid in
   code, built on the engine, including its compatibility layer) and `assets/` (Super Metroid's art, audio and room
   layouts as plain, neutral, editable files). `engine/` never references `game/`.
@@ -328,8 +331,7 @@ it is remembered.
   or duplicates a press.
 - The pointer is part of an update's input (`GameInput.Pointer`, #4627): the pixel of the display it stands in, whether
   it moved to another since the update before, whether it was pressed, whether it asked to go back, and its wheel's
-  steps. A mouse drives it first, and a touch screen's taps come to it as the mouse's (Godot's own turning of touches
-  into clicks); touch controls are built on it too (#4814). Nothing reads a mouse or a touch but the device source
+  steps. A mouse drives it first, and a touch screen's taps come to it from the device source, below; touch controls are built on it too (#4814). Nothing reads a mouse or a touch but the device source
   (`DeviceInputSource`); everything else reads the pointer, so a recording plays it as a player does.
 - What the pointer is over is found from the layout that draws it: the item that lays a choice out says which choice
   stands at the pointer, the pointer being carried into the item's own coordinates through every transform between
@@ -518,10 +520,10 @@ placed from the `ShownView` and fills the display, not the standard screen.
   have, in the one whose `locale` is nearest the device's. This game's makers share those words, which the extractor
   gives in every language it makes (`--setup-words`), and how the extractor's counts are shown
   (`Game.ExtractorAssets`): its Android build makes them on the device from the ROM the player chooses
-  (`Game.RomAssets`); its Windows build has the extractor's program shipped beside it make them
-  (`Game.ExtractorProgramAssets`), and carries nothing of the extractor itself. The Android game is compiled ahead of
-  time to native code (Godot's linux-bionic export, `Engine.csproj`), so the making runs as fast as the device allows,
-  and is built without the checks and tools, which run on a computer alone (#4778). A picture is stored once, with every
+  (`Game.RomAssets`); its Windows and Linux builds have the extractor's program shipped beside them make them
+  (`Game.ExtractorProgramAssets`), and carry nothing of the extractor itself. Every exported game is compiled ahead of
+  time to native code (`Engine.csproj`), Android's as Godot's linux-bionic export, so the making there runs as fast as the
+  device allows, and is built without the checks and tools, which run in the editor's builds alone (#4778, #4865). A picture is stored once, with every
   flip and rotation of it, in a file named by an id of what it shows, whatever names show it; the names, each with its
   file's id and the turn that makes what it shows from the file, are one file at the root (`pictures.json`), which the
   game reads whole as its first library is made and asks every picture through, reading the file turned as the name
@@ -553,8 +555,9 @@ placed from the `ShownView` and fills the display, not the standard screen.
   are laid (`Engine.Content.AssetTree`, #4883): the one file every path reads, and every data file's values laid key by
   key, are worked out then and held, and nothing is looked for on the disk to know what a path reads while the game
   runs; a library reads the tree as it was when made. The session lays them before anything is read (`GameSession.LayMods`), and again whenever the mods or TAS SYNC
-  change (`ShownSettings.Apply`); while play is held to the game's own, a mod with any file the game does not name as
-  look or sound alone (`GameDefinition.IsLookOrSound`) is not laid. A check, a recording played and a capture play
+  change (`ShownSettings.Apply`); while play is held to the game's own, what changes play is not laid: a mod's
+  own files, and each of its options, are judged apart, and a part with any file the game does not name as look or sound
+  alone (`GameDefinition.IsLookOrSound`) is left out. A check, a recording played and a capture play
   with no mods (`InstalledMods.None`). Music packs (`music/<piece>.pcm`, `.wav`), RetroArch shader packs
   (`filters/`), Samus's sprite sets and languages are mods, each reached that way and no other: a SpriteSomething
   sheet imported on the MODS page is made into a sprite set's mod (`SamusSpriteImport`), and a RetroArch shader
@@ -592,12 +595,16 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   window by whole multiples only. Nothing is scaled down. The window may be any shape: it is scaled by the
   largest whole multiple at which the standard screen fits whole, so the window's short side always shows all of
   it, and each side shows as much more as the window has room for at that scale (`GameLoop.ScreenFor`): the long
-  side a good deal more, the short side the few rows or columns a whole multiple leaves over. The standard screen
+  side a good deal more, the short side the few rows or columns a whole multiple leaves over. Filling the screen at the
+  game's asking, it shows what a window of the size the player chose would, at the largest whole scale the screen holds,
+  the rest of the screen padded (`GameLoop.FitScreen`). The standard screen
   stands in the display's middle; this game's HUD keeps to the display's top. The camera sees the standard screen's size whatever the display's, so play is the same in
   every window; the room in play shows more of itself about the camera's view (Presentation, "The display").
 - Textures are unfiltered.
 - Godot's physics rate is sixty per second; that tick is the game's update.
-- Godot's generated `.godot/` folder and `assets/` are git-ignored. Everything else in `godot/` is committed.
+- Godot's generated `.godot/` and `android/` folders, the engine fetched for exports (`.rebirth-engine/`), `assets/`, and
+  what the game writes beside itself when run (saves, mods, options, diagnostics) are git-ignored. Everything else in
+  `godot/` is committed.
 - The project was created on Godot 4.7.2 (.NET build) and targets .NET 10, the newest of each when it was made. It
   uses Godot's Compatibility renderer, which is all a pixel game of flat images needs. On a computer the game may be
   drawn with another (`Engine.Core.Renderer`): the player's RENDERER chooses OpenGL, Direct3D 11 through ANGLE, Vulkan
@@ -609,7 +616,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   of the game runs, so the choice is written in a file of Godot's settings that it reads then, and the game started
   with another than one newly chosen starts again at once with it. One chosen in the menu, on the Display page that
   GRAPHICS opens, is used from the next start: the page says so, and its RESTART starts the game again at once.
-- The project, its one C# assembly and its root namespace are all named `Engine`. Inside that namespace Godot's own
+- The project, the C# assembly Godot loads and its root namespace are all named `Engine`. Inside that namespace Godot's own
   `Engine` and `Input` classes are written `Godot.Engine` and `Godot.Input`.
 - The game to run is named by the project setting `engine/game_definition`. With none set, the program prints the
   error and exits with a failing code.
@@ -619,8 +626,8 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 - The Godot project is built and run from the command line without opening the editor. `godot/build.ps1` builds it
   and `godot/check.ps1` builds it and then runs its checks; they are the only way the agent builds or checks.
   The glitch checks' fixtures come through Git LFS, which a clone skips; the README says how to fetch them.
-  `build.ps1` builds nothing when the assembly is newer than the project file and every C# source under `engine/`
-  and `game/`, and those are the sources it was last built from: a check or a movie on unchanged code starts at once.
+  `build.ps1` builds nothing when the project file and every source under `engine/`, `game/` and `core/` are as they were
+  when the last build began: a check or a movie on unchanged code starts at once.
 - The build also fails on what compiles and still cannot load in the editor (`godot/check-editor-types.ps1`, run by
   `build.ps1`): a class made in the editor (`[Tool]`) whose exported property is of a script type that is not made
   there. The editor hands such a property a placeholder it cannot take and reports an invalid cast. The owner's rule:
@@ -647,8 +654,8 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   modes), and `TempAssets` (a throwaway assets folder the check writes its own files into).
 - The checks' objects are not in the scene tree. The few things that work only inside it, such as playing sound,
   are put under `TestRunner.Stage` for the length of the check.
-- What needs a window is not checked this way and has not been run: drawing, the device input source, and the
-  editor opening the project. Opening a window or the editor uses the graphics card; ask first.
+- What needs a window is not checked this way: drawing, the device input source, and the editor opening the project. How
+  something is drawn is looked at in pictures the capture scene takes of the game (`game/tests/fx_shots.tscn`).
 - A check builds the smallest scene that shows the behaviour and asserts what the player would observe. It does not
   assert internal fields, and nothing is made public for it.
 - A failure anywhere prints the full error and ends the process with a failing exit code. No dialogs, in the game
@@ -662,7 +669,7 @@ Super Metroid in it.
 
 ## Build order
 
-The work is done in this order. Each stage's types are in [the type system](godot-types.md).
+The game was built in this order, and what is added to it goes by the same reasoning. Each stage's types are in [the type system](godot-types.md).
 
 1. Remove the old-code instructions from AGENTS.md (#2579).
 2. **Foundation:** the project and its settings, the build and check scripts, the shared values, `ContentLibrary`,
@@ -682,26 +689,23 @@ The work is done in this order. Each stage's types are in [the type system](godo
 8. **Bosses:** every boss, its encounter and its room's sequence.
 9. **Screens:** the engine's message box, map view, saving and options, then this game's HUD, pause screen and menus.
 10. **Cinematics and the rest:** title and demos, intro, Ceres, the escape, ending and credits.
-11. **Export** for Windows.
+11. **Export** for Windows, Linux and Android.
 
 In every stage the engine part is built first, checked with stand-in content, and only then used by the game part.
 If building a thing of this game shows the engine is missing something any game would want, the engine gets it
 first.
 
 Each asset format is defined, and documented beside `ContentLibrary`, in the stage that first needs it, and the
-asset extractor is changed to write it in that same stage. That is the one place v1.0.0 work touches the old
-repository's code: the extractor's output, and whatever small change lets the extractor read a value it needs.
+asset extractor is changed to write it in that same stage. That is the one place work on the game touches the old
+code: the extractor's output, and whatever small change lets the extractor read a value it needs.
 The extractor reads the old code's definitions, and of the old code only what it reaches is kept; the rest went
 with the Classic game (the manifesto's section 1). A value typed where it could have been read from the old code is
 not a defect, so long as it is right. The room generator (`tools/godot-rooms`) does not read the old code: what it
 took from the old room definitions is kept in `legacy-definitions.json` beside it, as they read when it was frozen
 (#4764), as `tools/movie-trace/cartridge-tables.json` keeps the cartridge's tables. Of the old code, the text checks
-beside it read only the names of its sounds, music and messages.
+beside it read the names of its sounds, music and messages, and its constants (`check_value_kinds.py`).
 
 Sound is added with each stage's things; `SoundRequests` and `AudioDirector` are built in stage 4.
-
-The project is ready for replay testing when every item in the type system's section 10 exists and the game can be
-played from the title to the credits. The owner decides when that is so.
 
 **Why, and extending it.** The order is: prove the risky ideas, then build each engine system before the game
 things that use it, working outward from the player. That way every piece of Super Metroid lands on an engine part
@@ -717,20 +721,18 @@ it in the game.
 2. **Design it.** Describe the scenes, nodes, states, colliders and resources. Check it against the manifesto's
    test and this document. If it mirrors the old code's class list or object count, redesign.
 3. **Build it** from that design, not from the old code's files.
-4. **Confirm it** with a focused check of what the slice does. Not with a recorded movie: the replays are off
-   limits until the owner opens testing (manifesto, section 4).
+4. **Confirm it** with a focused check of what the slice does, and, where it touches play, with the recorded movies
+   that reach it (Checking parity).
 5. **Report** what the slice does, how it is built, each original structure that was not carried over, and each
    quirk kept and where it lives. Anything the slice still does differently from the old game is not part of a
-   finished slice: each such difference gets its own ticket in the v1.0.0 milestone (AGENTS.md, "Full parity with
-   the cartridge is required").
+   finished slice: each such difference gets its own ticket.
 
 ## Checking parity
 
-Replay testing does not start until the owner says the project is architected and ready for it. Until then the
-agent does not run the movies, read their traces, build replay tooling, or let them influence the design.
-
-Once the owner opens it, the recorded movies are replayed through the Godot game from their inputs and compared on
-observable results (manifesto, section 4). A mismatch is investigated from the observable that differs; the fix is
+The recorded movies are played through the game from their inputs (`godot/movie.ps1`) and compared with the cartridge on
+observable results, update by update ([SMV gameplay parity](smv-gameplay-parity.md)). The owner opened testing with them
+on 2026-11-27: "All movies need to pass and these are the movies by which we judge that the rule #1 parity is
+maintained". A mismatch is investigated from the observable that differs; the fix is
 in the new design, not a step back toward the original's structure.
 
 ## Open decisions

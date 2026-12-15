@@ -39,9 +39,9 @@ with comments allowed.
 ## Sounds
 
 A sound is named for the old game's sound it is: the library it is in ("samus_", "enemy_" or "room_") and its name
-there, in lower case with underscores. A piece of music is named for the old track. The sound "silence" is a
-moment of nothing: a channel sounds one thing at a time, so asking for it on the channel of a sound that goes on and
-on is how that sound is stopped. `tools/godot-rooms/check_audio.py` lists any name the project asks for that is none
+there, in lower case with underscores. A piece of music is named for the old track. A sound that
+goes on and on is stopped by asking for a stop, which is asked for as a sound is and waits its turn as one: a library's
+own (`samus_stop`, `enemy_stop`, `room_stop`), or one for a single sound of it (`samus_stop_spin_jump`). `tools/godot-rooms/check_audio.py` lists any name the project asks for that is none
 of these, and `check_words.py` does the same for the game's words.
 
 ## Room layouts
@@ -105,16 +105,19 @@ the tree the game reads whole as it starts (`AssetTree`, #4883) does not hold it
 ## Mods
 
 A mod (#4860) is a folder of files that lie at the paths the assets tree's do, with its manifest, `mod.json`, at its
-top: `{ "id", "name", "version", "author", "description", "game_versions", "source" }` (`ModManifestData`). The id is
+top: `{ "id", "name", "version", "author", "description", "game_versions", "source", "options", "tags", "previews" }`
+(`ModManifestData`), the last three optional: `options` are the parts of it switched on their own,
+`{ "id", "name", "description", "on" }` each (`ModOptionData`), whose files lie in the mod's `options/<id>/`; `tags` the
+words it is found by; `previews` the paths in it of its preview pictures. The id is
 lower-case letters, figures, `-` and `_`, beginning with a letter or figure; a name and a version are given; the
 description is optional; `game_versions` is the range of game versions it is made for, as NuGet writes one; `source`,
 where given, is the GitHub repository, `owner/repository`, whose `Mods` folder holds it. A mod imported is a zip of that
 folder, its manifest at the top of the zip or of its one folder. A GitHub repository holds its mods in a folder `Mods`
 at its top: its version manifest, `Mods/mods.json`, is `{ "mods": { id: { "name", "author", "description", "versions":
-{ version: range } } } }` (`ModRepositoryData`), and a version's files are in `Mods/<id>/<version>/`, with no manifest of
+{ version: range }, "options", "tags", "previews" } } }` (`ModRepositoryData`), and a version's files are in `Mods/<id>/<version>/`, with no manifest of
 their own: installing one writes its manifest from the version manifest, its source the repository. A mod installed lies
 in a folder named for its id in the player's `mods` folder, and `installed.json` beside them lists them in the player's
-order, with the repositories the player added: `{ "mods": [ { "id", "on" } ], "sources": [ "owner/repository" ] }`
+order, with the repositories the player added: `{ "mods": [ { "id", "on", "options": { id: on } } ], "sources": [ "owner/repository" ] }`
 (`InstalledModsData`). The folders of the mods switched on are laid over the tree
 (`ContentLibrary.LayOver`): a file is read from the first that holds it, and a data file key by key through every object,
 the first to give a key giving its value, a key given as `null` null, and a key none gives the tree's (`JsonLayers`).

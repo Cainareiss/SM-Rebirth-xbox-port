@@ -33,6 +33,8 @@ g++ -o lsmv_capture.exe lsmv_capture.o lsnes/bsnes/obj/*.o zlib-objects/*.o ^
 pwsh -File tools/regenerate-replay-trace.ps1 -Movie MOVIE -Rom ROM -Name low-13-percent -Capture lsmv_capture.exe
 ```
 
+Build the compactor first, once: `pwsh -File tools/build.ps1 tools/replay-trace-compactor/ReplayTraceCompactor.csproj`.
+
 It extracts the movie's frames with `lsmv-extract.py`, runs this adapter, the converter
 and the trace compactor (`tools/replay-trace-compactor`) in a temporary directory, replaces the committed trace, and
 deletes the full capture once the compactor has verified it; see

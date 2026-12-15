@@ -86,7 +86,8 @@ an earlier rule's meaning.
   an empty latch.
 - **Held input in door music waits.** The music-wait upload consumes no input, but
   each of its NMIs latches the controller. The last such read is retained as
-  `hardwareWaitLatch` and applied before the next update without a dispatch.
+  `hardwareWaitLatch`, and the buttons newly pressed on the next update (`pressed`), which the game is played
+  with, are checked against it.
 - **Upload tails.** When `SendAPUData` returns late in a frame, the rest of the
   same dispatch's prologue (HDMA objects, layer blending, RNG) can overrun into one
   more accepted NMI before the door function runs. `$0617` is already clear, but no
@@ -118,8 +119,10 @@ an earlier rule's meaning.
   which precedes `CommonBootSection`, so like a power-on movie's first record it is
   read but not compared.
 - **Snapshot starts.** A movie that starts from an embedded snapshot imports that
-  snapshot once (including any pause menu, boss, projectile and global clock state
-  it holds); the replay then runs on converted input alone.
+  snapshot once, and the replay then runs on converted input alone. What it does not carry is listed in
+  `MovieStart.NotCarried`: shots in flight, what the enemies have launched, broken blocks, a door still under
+  way, and where a pause's selector and map are. A snapshot with Samus in another state than standing at rest
+  is refused.
 
 ## Replay trace storage
 
@@ -161,6 +164,10 @@ Produce or refresh a trace with one command:
 ```text
 pwsh -File tools/regenerate-replay-trace.ps1 -Movie MOVIE -Rom ROM -Name NAME -Capture CAPTURE_EXE
 ```
+
+Build the compactor first, once: `pwsh -File tools/build.ps1 tools/replay-trace-compactor/ReplayTraceCompactor.csproj`.
+A trace that does not begin with its movie also needs `-StartFrame`, the movie's frame it begins at (`startFrame` in its
+`updates.json`): `grapple-speed-keep` begins at 323.
 
 It runs the native capture (`CAPTURE_EXE` is the built adapter for the movie's format, see
 `tools/smv-native-capture` and `tools/lsmv-native-capture`), the converter and the trace

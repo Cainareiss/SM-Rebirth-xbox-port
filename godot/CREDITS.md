@@ -4,7 +4,7 @@
 
 Super Metroid Rebirth writes its menus' words in these fonts. Each is shipped with every file of its archive, in
 `game/fonts/`; the changes made to each are listed in its `changes.txt` (a ">", the accented capitals of the western
-languages, and an apostrophe or a colon where it had none, #4819, #4834).
+languages, and punctuation, brackets and an up arrow where it had none, #4819, #4834).
 
 - "Super Metroid (Large) (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2384938, licensed under
   a Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
@@ -38,6 +38,36 @@ its licence in `game/sprites/spritesomething/`, and colours it by SpriteSomethin
 
 - [SpriteSomething](https://github.com/Artheau/SpriteSomething/) by Artheau & Mike Trethewey, licensed under
   CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Maps and options
+
+The maps of the explored areas follow [VARIA Randomizer](https://github.com/theonlydude/RandomMetroidSolver)'s, whose map
+files the asset extractor carries with their licence (`extractor/SuperMetroid.AssetExtraction/Frontend/Map/Varia/`),
+copyright (c) 2022 dude & flo and others, MIT licence. Hard mode and the options marked as VARIA's in the README follow it
+too.
+
+The Redux mod (`Mods/redux/`) follows Super Metroid Redux by ShadowOne333.
+
+## Sound
+
+The sounds and music made from the player's ROM are written by OggVorbisEncoder
+(https://github.com/SteveLillis/.NET-Ogg-Vorbis-Encoder), a managed port of libvorbis's encoder, copyright (c) 2016 Steve
+Lillis, MIT licence, kept with two defects fixed in `extractor/OggVorbisEncoder/`.
+
+VARIA's map files and OggVorbisEncoder are each under this licence:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+> documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+> rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+> persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+> Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+> WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+> COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Randomizer
 

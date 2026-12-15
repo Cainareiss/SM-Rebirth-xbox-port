@@ -14,8 +14,9 @@ The repository holds no part of the game's own pictures, sounds or data. You mak
 - the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Godot 4.7.2, the .NET edition](https://godotengine.org/download/archive/4.7.2-stable/). The standard edition
   cannot open the project, which is written in C#.
-- a **Super Metroid Japan/USA NTSC v1.0 ROM** (`.smc` or `.sfc`), unheadered or with a 512-byte copier header. ZIP
-  archives, PAL images, other revisions and patched ROMs are not supported.
+- a **Super Metroid Japan/USA NTSC v1.0 ROM** (`.smc` or `.sfc`), unheadered or with a 512-byte copier header. PAL
+  images, other revisions and patched ROMs are not supported. The game itself takes a ZIP holding the ROM; the extractor
+  run by hand, as here, does not.
 
 ### Steps
 
@@ -38,7 +39,7 @@ Then open the project in the Godot editor: import `godot/project.godot` from the
 `Godot_v4.7.2-stable_mono_win64.exe --path godot -e`. Press F5 to run the game.
 
 Step 3 prints a line of JSON for each step of its progress and ends with exit code 0. Afterwards, `godot/assets` holds
-folders such as `rooms`, `samus` and `tiles`, about 47,000 files in all. Exit code 4 means the file is not the
+folders such as `rooms`, `samus` and `tiles`, about 15,000 files in all. Exit code 4 means the file is not the
 supported ROM.
 
 ### What to expect in the editor
@@ -70,7 +71,7 @@ stops the game at start with an error naming it.
 ### Making the assets again
 
 The assets are made by the extractor as the checkout has it. After pulling a change to the extractor (anything
-under `extractor`), run steps 2 and 3 again.
+under `extractor`, or under `core`, which it is built with), run steps 2 and 3 again.
 
 `godot/assets.ps1` does steps 2 and 3 in one command, from the ROM beside the main checkout (`Super Metroid.smc`),
 and stops at once without one. With `-IfStale` it makes them only when the extractor's sources have changed since.

@@ -17,6 +17,9 @@ Regenerate a committed trace with:
 pwsh -File tools/regenerate-replay-trace.ps1 -Movie MOVIE -Rom ROM -Name NAME -Capture ridley_capture.exe
 ```
 
+The compactor is built first (`pwsh -File tools/build.ps1 tools/replay-trace-compactor/ReplayTraceCompactor.csproj`),
+and a trace that does not begin with its movie needs `-StartFrame` too (`grapple-speed-keep`: 323).
+
 It runs this adapter, `../convert-smv-updates.py` and the trace compactor
 (`tools/replay-trace-compactor`) in a temporary directory, replaces `csharp/test-fixtures/replay-traces/NAME`, and deletes the
 full capture once the compactor has verified the trace; a failed step keeps it for
@@ -94,5 +97,9 @@ from zero. When the clear follows another dispatch under the same controller rea
 game-over menu jumps into the boot without waiting for NMI), the post-boot dispatch
 becomes its own update with no checkpoint of its own: its predecessor's
 `expectedRecord` is null. A power-on movie's first dispatch must show the clear.
+
+Manifest v8 is what the converter writes now: it adds `startFrame`, the movie's frame a trace begins at where that is not
+the movie's start, and `consoleResets`, the reads of each reset made in the movie. The committed traces are v7 and v8.
+
 Snes9x opens a movie's start state with `gzdopen`, so an uncompressed reset-start SRAM
 or snapshot is read as-is.

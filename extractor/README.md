@@ -10,7 +10,8 @@ remains of it here is what the extractor reaches; the rest is in the repository'
 
 ## Projects
 
-`Extractor.slnx` holds them all:
+`Extractor.slnx` holds them all. Each but the generator is built with the shared core (`core/Rebirth.Core`), the classes
+of the files the game reads:
 
 | Project | What it is |
 | --- | --- |
@@ -26,11 +27,13 @@ remains of it here is what the extractor reaches; the rest is in the repository'
 Build with `pwsh -File tools/build.ps1` from the repository's root. To make the Godot project's assets from this
 checkout's extractor, run `pwsh -File godot/assets.ps1` ([setting up the Godot project](../godot/README.md)).
 
-The extractor needs the unheadered Japan/USA v1.0 ROM (SHA-256
-`12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72`); with another it stops, naming the difference.
+The extractor needs the Japan/USA v1.0 ROM (SHA-256
+`12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72`, without a copier header; one with a 512-byte header is
+taken too, the header passed over). With another file it stops with exit code 4.
 
 ## Test fixtures
 
-`csharp/test-fixtures/` holds the recorded movies and their compact traces, which the Godot movie runs play
-(`godot/movie.ps1`, [SMV gameplay parity](../docs/smv-gameplay-parity.md)), and the native captures the Godot glitch
-checks compare against. They are kept in Git LFS.
+`csharp/test-fixtures/` holds the recorded movies' compact traces and most of the movies (two are in
+`glitch-demos/converted`), which the Godot movie runs play
+(`godot/movie.ps1`, [SMV gameplay parity](../docs/smv-gameplay-parity.md)), and some of the native captures the Godot
+glitch checks compare against, the rest of which are in `godot/game/tests/glitches/fixtures`. All are kept in Git LFS.

@@ -1,6 +1,6 @@
 ---
 name: snes9x-movie-checkpoints
-description: Inspect Snes9x 1.43 SMV movies and export deterministic native WRAM checkpoints for cartridge-vs-port diagnostics. Use for supplied SMV recordings, recorded glitch techniques, or native input/state comparison; do not reach for Windows UI automation merely to play a movie.
+description: Inspect Snes9x 1.43 SMV movies and export deterministic native WRAM checkpoints for comparing the game with the cartridge. Use for supplied SMV recordings, recorded glitch techniques, or native input/state comparison; do not reach for Windows UI automation merely to play a movie.
 ---
 
 # Snes9x movie checkpoints
@@ -22,8 +22,11 @@ Super Metroid technique.
    `scripts/Export-Snes9xMovieCheckpoints.ps1` with the original ROM, the supplied
    matching capture build, and those frame numbers. Read room/state/position words
    from the resulting `frame-N.wram` files to narrow the interesting interval.
-   Use the 1.43 capture build for v1 and the 1.51 capture build for v4/v5; a movie
-   must be replayed by the emulator generation that recorded its snapshot format.
+   A movie must be replayed by the emulator generation that recorded its snapshot format,
+   which the movie's header version alone does not say: inspect the embedded snapshot. v1
+   takes the 1.43 capture build; v4 and v5 take the 1.51 build, or the Snes9x 1.60 adapter
+   (`tools/smv-native-capture/`) where the snapshot is newer, as the supplied v5 Ridley
+   movie's (version 11) is.
 3. Export every frame only across the narrowed interval. An intermediate checkpoint
    for frame N is native state immediately before controller sample N. These
    checkpoints intentionally use independent shortened copies and can locate the
@@ -32,7 +35,7 @@ Super Metroid technique.
    That terminal checkpoint must play the original, unmodified SMV through its end
    and capture native state after the final recorded frame. Never substitute an
    earlier shortened checkpoint for this terminal result.
-5. Build the smallest deterministic port fixture from one native checkpoint and
+5. Build the smallest deterministic fixture of the game from one native checkpoint and
    the movie's recorded inputs. Compare exact fields relevant to the report.
 
 The known capture build accepts:
@@ -52,12 +55,11 @@ build must save after full playback rather than at a pre-frame boundary.
 
 - Treat the ROM, SMV, gzip snapshots, and extracted WRAM as private diagnostic
   fixtures. Keep them in ignored/temp storage and never commit or publish them.
-- Do not infer native expectations from port output. Checked-in evidence may contain
+- Do not infer native expectations from the game's output. Checked-in evidence may contain
   controller inputs, hashes, addresses, and numeric expectations derived from the
   native checkpoints.
 - Inspection and checkpoint export accept SMV v1, v4, and v5 with one recorded
-  controller. Select a compatible capture executable: Snes9x 1.43 for v1, or the
-  Snes9x 1.51 capture build for v4/v5.
+  controller. Select the capture executable by the embedded snapshot, as step 2 says.
 - Preserve the supplied movie unchanged. The exporter creates shortened copies in
   its own output directory only for intermediate divergence checkpoints.
 - Preserve the canonical ROM unchanged. A snapshot-name compatibility copy belongs
