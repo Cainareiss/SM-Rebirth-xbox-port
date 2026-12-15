@@ -310,6 +310,39 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        // The pause map's map stations, as the cartridge's pause map marks them (#4801).
+        ("pausemap_t4801_mapped", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 150),
+        ("pausemap_t4801_allexplored_brinstar", "res://game/rooms/brinstar/big_pink.tscn", "-", -1, -1, Facing.Right, false, 150),
+        // Samus's visor light at its default, at its least and at none, which puts her beam out (#4738).
+        ("visor_t4738_set-visor_light=70", "res://game/rooms/brinstar/dachora.tscn", "ToDachoraEnergyRefill", -1, -1, Facing.Right, false, 60),
+        ("visor_t4738_set-visor_light=5", "res://game/rooms/brinstar/dachora.tscn", "ToDachoraEnergyRefill", -1, -1, Facing.Right, false, 60),
+        ("visor_t4738_set-visor_light=0", "res://game/rooms/brinstar/dachora.tscn", "ToDachoraEnergyRefill", -1, -1, Facing.Right, false, 60),
+        // What a start after one that ended drawing a shader shows (#4970), in English and French.
+        ("shadercrash_t4970", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("shadercrash_t4970_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        // French (#4965): the screens whose words have the least room.
+        ("fileselect_t4965_hardsave_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
+        ("importsave_t4965_srm-smsrm_row1_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("difficulty_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("gameover_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 200),
+        ("randomizer_t4965_randomizer_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("savemap_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 200),
+        ("options_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
+        ("options_t4965_lang-french_optpage-special", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
+        ("options_t4965_lang-french_optpage-buttons", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 80),
+        ("pausemap_t4965_mapped_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 150),
+        ("pauseequip_t4965_equip_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 220),
+        ("optionsmenuhome_t4965_lang-french_pagenamed-menu_graphics", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("optionsmenuhome_t4965_lang-french_pagenamed-menu_gameplay", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("optionsmenuhome_t4965_lang-french_pagenamed-menu_tas_sync", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("title_t4965_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("titlemods_t4965_mods_lang-french", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 300),
+        ("landing_t4965_lang-french_msg-gravity_suit", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 90),
+        ("landing_t4965_lang-french_msg-reserve_tank", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 90),
+        ("landing_t4965_lang-french_msg-save_completed", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 90),
+        ("landing_t4965_lang-french_msg-screw_attack", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 90),
+        ("landing_t4965_lang-french_ask-save_confirmation", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 90),
+        ("intro_t4965_lang-french_at300.600.900.1200.1500.1800.2100.2400.2700.3000.3300.3600.3900.4200.4500.4800.5100.5400.5700.6000.6300", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 6400),
         ("ending_t4945_atrest_lang-spanish", "-", "-", -1, -1, Facing.Right, false, 40000),
         // Frog Speedway's ceiling over Samus, its top-row tiles from column 64 read halfway through by a beam on update 30, as a
         // Wave shot's scan past the ceiling reads them: each shows the respawning shot block's breaking (#4388).
@@ -939,6 +972,8 @@ public partial class FxShots : Node
                 _loop.Session.Progress.MarkExplored("crateria", 33, 2);
                 _loop.Session.Progress.MarkExplored("crateria", 31, 2);
                 _loop.Session.Progress.MarkExplored("crateria", 31, 5);
+                // The map station's cell (#4801).
+                _loop.Session.Progress.MarkExplored("crateria", 23, 8);
             }
 
             // A row "_switch" has Brinstar's map revealed and a place of it explored, for A to switch the pause map to (#3032).
@@ -1657,6 +1692,24 @@ public partial class FxShots : Node
                 }
             }
 
+            // A row "shadercrash" lays over everything the screen a start after a shader's crash begins with, with the facts
+            // of #4960's phone (#4970).
+            if (name.StartsWith("shadercrash", StringComparison.Ordinal) && _frames == 2)
+            {
+                var crash = new ShaderCrash(Path.Combine(Path.GetTempPath(), "shadercrash-shot", "drawing.txt"));
+                crash.Keep(new Dictionary<string, string>
+                {
+                    [ShaderCrash.Step] = "63", [ShaderCrash.Steps] = "87", [ShaderCrash.Shader] = "FlareInDepth", [ShaderCrash.Version] = "2.0.0-unstable.6",
+                    [ShaderCrash.Shaders] = "0123456789ab", [ShaderCrash.Card] = "Imagination Technologies PowerVR B-Series BXM-8-256",
+                    [ShaderCrash.Driver] = "OpenGL ES 3.2 build 1.15@6133110", [ShaderCrash.Renderer] = "gl_compatibility on opengl3",
+                    [ShaderCrash.Device] = "moto g56 5G", [ShaderCrash.System] = "Android 15",
+                });
+                var over = new CanvasLayer { Layer = 200 };
+                over.AddChild(new ColorRect { Color = Colors.Black, AnchorRight = 1, AnchorBottom = 1 });
+                over.AddChild(ShaderCrashScreen.Of(_loop.Session.Text, crash, () => { }));
+                _loop.AddChild(over);
+            }
+
             // A row "_msg-<message>" asks for that message on its 20th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_msg-([a-z_]+?)(?=_set-|_at[0-9]|$)") is { Success: true } asked && _frames == 20)
                 _loop.Session.RequestMessage(asked.Groups[1].Value);
@@ -2020,11 +2073,11 @@ public partial class FxShots : Node
                 Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "test-temp", under))).Order(StringComparer.Ordinal);
             foreach (string file in shaderImport ? Downloaded("shaders") : [])
             {
-                byte[] bytes = File.ReadAllBytes(file);
+                using FileStream bytes = File.OpenRead(file);
                 if (file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                    imported.Install(folder => Game.Filters.ShaderImport.MakeOfPack(bytes, Path.GetFileNameWithoutExtension(file), folder));
+                    imported.Install(folder => Game.Filters.ShaderImport.MakeOfPack(new System.IO.Compression.ZipArchive(bytes), Path.GetFileNameWithoutExtension(file), folder));
                 else if (Game.Filters.ShaderImport.IsShader(file))
-                    imported.Install(folder => Game.Filters.ShaderImport.MakeOfShader(bytes, Path.GetFileName(file), folder));
+                    imported.Install(folder => Game.Filters.ShaderImport.MakeOfShader(File.ReadAllBytes(file), Path.GetFileName(file), folder));
             }
 
             foreach (string file in spriteImport ? Downloaded("sprites").Where(file => file.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) : [])
@@ -2076,9 +2129,9 @@ public partial class FxShots : Node
         if (!row.Contains("_mods", StringComparison.Ordinal) && !row.Contains("_modwords", StringComparison.Ordinal) && !row.Contains("_oldexample", StringComparison.Ordinal))
             return InstalledMods.None;
         var mods = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);
-        static byte[] Zip(string manifest, string file, string content)
+        static System.IO.Compression.ZipArchive Zip(string manifest, string file, string content)
         {
-            using var bytes = new MemoryStream();
+            var bytes = new MemoryStream();
             using (var zip = new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
             {
                 using (var writer = new StreamWriter(zip.CreateEntry(InstalledMods.ManifestFile).Open()))
@@ -2087,7 +2140,7 @@ public partial class FxShots : Node
                     writer.Write(content);
             }
 
-            return bytes.ToArray();
+            return new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Read);
         }
 
         if (row.Contains("_oldexample", StringComparison.Ordinal))
