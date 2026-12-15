@@ -66,6 +66,17 @@ public sealed class ShaderCrashChecks
             LastExit.Summary(report).ReplaceLineEndings("\n"));
     }
 
+    /// <summary>Why a run ended is taken out of what Android says of it, as a handheld said it.</summary>
+    [Check]
+    public void WhyARunEndedIsTakenOutOfWhatAndroidSays()
+    {
+        Expect.Equal("USER REQUESTED, status 0, stop org.supermetroid.rebirth due to installPackageLI", LastExit.Why(
+            "ApplicationExitInfo(timestamp=12/15/26, 10:56 AM pid=27685 realUid=10163 packageUid=10163 definingUid=10163 user=0 process=org.supermetroid.rebirth reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0 importance=100 pss=310MB rss=404MB description=stop org.supermetroid.rebirth due to installPackageLI state=empty trace=null"));
+        Expect.Equal("CRASH(NATIVE), status 11, crash", LastExit.Why(
+            "ApplicationExitInfo(timestamp=12/15/26, 10:56 AM pid=1 realUid=1 packageUid=1 definingUid=1 user=0 process=p reason=5 (CRASH(NATIVE)) subreason=0 (UNKNOWN) status=11 importance=100 pss=1MB rss=2MB description=crash state=empty trace=android.os.ParcelFileDescriptor$AutoCloseInputStream@1"));
+        Expect.Equal("said otherwise", LastExit.Why("said otherwise"));
+    }
+
     private static byte[] Varint(ulong value)
     {
         var bytes = new List<byte>();

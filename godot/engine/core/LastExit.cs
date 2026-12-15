@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Godot;
 
 namespace Engine.Core;
@@ -8,10 +9,13 @@ namespace Engine.Core;
 /// (<c>ApplicationExitInfo</c>), and from version 13 the report of a crash in native code can be read whole, which names
 /// the signal and the code that crashed, a graphics driver's among them (<see cref="Summary"/>).
 /// </summary>
-public static class LastExit
+public static partial class LastExit
 {
-    /// <summary>The versions of Android that tell why a run ended, and that give the whole of its report to read at once.</summary>
-    private const int TellsFrom = 11, ReportsFrom = 13;
+    /// <summary>
+    /// The API levels of Android that tell why a run ended (Android 11's), and whose reports can be read at once (Android
+    /// 13's): Godot gives Android's version by its API level.
+    /// </summary>
+    private const int TellsFrom = 30, ReportsFrom = 33;
 
     /// <summary>
     /// What the system says of how the last run ended, why on its first line and any report of a crash after it; null where
@@ -26,12 +30,29 @@ public static class LastExit
         GodotObject exits = Asked(manager, "getHistoricalProcessExitReasons", context.Call("getPackageName"), 0, 1);
         if (exits.Call("size").AsInt32() == 0)
             return null;
-        GodotObject last = Asked(exits, "get", 0);
-        string told = last.Call("toString").AsString();
+        // Asked for through an iterator: the list's own "get" is hidden behind the one every Godot object has.
+        GodotObject last = Asked(Asked(exits, "iterator"), "next");
+        string whole = last.Call("toString").AsString();
+        string told = $"{Why(whole)}\n{whole}";
         if (version < ReportsFrom || last.Call("getTraceInputStream").AsGodotObject() is not { } report)
             return told;
         return $"{told}\n{Summary(report.Call("readAllBytes").AsByteArray())}";
     }
+
+    /// <summary>
+    /// Why a run ended, out of all Android says of it (<c>ApplicationExitInfo(timestamp=... reason=5 (CRASH(NATIVE))
+    /// subreason=0 (UNKNOWN) status=11 importance=... description=crash state=...)</c>): the reason, the status, which is the
+    /// signal of a crash in native code, and the description; all of it where it is said some other way.
+    /// </summary>
+    public static string Why(string whole)
+    {
+        ArgumentNullException.ThrowIfNull(whole);
+        Match said = Said().Match(whole);
+        return said.Success ? $"{said.Groups["reason"].Value}, status {said.Groups["status"].Value}, {said.Groups["description"].Value}" : whole;
+    }
+
+    [GeneratedRegex(@" reason=\d+ \((?<reason>.*?)\) subreason=.* status=(?<status>-?\d+) .*description=(?<description>.*?) state=", RegexOptions.CultureInvariant)]
+    private static partial Regex Said();
 
     /// <summary>The Java object <paramref name="of"/> answers <paramref name="method"/> with.</summary>
     private static GodotObject Asked(GodotObject of, string method, params Variant[] given) =>
