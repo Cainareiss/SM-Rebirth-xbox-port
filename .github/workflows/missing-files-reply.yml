@@ -1,0 +1,38 @@
+name: Ask for missing files
+
+# A new issue with neither the game's log nor the performance diagnostic's files attached is answered with where to find
+# them (.github/missing-files-reply.md; the steps in full are docs/reporting-issues/README.md). The owner's own issues
+# are not answered.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  reply:
+    if: ${{ github.event.issue.author_association != 'OWNER' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: .github
+      - name: Reply where neither is attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          body="$RUNNER_TEMP/body.md"
+          jq -r '.issue.body // ""' "$GITHUB_EVENT_PATH" > "$body"
+          # Whether a file of this name is attached: GitHub writes an attached file into the body as a link to it.
+          attached() { grep -qiE "/user-attachments/files/[0-9]+/($1)([^[:alnum:]]|$)" "$body"; }
+
+          # The log, an older run's (named for its date), or RecompLauncher's.
+          if attached 'godot[^/[:space:])]*\.log|(rebirth|prepare)\.log'; then echo 'The log is attached.'; exit 0; fi
+          # The Windows diagnostic's parts, zipped, or the two files a Linux run writes.
+          if attached 'diagnostic-[^/[:space:])]*\.zip'; then echo 'The diagnostic is attached.'; exit 0; fi
+          if attached 'summary[^/[:space:])]*\.txt' && attached 'frames[^/[:space:])]*\.csv'; then echo 'The frame times are attached.'; exit 0; fi
+
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file .github/missing-files-reply.md

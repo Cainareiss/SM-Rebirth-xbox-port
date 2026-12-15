@@ -129,7 +129,8 @@ More detail, and what happens after an update, is in [Rebirth setup](godot/REBIR
 
 For help, release announcements and playtesting, [join Discord](https://discord.gg/N2W9pE7qWM). Report bugs through
 [GitHub Issues](https://github.com/MrJackSpade/SuperMetroidDecomp/issues) with the version you
-played, your platform, and how to make the problem happen.
+played, your platform, and how to make the problem happen. For a crash or a slow game, attach the files that
+[Reporting an issue](docs/reporting-issues/README.md) says how to find.
 
 ## Development
 
