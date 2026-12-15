@@ -41,4 +41,10 @@ public enum ConditionKind
 
     /// <summary>Is the player's middle above a height in this room? The height, in pixels from the room's top, is what the condition is about.</summary>
     PlayerIsAbove,
+
+    /// <summary>Has the named enemy been hurt in this room since it was set up, whether or not the hurt cost it health?</summary>
+    EnemyHurt,
+
+    /// <summary>Has the player taken an item in this room since it was set up? It is about nothing named.</summary>
+    ItemTaken,
 }

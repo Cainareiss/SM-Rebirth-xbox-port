@@ -45,6 +45,20 @@ PLAIN_IN_A_RANDOMIZER_GAME = {'Pit'}
 # The fact no game but a randomizer's records, as it begins (StoryEvents.AllItemsSpawn).
 RANDOMIZER_GAME_FACT = 'all_items_spawn'
 
+# The rooms whose grey doors stand open in a randomizer game until the fight in them begins, the boss first hurt or an
+# item of the room taken, as Map Rando's do (its gray_doors.asm and patch.rs's keep_gray_door_room_names, #5007): Samus
+# may come to a boss by any door, with nothing to beat it by, and walks out again. The cartridge's shut behind her.
+OPEN_UNTIL_THE_FIGHT = {'BombTorizo', 'Kraid', 'Phantoon', 'Draygon', 'Ridley', 'GoldenTorizo', 'Botwoon', 'SporeSpawn',
+                        'Crocomire', 'MiniKraid', 'Plasma', 'MetalPirates', 'Pit'}
+
+# The rooms with a door that is grey in a randomizer game where the cartridge's is not, as Map Rando's patches make it,
+# with the way its cap faces and what opens it (#5007): Spore Spawn's lower one, green on the cartridge, and the Metal
+# Pirates' to the Wasteland, blue on it. Either of the Metal Pirates' two opened, both are plain from then on.
+GREY_IN_A_RANDOMIZER_GAME = {
+    'SporeSpawn': ('Up', 'AreaMiniBossDefeated'),
+    'MetalPirates': ('Left', 'EnemyDeathQuota'),
+}
+
 # What the old code places that is not a thing here: storage it kept for a room, and platforms that are part of the
 # room's blocks in the new layouts.
 NOT_THINGS = {'EscapeRoomHeldPlaceSetup', 'WreckedShipAtticHeldPlaceSetup', 'ElevatorPlatformSetup', 'MotherBrainEscapeRoomGateSetup'}
@@ -57,6 +71,11 @@ def draygon_cannon_broken_patch(which: str) -> str:
 
 def corner(block: tuple[int, int]) -> tuple[int, int]:
     return (block[0] * BLOCK, block[1] * BLOCK)
+
+
+def camel(name: str) -> str:
+    """Lower-case words joined by underscores as CamelCase, as what is placed is named."""
+    return ''.join(word.capitalize() for word in name.split('_'))
 
 
 def named(setup: str, family: str) -> str:
@@ -114,6 +133,50 @@ class Objects:
             rule(placement.block, placement.setup, gates)
         for placed in self.caps.values():
             self.placed.extend(placed)
+        self.grey_in_a_randomizer_game()
+
+    def grey_in_a_randomizer_game(self) -> None:
+        """Puts up the grey cap a randomizer game has at a door of the room in place of the cartridge's."""
+        if self.ctx.room.name not in GREY_IN_A_RANDOMIZER_GAME:
+            return
+        ctx = self.ctx
+        way, condition = GREY_IN_A_RANDOMIZER_GAME[ctx.room.name]
+        name = f'{snake(ctx.room.name)}_grey_door_facing_{way.lower()}'
+        own, = (placed for placed in self.placed if placed.properties.get('DataFile', '').endswith(f'_{way.lower()}.json"') and 'door_cap' in placed.scene)
+        opens = self.opened_by(condition)
+        block = (own.at[0] // BLOCK, own.at[1] // BLOCK)
+        grey = cap(block, 'grey', way, {'HeldShutBy': opens, 'RememberedAs': quoted(name), 'Remembered': REMEMBERED_PLAIN, **self.open_until_the_fight(condition, opens, way)})
+        grey.only_when = ctx.fact(RANDOMIZER_GAME_FACT)
+        own.only_when = ctx.none_of([grey.only_when])
+        self.placed.insert(self.placed.index(own) + 1, grey)
+        for other in self.placed:
+            if other is not grey and '_grey_' in other.properties.get('DataFile', '') and 'RememberedAs' in other.properties:
+                grey.properties['PlainOnce'], other.properties['PlainOnce'] = other.properties['RememberedAs'], grey.properties['RememberedAs']
+
+    def opened_by(self, condition: str) -> str:
+        """What opens a grey door its room's boss, or its enemies, hold shut."""
+        if condition == 'EnemyDeathQuota':
+            return self.ctx.killed(self.ctx.quota)
+        return self.ctx.fact(self.ctx.boss(condition[:-len('Defeated')]) + '_defeated')
+
+    def open_until_the_fight(self, condition: str, opens: str, way: str) -> dict[str, str]:
+        """
+        What holds a grey cap of the room open in a randomizer game until the fight begins: none of the boss hurt, an item
+        of the room taken, and what opens it come about. One in a wall then waits for Samus to be clear of it, as Map
+        Rando's do.
+        """
+        ctx = self.ctx
+        if ctx.room.name not in OPEN_UNTIL_THE_FIGHT:
+            return {}
+        begun = [ctx.item_taken(), opens]
+        if condition in ('AreaBossDefeated', 'AreaMiniBossDefeated'):
+            begun.append(ctx.hurt(camel(ctx.boss(condition[:-len('Defeated')]))))
+        elif condition == 'AreaTorizoDefeated' and ctx.room.name == 'GoldenTorizo':
+            begun.append(ctx.hurt('GoldenTorizo'))
+        held = {'HeldOpenBy': ctx.all_of([ctx.fact(RANDOMIZER_GAME_FACT), ctx.none_of(begun)])}
+        if way in ('Left', 'Right'):
+            held['ShutsOnceClear'] = 'true'
+        return held
 
     def place_cap(self, block, things: list[Placed]) -> None:
         """Places a cap the room's own list names, with whatever stands with it.
@@ -135,9 +198,9 @@ class Objects:
         extra: list[Placed] = []
         stays_open = False
         if condition in ('AreaBossDefeated', 'AreaMiniBossDefeated', 'AreaTorizoDefeated'):
-            opens = ctx.fact(ctx.boss(condition[:-len('Defeated')]) + '_defeated')
+            opens = self.opened_by(condition)
         elif condition == 'EnemyDeathQuota':
-            opens = ctx.killed(ctx.quota)
+            opens = self.opened_by(condition)
             # Killing a room's guard also wakes Zebes.
             extra.append(Placed('res://game/rooms/RoomWatch.cs', 'ZebesWakes', {
                 'StartsWhen': ctx.always(), 'Until': opens, 'Records': 'PackedStringArray("zebes_awake")'},
@@ -170,7 +233,12 @@ class Objects:
         if 'GreyDoorClosing.AfterBombs' in setup:
             # This one does not shut behind Samus until she has the bombs: it stands open till then, and then shuts
             # and is held shut as any other is.
-            held['HeldOpenBy'] = ctx.none_of([ctx.owns('bombs')])
+            # In a randomizer game it is until she has taken what Bomb Torizo holds, whatever that is.
+            randomized = self.open_until_the_fight(condition, opens, named(setup, 'ColoredDoorOrientation'))
+            own = ctx.none_of([ctx.owns('bombs'), ctx.fact(RANDOMIZER_GAME_FACT)])
+            held.update({**randomized, 'HeldOpenBy': ctx.any_of([own, randomized['HeldOpenBy']])})
+        elif condition in ('AreaBossDefeated', 'AreaMiniBossDefeated', 'AreaTorizoDefeated', 'EnemyDeathQuota'):
+            held.update(self.open_until_the_fight(condition, opens, named(setup, 'ColoredDoorOrientation')))
         self.place_cap(block, [cap(block, 'grey', named(setup, 'ColoredDoorOrientation'), held)] + extra)
 
     def eye_door_part_setup(self, block, setup, gates) -> None:
@@ -233,7 +301,11 @@ class Objects:
         self.tells.append((switch, 'TellsWhenOpened', [gates[block]]))
 
     def bomb_torizo_hand_setup(self, block, setup, gates) -> None:
-        self.placed.append(Placed(B + 'torizo/bomb_torizo_hand.tscn', 'BombTorizoHand', {}, at=corner(block), enemy=False))
+        ctx = self.ctx
+        randomized = ctx.fact(RANDOMIZER_GAME_FACT)
+        self.placed.append(Placed(B + 'torizo/bomb_torizo_hand.tscn', 'BombTorizoHand', {'CrumblesWhen': ctx.any_of([
+            ctx.all_of([ctx.none_of([randomized]), ctx.owns('bombs')]), ctx.all_of([randomized, ctx.item_taken()])])},
+            at=corner(block), enemy=False))
 
     def noob_tube_setup(self, block, setup, gates) -> None:
         self.placed.append(Placed(O + 'glass_tube/glass_tube.tscn', 'GlassTube', {}, at=corner(block), enemy=False))

@@ -142,6 +142,9 @@ public partial class Room : Node2D
     private RoomExit? _arrivedAt;
     private readonly HashSet<string> _gone = new(StringComparer.Ordinal);
 
+    /// <summary>The enemies hurt since the room was set up, by name.</summary>
+    private readonly HashSet<string> _hurt = new(StringComparer.Ordinal);
+
     /// <summary>The session the room is being played in.</summary>
     public GameSession Session => _session ?? throw NotSetUp();
 
@@ -326,6 +329,8 @@ public partial class Room : Node2D
         _session = session;
         _player = player;
         _gone.Clear();
+        _hurt.Clear();
+        ItemWasTaken = false;
 
         // A room is as dark as the world until something of it darkens it further.
         session.Light.RoomDark = 0;
@@ -1265,6 +1270,18 @@ public partial class Room : Node2D
 
     /// <summary>Whether the thing placed in the room under <paramref name="name"/> is gone.</summary>
     public bool IsGone(string name) => _gone.Contains(name);
+
+    /// <summary>Records that the enemy placed in the room under <paramref name="name"/> has been hurt.</summary>
+    public void MarkHurt(string name) => _hurt.Add(name);
+
+    /// <summary>Whether the enemy placed in the room under <paramref name="name"/> has been hurt since the room was set up.</summary>
+    public bool WasHurt(string name) => _hurt.Contains(name);
+
+    /// <summary>Records that the player has taken an item in the room.</summary>
+    public void MarkItemTaken() => ItemWasTaken = true;
+
+    /// <summary>Whether the player has taken an item in the room since it was set up.</summary>
+    public bool ItemWasTaken { get; private set; }
 
     /// <summary>
     /// Lands a hit on everything that can be hit within <paramref name="area"/>: each owner of a hurtbox there that

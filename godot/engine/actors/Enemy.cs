@@ -714,13 +714,21 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, M
     public virtual bool Stops(Hit hit, Collider part) => false;
 
     /// <summary>Makes the enemy flash for <paramref name="updates"/> updates, as a hit that hurt it does.</summary>
-    protected void FlashFor(int updates) => _flash = Countdown.Of(updates);
+    protected void FlashFor(int updates)
+    {
+        _flash = Countdown.Of(updates);
+        Room.MarkHurt(Name);
+    }
 
     /// <summary>
     /// Makes the enemy hurt with no hit, flashing for <paramref name="updates"/> updates: whatever a hurt holds off
     /// is held off from its next turn, as after a hit that hurt it.
     /// </summary>
-    protected void BeHurtFor(int updates) => (_flash, _hurt) = (Countdown.Of(updates), true);
+    protected void BeHurtFor(int updates)
+    {
+        FlashFor(updates);
+        _hurt = true;
+    }
 
     /// <summary>Makes it one no hit can land on for <paramref name="updates"/> updates, as after a hit whose reaction says so.</summary>
     protected void BeUnhittableFor(int updates) => _unhittable = Countdown.Of(updates);
@@ -779,8 +787,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, M
         {
             // The hit that would have killed it hurts it in everything but its health: it flashes and is heard as
             // from any hit, and the hurt holds off its turns, the status's time with them, for as long.
-            _flash = Countdown.Of(Math.Max(0, HurtFlashUpdates - hit.FlashFewer));
-            _hurt = true;
+            BeHurtFor(Math.Max(0, HurtFlashUpdates - hit.FlashFewer));
             if (!wasFrozen && !hit.Quiet)
                 Sound(_hurtSound);
             return HitResult.Hurt;
@@ -803,8 +810,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, M
 
         health.Take(damage);
         _unhittable = Countdown.Of(reaction.UnhittableUpdates);
-        _flash = Countdown.Of(Math.Max(0, HurtFlashUpdates - hit.FlashFewer));
-        _hurt = true;
+        BeHurtFor(Math.Max(0, HurtFlashUpdates - hit.FlashFewer));
         WasJustHurt = true;
         if (!IsFrozen && !hit.Quiet)
             Sound(_hurtSound);

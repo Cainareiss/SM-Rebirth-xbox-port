@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
@@ -30,6 +30,30 @@ About = "2"
 script = ExtResource("5")
 Kind = 4
 Parts = Array[ExtResource("5")]([])
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("5")
+Kind = 12
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("5")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("5")
+Kind = 6
+Parts = Array[ExtResource("5")]([SubResource("r4"), SubResource("r2")])
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("5")
+Kind = 4
+Parts = Array[ExtResource("5")]([SubResource("r5"), SubResource("r6")])
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("5")
+Kind = 6
+Parts = Array[ExtResource("5")]([SubResource("r5")])
 
 [node name="MetalPirates" type="Node2D"]
 script = ExtResource("2")
@@ -86,6 +110,9 @@ DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r2")
 RememberedAs = "metal_pirates_grey_door_facing_right"
 Remembered = 1
+HeldOpenBy = SubResource("r7")
+ShutsOnceClear = true
+PlainOnce = "metal_pirates_grey_door_facing_left"
 ClosesBehindEntry = "ToPlowerhouse"
 
 [node name="ZebesWakes" type="Node" parent="."]
@@ -98,6 +125,19 @@ Records = PackedStringArray("zebes_awake")
 position = Vector2(736, 96)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToWasteland"
+PresentWhen = SubResource("r8")
+
+[node name="GreyCap2" parent="." instance=ExtResource("7")]
+position = Vector2(736, 96)
+DataFile = "objects/door_cap_grey_left.json"
+HeldShutBy = SubResource("r2")
+RememberedAs = "metal_pirates_grey_door_facing_left"
+Remembered = 1
+HeldOpenBy = SubResource("r7")
+ShutsOnceClear = true
+PlainOnce = "metal_pirates_grey_door_facing_right"
+ClosesBehindEntry = "ToWasteland"
+PresentWhen = SubResource("r5")
 
 [node name="Liquid" type="Node2D" parent="."]
 script = ExtResource("9")

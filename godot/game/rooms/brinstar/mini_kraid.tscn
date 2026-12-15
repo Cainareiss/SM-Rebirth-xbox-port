@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -41,6 +41,25 @@ About = "4"
 script = ExtResource("1")
 Kind = 4
 Parts = Array[ExtResource("1")]([])
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("1")
+Kind = 12
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("1")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("1")
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r6"), SubResource("r4")])
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r7"), SubResource("r8")])
 
 [node name="MiniKraid" type="Node2D"]
 script = ExtResource("3")
@@ -110,6 +129,8 @@ DataFile = "objects/door_cap_grey_left.json"
 HeldShutBy = SubResource("r4")
 RememberedAs = "mini_kraid_grey_door_facing_left"
 Remembered = 1
+HeldOpenBy = SubResource("r9")
+ShutsOnceClear = true
 ClosesBehindEntry = "ToKraidEyeDoor"
 
 [node name="ZebesWakes" type="Node" parent="."]
@@ -124,6 +145,8 @@ DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r4")
 RememberedAs = "mini_kraid_grey_door_facing_right"
 Remembered = 1
+HeldOpenBy = SubResource("r9")
+ShutsOnceClear = true
 ClosesBehindEntry = "ToWarehouseKihunter"
 
 [node name="ZebesWakes2" type="Node" parent="."]

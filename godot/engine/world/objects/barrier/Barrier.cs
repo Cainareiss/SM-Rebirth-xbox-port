@@ -82,6 +82,13 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     [Export]
     public Condition? HeldOpenBy { get; set; }
 
+    /// <summary>
+    /// Whether one let go (<see cref="HeldOpenBy"/>) waits to be shut until the player is clear of where it stands, so
+    /// that it never shuts on them.
+    /// </summary>
+    [Export]
+    public bool ShutsOnceClear { get; set; }
+
     /// <summary>What an open barrier does.</summary>
     [Export]
     public ComesBackWhen ComesBack { get; set; } = ComesBackWhen.NextSetup;
@@ -91,6 +98,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     public RememberedAsWhat Remembered { get; set; }
 
     /// <summary>The fact that, once recorded, has it set up plain, as one opened and remembered so (<see cref="RememberedAsWhat.Plain"/>); empty for none.</summary>
+    [Export]
     public string PlainOnce { get; set; } = "";
 
     /// <summary>The things told when it opens.</summary>
@@ -666,7 +674,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
                     break;
             }
         }
-        else
+        else if (!WaitsToShut(_showing))
         {
             // A look may say, step by step, how the barrier stands in the way meanwhile.
             StandAs(_showing.Step());
@@ -690,6 +698,10 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         if (restsAfterThis)
             _settling = false;
     }
+
+    /// <summary>Whether the next step of <paramref name="showing"/> would shut it, let go, on a player it is to wait for.</summary>
+    private bool WaitsToShut(TimelinePlayer showing) =>
+        ShutsOnceClear && IsOpen && _showingName == "let_go" && showing.IsAtStepStart && showing.Current.Cues.Contains("shut") && Covers(Room.Player.BodyRect);
 
     /// <summary>Takes up the look of that name and plays its first update on this one.</summary>
     private void Take(string name)

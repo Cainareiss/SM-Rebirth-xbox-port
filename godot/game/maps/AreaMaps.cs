@@ -150,14 +150,16 @@ public static class AreaMaps
     /// <summary>
     /// <paramref name="markers"/> with the halves of <paramref name="room"/>'s doors in the colours of what
     /// <paramref name="layout"/> says stands at them: a door with a cap is drawn blue, and over it, until it is opened, in the
-    /// colour it was dealt. One that keeps its own cap, and every door of a layout that says nothing of them, is drawn as it was.
+    /// colour it was dealt. One that keeps its own cap, and every door of a layout that says nothing of them, is drawn as it
+    /// was, but for those grey in a randomizer game alone (<see cref="Randomizer.DoorRules.MadeGrey"/>).
     /// </summary>
     private static IReadOnlyList<AreaMarker> Recoloured(WorldIndex index, WorldLayout layout, string room, RoomPlace authored, IReadOnlyList<AreaMarker> markers)
     {
         if (layout.Heads.Count == 0)
             return markers;
         var drawn = new List<AreaMarker>(markers);
-        foreach (AuthoredDoor door in index.Exits.OfType<AuthoredDoor>().Where(door => door.Ref.Room == room && door.Caps.Count > 0 && !Randomizer.DoorRules.Keeps(door.Ref)))
+        foreach (AuthoredDoor door in index.Exits.OfType<AuthoredDoor>().Where(door => door.Ref.Room == room && door.Caps.Count > 0
+            && (!Randomizer.DoorRules.Keeps(door.Ref) || Randomizer.DoorRules.MadeGrey.ContainsKey(door.Ref))))
         {
             Vector2I cell = authored.MapCell + door.LeftFrom(index.CellSizeOf(room));
             AreaCellEdge edge = EdgeOf(door);
@@ -170,6 +172,8 @@ public static class AreaMaps
             drawn.Add(blue);
             if (layout.Heads.TryGetValue(door.Ref, out ExitHead? head) && head.RememberedAs.Length > 0)
                 drawn.Add(blue with { Picture = $"{DoorPictures}{Randomizer.DoorHeads.ColourOf(head.DataFile)}_{lying}.png", Unless = head.RememberedAs });
+            else if (Randomizer.DoorRules.MadeGrey.TryGetValue(door.Ref, out string? opened))
+                drawn.Add(blue with { Picture = $"{DoorPictures}grey_{lying}.png", Unless = opened });
         }
 
         return drawn;

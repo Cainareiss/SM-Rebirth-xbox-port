@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -57,6 +57,25 @@ Kind = 6
 Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r5")])
 
 [sub_resource type="Resource" id="r7"]
+script = ExtResource("1")
+Kind = 12
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("1")
+Kind = 11
+About = "Kraid"
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("1")
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r7"), SubResource("r1"), SubResource("r8")])
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r5"), SubResource("r9")])
+
+[sub_resource type="Resource" id="r11"]
 script = ExtResource("1")
 Kind = 4
 Parts = Array[ExtResource("1")]([])
@@ -209,6 +228,8 @@ DataFile = "objects/door_cap_grey_left.json"
 HeldShutBy = SubResource("r1")
 RememberedAs = "kraid_grey_door_facing_left"
 Remembered = 1
+HeldOpenBy = SubResource("r10")
+ShutsOnceClear = true
 ClosesBehindEntry = "ToVariaSuit"
 
 [node name="GreyCap2" parent="." instance=ExtResource("12")]
@@ -217,15 +238,17 @@ DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r1")
 RememberedAs = "kraid_grey_door_facing_right"
 Remembered = 1
+HeldOpenBy = SubResource("r10")
+ShutsOnceClear = true
 ClosesBehindEntry = "ToKraidEyeDoor"
 
 [node name="Plants" type="Node" parent="."]
 script = ExtResource("13")
-StartsWhen = SubResource("r7")
+StartsWhen = SubResource("r11")
 DataFile = "objects/samus_eater.json"
 
 [node name="KraidColours" type="Node" parent="."]
 script = ExtResource("14")
-StartsWhen = SubResource("r7")
+StartsWhen = SubResource("r11")
 DataFile = "bosses/kraid.json"
 PresentWhen = SubResource("r1")

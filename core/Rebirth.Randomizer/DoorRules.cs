@@ -37,10 +37,6 @@ public static class DoorColours
 /// the doors of the map as it is laid, both doors of a pair the same, so that no door is another colour from within than it
 /// was from without (#4956). Each door is written as the pool's maps write theirs, its room's name and its own.
 /// </summary>
-/// <remarks>
-/// Two of the doors Map Rando holds shut by a grey cap it puts there itself have none here, and are always blue: Spore
-/// Spawn's lower one, green on the cartridge, and the Metal Pirates' to the Wasteland, blue on it.
-/// </remarks>
 public sealed class DoorRules
 {
     /// <summary>The doors whose own cap stays, held shut as the room holds it: the bosses', and the rooms' whose enemies hold them shut.</summary>
@@ -50,6 +46,7 @@ public sealed class DoorRules
         "brinstar/kraid|ToVariaSuit",
         "brinstar/mini_kraid|ToKraidEyeDoor",
         "brinstar/mini_kraid|ToWarehouseKihunter",
+        "brinstar/spore_spawn|ToSporeSpawnKihunters",
         "crateria/bomb_torizo|ToFlyway",
         "crateria/pit|ToClimb",
         "crateria/pit|ToElevatorToBlueBrinstar",
@@ -60,6 +57,7 @@ public sealed class DoorRules
         "norfair/crocomire|ToCrocomireSpeedway",
         "norfair/golden_torizo|ToScrewAttack",
         "norfair/metal_pirates|ToPlowerhouse",
+        "norfair/metal_pirates|ToWasteland",
         "norfair/ridley|ToLowerNorfairFarming",
         "norfair/ridley|ToRidleyEnergyTank",
         "tourian/mother_brain|ToRinkaShaft",
@@ -69,7 +67,7 @@ public sealed class DoorRules
 
     /// <summary>
     /// The doors always blue: those of the stations, those beside an item, the Metroids' rooms' grey ones that Map Rando
-    /// takes away, the two above, and the doors within the Pants Room, whose halves are rooms of their own here.
+    /// takes away, and the doors within the Pants Room, whose halves are rooms of their own here.
     /// </summary>
     private static readonly HashSet<ExitRef> Plain = Doors(
     [
@@ -89,7 +87,6 @@ public sealed class DoorRules
         "brinstar/red_brinstar_save|ToCaterpillar",
         "brinstar/red_tower_refill|ToRedTower",
         "brinstar/spazer|ToBelowSpazer",
-        "brinstar/spore_spawn|ToSporeSpawnKihunters",
         "brinstar/varia_suit|ToKraid",
         "brinstar/warehouse_energy_tank|ToWarehouseZeela",
         "brinstar/warehouse_save|ToWarehouseKihunter",
@@ -130,7 +127,6 @@ public sealed class DoorRules
         "norfair/lower_norfair_escape_power_bombs|ToLowerNorfairFireflea",
         "norfair/lower_norfair_escape_power_bombs|ToLowerNorfairSpringBallMaze",
         "norfair/lower_norfair_save|ToRedKihunterShaft",
-        "norfair/metal_pirates|ToWasteland",
         "norfair/norfair_map|ToBusinessCenter",
         "norfair/post_crocomire_power_bombs|ToPostCrocomireFarming",
         "norfair/post_crocomire_save|ToPostCrocomireFarming",
@@ -172,6 +168,16 @@ public sealed class DoorRules
         _plain = [.. Plain];
         _dealt = capped.Where(door => !Kept.Contains(door.Key) && !Plain.Contains(door.Key) && !Follows.ContainsKey(door.Key)).ToDictionary();
     }
+
+    /// <summary>
+    /// The doors of those that are grey in a randomizer game alone, as Map Rando's patches make them (#5007), each with what
+    /// its opening is remembered by: green on the cartridge, Spore Spawn's, and blue, the Metal Pirates'.
+    /// </summary>
+    public static IReadOnlyDictionary<ExitRef, string> MadeGrey { get; } = new Dictionary<ExitRef, string>
+    {
+        [PoolMap.ExitOf("brinstar/spore_spawn|ToSporeSpawnKihunters")] = "spore_spawn_grey_door_facing_up",
+        [PoolMap.ExitOf("norfair/metal_pirates|ToWasteland")] = "metal_pirates_grey_door_facing_left",
+    };
 
     /// <summary>Whether <paramref name="door"/> keeps its own cap.</summary>
     public static bool Keeps(ExitRef door) => Kept.Contains(door);

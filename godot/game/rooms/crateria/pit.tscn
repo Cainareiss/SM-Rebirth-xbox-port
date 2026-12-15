@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -76,20 +76,34 @@ Parts = Array[ExtResource("1")]([])
 
 [sub_resource type="Resource" id="r11"]
 script = ExtResource("1")
-Kind = 6
-Parts = Array[ExtResource("1")]([SubResource("r3")])
+Kind = 12
 
 [sub_resource type="Resource" id="r12"]
 script = ExtResource("1")
-Kind = 4
-Parts = Array[ExtResource("1")]([SubResource("r11"), SubResource("r8")])
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r11"), SubResource("r9")])
 
 [sub_resource type="Resource" id="r13"]
 script = ExtResource("1")
 Kind = 4
-Parts = Array[ExtResource("1")]([SubResource("r11"), SubResource("r7")])
+Parts = Array[ExtResource("1")]([SubResource("r7"), SubResource("r12")])
 
 [sub_resource type="Resource" id="r14"]
+script = ExtResource("1")
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r3")])
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r14"), SubResource("r8")])
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r14"), SubResource("r7")])
+
+[sub_resource type="Resource" id="r17"]
 script = ExtResource("1")
 Kind = 5
 Parts = Array[ExtResource("1")]([SubResource("r3"), SubResource("r7")])
@@ -142,7 +156,7 @@ Heading = 40
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug2" parent="." instance=ExtResource("7")]
 position = Vector2(112, 52)
@@ -151,7 +165,7 @@ Heading = 120
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug3" parent="." instance=ExtResource("7")]
 position = Vector2(90, 45)
@@ -160,7 +174,7 @@ Heading = 124
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug4" parent="." instance=ExtResource("7")]
 position = Vector2(115, 173)
@@ -169,7 +183,7 @@ Heading = 148
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug5" parent="." instance=ExtResource("7")]
 position = Vector2(122, 183)
@@ -178,7 +192,7 @@ Heading = 196
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug6" parent="." instance=ExtResource("7")]
 position = Vector2(108, 195)
@@ -187,7 +201,7 @@ Heading = 124
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug7" parent="." instance=ExtResource("7")]
 position = Vector2(127, 178)
@@ -196,7 +210,7 @@ Heading = 194
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug8" parent="." instance=ExtResource("7")]
 position = Vector2(189, 202)
@@ -205,7 +219,7 @@ Heading = 193
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug9" parent="." instance=ExtResource("7")]
 position = Vector2(713, 166)
@@ -214,7 +228,7 @@ Heading = 240
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Sbug10" parent="." instance=ExtResource("7")]
 position = Vector2(716, 171)
@@ -223,26 +237,26 @@ Heading = 236
 ActivationDistance = 80
 Runs = 0
 Look = "climb_default"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="GreyCap" parent="." instance=ExtResource("8")]
 position = Vector2(16, 96)
 DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r6")
 ClosesBehindEntry = "ToClimb"
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r15")
 
 [node name="BlueCap" parent="." instance=ExtResource("8")]
 position = Vector2(16, 96)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToClimb"
-PresentWhen = SubResource("r13")
+PresentWhen = SubResource("r16")
 
 [node name="BlueCap2" parent="." instance=ExtResource("8")]
 position = Vector2(736, 96)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToElevatorToBlueBrinstar"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Screen0x0" type="Node2D" parent="."]
 script = ExtResource("9")
@@ -323,7 +337,7 @@ script = ExtResource("11")
 position = Vector2(0, 0)
 EffectName = "fog"
 LookFile = "effects/fog.json"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r14")
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("12")
@@ -382,6 +396,8 @@ DataFile = "objects/door_cap_grey_left.json"
 HeldShutBy = SubResource("r9")
 RememberedAs = "pit_grey_door_facing_left"
 Remembered = 1
+HeldOpenBy = SubResource("r13")
+ShutsOnceClear = true
 ClosesBehindEntry = "ToElevatorToBlueBrinstar"
 PresentWhen = SubResource("r3")
 
@@ -398,6 +414,8 @@ DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r9")
 RememberedAs = "pit_grey_door_facing_right_until_enemies_killed"
 Remembered = 1
+HeldOpenBy = SubResource("r13")
+ShutsOnceClear = true
 ClosesBehindEntry = "ToClimb"
 PresentWhen = SubResource("r3")
 
@@ -412,4 +430,4 @@ PresentWhen = SubResource("r3")
 position = Vector2(88, 424)
 TypeFile = "items/missile_tank.json"
 RememberedAs = "pit_exposed_missile_tank"
-PresentWhen = SubResource("r14")
+PresentWhen = SubResource("r17")

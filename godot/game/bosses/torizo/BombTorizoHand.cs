@@ -10,8 +10,8 @@ using Godot;
 namespace Game.Enemies;
 
 /// <summary>
-/// The statue hand that holds the Bombs out to Samus. Once she has them it crumbles away piece by piece, and when the
-/// last piece has gone Bomb Torizo wakes.
+/// The statue hand that holds an item out to Samus, on the cartridge the Bombs. Once <see cref="CrumblesWhen"/> holds it
+/// crumbles away piece by piece, and when the last piece has gone Bomb Torizo wakes.
 /// </summary>
 /// <remarks>
 /// Its data lists its "crumble": each step's "picture", how many "updates" it shows for, and the "fragment" thrown as
@@ -28,6 +28,10 @@ public partial class BombTorizoHand : RoomObject
 
     /// <inheritdoc/>
     protected override BombTorizoHandValues NewValues() => new();
+
+    /// <summary>What has it crumble: that Samus has the Bombs, or in a randomizer game that she has taken what it holds (#5007).</summary>
+    [Export]
+    public Condition? CrumblesWhen { get; set; }
 
     private enum Stage
     {
@@ -72,7 +76,8 @@ public partial class BombTorizoHand : RoomObject
     /// <inheritdoc/>
     protected override void OnStep()
     {
-        if (_stage == Stage.Resting && Room.Player.Inventory.Collected(Equipment.Bombs))
+        Condition crumbles = CrumblesWhen ?? throw new InvalidOperationException($"The Torizo's hand \"{Name}\" is not told when to crumble.");
+        if (_stage == Stage.Resting && crumbles.IsTrue(Room))
         {
             foreach (Torizo torizo in Room.Enemies.OfType<Torizo>())
                 torizo.ShowLook(Values.DebrisLook);

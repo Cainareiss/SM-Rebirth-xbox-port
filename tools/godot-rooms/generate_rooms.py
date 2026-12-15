@@ -602,6 +602,12 @@ class Context:
     def player_above(self, height: int) -> str:
         return self._about(10, str(height))
 
+    def hurt(self, placed: str) -> str:
+        return self._about(11, placed)
+
+    def item_taken(self) -> str:
+        return self.scene.resource(CONDITION, {'Kind': '12'})
+
     def all_of(self, parts: list[str]) -> str:
         return self._of(4, parts)
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
@@ -32,13 +32,32 @@ Parts = Array[ExtResource("5")]([])
 
 [sub_resource type="Resource" id="r4"]
 script = ExtResource("5")
-Kind = 0
-About = "plasma_chozo_plasma_beam"
+Kind = 12
 
 [sub_resource type="Resource" id="r5"]
 script = ExtResource("5")
+Kind = 0
+About = "all_items_spawn"
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("5")
 Kind = 6
-Parts = Array[ExtResource("5")]([SubResource("r4")])
+Parts = Array[ExtResource("5")]([SubResource("r4"), SubResource("r2")])
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("5")
+Kind = 4
+Parts = Array[ExtResource("5")]([SubResource("r5"), SubResource("r6")])
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("5")
+Kind = 0
+About = "plasma_chozo_plasma_beam"
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("5")
+Kind = 6
+Parts = Array[ExtResource("5")]([SubResource("r8")])
 
 [node name="Plasma" type="Node2D"]
 script = ExtResource("2")
@@ -119,6 +138,8 @@ DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r2")
 RememberedAs = "plasma_grey_door_facing_right"
 Remembered = 1
+HeldOpenBy = SubResource("r7")
+ShutsOnceClear = true
 ClosesBehindEntry = "ToPlasmaTutorial"
 
 [node name="ZebesWakes" type="Node" parent="."]
@@ -134,7 +155,7 @@ RememberedAs = "plasma_chozo_plasma_beam"
 
 [node name="ItemShell" parent="." instance=ExtResource("11")]
 position = Vector2(400, 608)
-PresentWhen = SubResource("r5")
+PresentWhen = SubResource("r9")
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("12")

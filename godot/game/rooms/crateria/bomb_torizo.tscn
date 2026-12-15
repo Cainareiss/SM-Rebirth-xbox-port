@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -61,63 +61,107 @@ Parts = Array[ExtResource("1")]([SubResource("r3")])
 
 [sub_resource type="Resource" id="r7"]
 script = ExtResource("1")
-Kind = 2
-About = "bombs"
+Kind = 12
 
 [sub_resource type="Resource" id="r8"]
 script = ExtResource("1")
-Kind = 6
-Parts = Array[ExtResource("1")]([SubResource("r7")])
+Kind = 0
+About = "all_items_spawn"
 
 [sub_resource type="Resource" id="r9"]
+script = ExtResource("1")
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r7"), SubResource("r3")])
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r8"), SubResource("r9")])
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("1")
+Kind = 2
+About = "bombs"
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("1")
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r11"), SubResource("r8")])
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r12"), SubResource("r10")])
+
+[sub_resource type="Resource" id="r14"]
 script = ExtResource("1")
 Kind = 0
 About = "bomb_torizo_chozo_bombs"
 
-[sub_resource type="Resource" id="r10"]
-script = ExtResource("1")
-Kind = 6
-Parts = Array[ExtResource("1")]([SubResource("r9")])
-
-[sub_resource type="Resource" id="r11"]
-script = ExtResource("1")
-Kind = 0
-About = "animals_escaped"
-
-[sub_resource type="Resource" id="r12"]
-script = ExtResource("1")
-Kind = 4
-Parts = Array[ExtResource("1")]([])
-
-[sub_resource type="Resource" id="r13"]
-script = ExtResource("1")
-Kind = 6
-Parts = Array[ExtResource("1")]([SubResource("r1")])
-
-[sub_resource type="Resource" id="r14"]
-script = ExtResource("1")
-Kind = 4
-Parts = Array[ExtResource("1")]([SubResource("r3"), SubResource("r13")])
-
 [sub_resource type="Resource" id="r15"]
 script = ExtResource("1")
 Kind = 6
-Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r3")])
+Parts = Array[ExtResource("1")]([SubResource("r14")])
 
 [sub_resource type="Resource" id="r16"]
 script = ExtResource("1")
-Kind = 5
-Parts = Array[ExtResource("1")]([SubResource("r14"), SubResource("r15")])
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r8")])
 
 [sub_resource type="Resource" id="r17"]
 script = ExtResource("1")
 Kind = 4
-Parts = Array[ExtResource("1")]([SubResource("r16"), SubResource("r6")])
+Parts = Array[ExtResource("1")]([SubResource("r16"), SubResource("r11")])
 
 [sub_resource type="Resource" id="r18"]
 script = ExtResource("1")
 Kind = 4
-Parts = Array[ExtResource("1")]([SubResource("r16"), SubResource("r10")])
+Parts = Array[ExtResource("1")]([SubResource("r8"), SubResource("r7")])
+
+[sub_resource type="Resource" id="r19"]
+script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r17"), SubResource("r18")])
+
+[sub_resource type="Resource" id="r20"]
+script = ExtResource("1")
+Kind = 0
+About = "animals_escaped"
+
+[sub_resource type="Resource" id="r21"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([])
+
+[sub_resource type="Resource" id="r22"]
+script = ExtResource("1")
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r1")])
+
+[sub_resource type="Resource" id="r23"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r3"), SubResource("r22")])
+
+[sub_resource type="Resource" id="r24"]
+script = ExtResource("1")
+Kind = 6
+Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r3")])
+
+[sub_resource type="Resource" id="r25"]
+script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r23"), SubResource("r24")])
+
+[sub_resource type="Resource" id="r26"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r25"), SubResource("r6")])
+
+[sub_resource type="Resource" id="r27"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r25"), SubResource("r15")])
 
 [node name="BombTorizo" type="Node2D"]
 script = ExtResource("3")
@@ -148,7 +192,7 @@ position = Vector2(219, 179)
 AwakeningMusic = "torizo_awakening"
 FightMusic = "ridley_and_draygon_battle"
 VictoryMusic = "elevator"
-PresentWhen = SubResource("r17")
+PresentWhen = SubResource("r26")
 
 [node name="Encounter" type="Node2D" parent="."]
 script = ExtResource("7")
@@ -156,7 +200,7 @@ position = Vector2(0, 0)
 Size = Vector2i(256, 256)
 RememberedAs = "bomb_torizo_defeated"
 Boss = NodePath("../BombTorizo")
-PresentWhen = SubResource("r16")
+PresentWhen = SubResource("r25")
 
 [node name="GreyCap" parent="." instance=ExtResource("8")]
 position = Vector2(16, 96)
@@ -164,23 +208,25 @@ DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r3")
 RememberedAs = "bomb_torizo_grey_door"
 Remembered = 1
-HeldOpenBy = SubResource("r8")
+HeldOpenBy = SubResource("r13")
+ShutsOnceClear = true
 ClosesBehindEntry = "ToFlyway"
-PresentWhen = SubResource("r16")
+PresentWhen = SubResource("r25")
 
 [node name="Bombs" parent="." instance=ExtResource("9")]
 position = Vector2(200, 168)
 TypeFile = "items/bombs.json"
 RememberedAs = "bomb_torizo_chozo_bombs"
-PresentWhen = SubResource("r16")
+PresentWhen = SubResource("r25")
 
 [node name="ItemShell" parent="." instance=ExtResource("10")]
 position = Vector2(192, 160)
-PresentWhen = SubResource("r18")
+PresentWhen = SubResource("r27")
 
 [node name="BombTorizoHand" parent="." instance=ExtResource("11")]
 position = Vector2(208, 176)
-PresentWhen = SubResource("r16")
+CrumblesWhen = SubResource("r19")
+PresentWhen = SubResource("r25")
 
 [node name="LowHaze" type="Node2D" parent="."]
 script = ExtResource("12")
@@ -227,7 +273,7 @@ PresentWhen = SubResource("r1")
 [node name="GreyCap2" parent="." instance=ExtResource("8")]
 position = Vector2(16, 96)
 DataFile = "objects/door_cap_grey_right.json"
-HeldShutBy = SubResource("r11")
+HeldShutBy = SubResource("r20")
 RememberedAs = "bomb_torizo_grey_door_facing_right"
 Remembered = 1
 ClosesBehindEntry = "ToFlyway"
@@ -252,14 +298,14 @@ PresentWhen = SubResource("r1")
 
 [node name="LiquidQuake" type="Node" parent="."]
 script = ExtResource("18")
-StartsWhen = SubResource("r12")
+StartsWhen = SubResource("r21")
 Sound = "enemy_lavaquake"
 Silent = true
 PresentWhen = SubResource("r1")
 
 [node name="Escape" type="Node" parent="."]
 script = ExtResource("19")
-StartsWhen = SubResource("r12")
+StartsWhen = SubResource("r21")
 Outdoors = true
 TurnsHarder = false
 ShakeStrength = 3

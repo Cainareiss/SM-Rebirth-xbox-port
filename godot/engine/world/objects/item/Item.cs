@@ -193,6 +193,7 @@ public partial class Item : RoomObject, IFinishesAfterMessages
 
         Remember();
         Room.MarkGone(Name);
+        Room.MarkItemTaken();
         if (_held is { } block)
         {
             Room.Collision.LetBlockGo(block);

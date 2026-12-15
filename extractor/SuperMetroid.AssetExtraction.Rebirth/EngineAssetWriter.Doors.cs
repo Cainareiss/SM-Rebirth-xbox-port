@@ -69,14 +69,11 @@ public sealed partial class EngineAssetWriter
                 .Timeline("closing", CapTimeline("grey", way, DoorCapSequenceDefinitions.CapClosing, untilCleared: false))
                 .Timeline("closing_behind", CapClosingBehind("grey", way, DoorCapSequenceDefinitions.CapClosing));
 
-            // The one grey cap held open, Bomb Torizo's, faces right: held, it shows its cleared doorway over and
-            // over, and its hold is looked at as each showing ends; let go, it stands open a while longer before it
-            // closes.
-            if (way == ColoredDoorOrientation.Right)
-            {
-                grey.Timeline("held_open", CapTimeline("grey", way, GreyDoorDefinitions.BombTorizoHeldOpen, untilCleared: false))
-                    .Timeline("let_go", ShutWhereNoLongerCleared(CapTimeline("grey", way, GreyDoorDefinitions.BombTorizoClosing, untilCleared: false), way));
-            }
+            // A cap held open shows its cleared doorway over and over, and its hold is looked at as each showing ends; let
+            // go, it stands open a while longer before it closes. The cartridge's one such cap, Bomb Torizo's, faces
+            // right; a randomizer game holds the bosses' open whichever way they face (#5007).
+            grey.Timeline("held_open", CapTimeline("grey", way, GreyDoorDefinitions.BombTorizoHeldOpen, untilCleared: false))
+                .Timeline("let_go", ShutWhereNoLongerCleared(CapTimeline("grey", way, GreyDoorDefinitions.BombTorizoClosing, untilCleared: false), way));
 
             BlueLooks(grey, way, "plain_");
             grey.With(v => v.PlainOpenedBy = [.. OpensBlueCaps.Select(kind => kind)]).Write();
