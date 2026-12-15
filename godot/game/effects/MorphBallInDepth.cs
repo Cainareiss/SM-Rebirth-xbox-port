@@ -63,6 +63,22 @@ public partial class MorphBallInDepth : Node2D
         }
         """;
 
+    /// <summary>
+    /// The core for a card that cannot be given Godot's lighting: the same look as its material's, its light worked out
+    /// here, from where and as strong as the scene's is (the key light and the light about it, below).
+    /// </summary>
+    private const string CoreUnlitCode = """
+        shader_type spatial;
+        render_mode unshaded;
+        uniform vec3 colour : source_color;
+        """ + WorkedOutLight.Code + """
+        void fragment() {
+            ALBEDO = worked_out_light(colour, vec3(0.0), normalize(NORMAL), VIEW, vec3(-0.526541, 0.573576, 0.627507), 1.1, 0.55, 0.2, 1.0, 0.0, 0.0, true);
+        }
+        """;
+
+    private static readonly StringName ColourUniform = "colour";
+
     private readonly SubViewport _scene = new()
     {
         Name = "Scene", OwnWorld3D = true, TransparentBg = true, Msaa3D = Viewport.Msaa.Msaa4X, Size = new Vector2I(16, 16),
@@ -80,7 +96,9 @@ public partial class MorphBallInDepth : Node2D
     };
 
     private readonly ShaderMaterial _shell = new() { Shader = new Shader { Code = ShellShader } };
-    private readonly StandardMaterial3D _core = new() { Roughness = 0.2f, MetallicSpecular = 1 };
+    private readonly Material _core = CardFault.LightingIn3D.IsHere
+        ? new ShaderMaterial { Shader = new Shader { Code = CoreUnlitCode } }
+        : new StandardMaterial3D { Roughness = 0.2f, MetallicSpecular = 1 };
     private readonly Sprite2D _shown = new() { Name = "Shown" };
 
     /// <summary>
@@ -179,7 +197,10 @@ public partial class MorphBallInDepth : Node2D
 
         _shell.SetShaderParameter(BandUniform, look.Band);
         _shell.SetShaderParameter(RimUniform, look.Rim);
-        _core.AlbedoColor = look.Core;
+        if (_core is ShaderMaterial unlit)
+            unlit.SetShaderParameter(ColourUniform, look.Core);
+        else
+            ((StandardMaterial3D)_core).AlbedoColor = look.Core;
 
         // Drawn at the window's size: as many of the window's pixels to each of the game's as the display shows.
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);

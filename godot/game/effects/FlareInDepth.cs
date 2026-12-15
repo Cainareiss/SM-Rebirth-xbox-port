@@ -1,4 +1,5 @@
 using Engine.Content;
+using Engine.Core;
 using Engine.Actors.Components;
 using Engine.World;
 using Godot;
@@ -57,22 +58,36 @@ public sealed class FlareInDepth
         """;
 
     /// <summary>A solid piece, shaded, that glows with its own colour too; rough about its outside.</summary>
-    private static readonly Shader SolidLook = new()
-    {
-        Code = """
-            shader_type spatial;
-            uniform vec3 colour : source_color;
-            uniform vec3 glow : source_color;
-            """ + RoughCode + """
-            void fragment() {
-                ALBEDO = colour;
-                EMISSION = glow * 0.9;
-                ROUGHNESS = 0.25;
-                RIM = 0.8;
-                RIM_TINT = 0.3;
-            }
-            """,
-    };
+    private const string SolidCode = """
+        shader_type spatial;
+        uniform vec3 colour : source_color;
+        uniform vec3 glow : source_color;
+        """ + RoughCode + """
+        void fragment() {
+            ALBEDO = colour;
+            EMISSION = glow * 0.9;
+            ROUGHNESS = 0.25;
+            RIM = 0.8;
+            RIM_TINT = 0.3;
+        }
+        """;
+
+    /// <summary>
+    /// The solid piece for a card that cannot be given Godot's lighting: the same look, its light worked out here, from
+    /// where and as strong as the scene's is (<see cref="ShotsInDepth"/>'s key light and the light about it).
+    /// </summary>
+    private const string SolidUnlitCode = """
+        shader_type spatial;
+        render_mode unshaded;
+        uniform vec3 colour : source_color;
+        uniform vec3 glow : source_color;
+        """ + RoughCode + WorkedOutLight.Code + """
+        void fragment() {
+            ALBEDO = worked_out_light(colour, glow * 0.9, normalize(NORMAL), VIEW, vec3(-0.439385, 0.642788, 0.627507), 0.6, 0.75, 0.25, 0.5, 0.8, 0.3, false);
+        }
+        """;
+
+    private static readonly Shader SolidLook = new() { Code = CardFault.LightingIn3D.IsHere ? SolidUnlitCode : SolidCode };
 
     /// <summary>A see-through shell, added on; rough about its outside.</summary>
     private static readonly Shader ShellLook = new()

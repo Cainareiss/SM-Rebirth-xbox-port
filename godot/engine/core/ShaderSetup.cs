@@ -204,7 +204,9 @@ public partial class ShaderSetup : Control
         _deep.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-40), Mathf.DegToRad(-35), 0) });
         AddChild(_deep);
 
-        foreach ((string from, string text) in ShaderTexts)
+        // What the card's driver is known to fail at is drawn neither here nor by the game, which shows something else there.
+        bool lit = !CardFault.LightingIn3D.IsHere;
+        foreach ((string from, string text) in ShaderTexts.Where(shader => lit || !IsDeep(shader.Text) || IsUnlit(shader.Text)))
             _steps.Add((from, new ShaderMaterial { Shader = new Shader { Code = text } }, IsDeep(text)));
         foreach (CanvasItemMaterial.BlendModeEnum blend in Enum.GetValues<CanvasItemMaterial.BlendModeEnum>())
         {
@@ -212,12 +214,13 @@ public partial class ShaderSetup : Control
                 _steps.Add(($"CanvasItemMaterial {blend} {light}", new CanvasItemMaterial { BlendMode = blend, LightMode = light }, false));
         }
 
-        foreach ((string from, Material material) in MaterialsInCode())
+        foreach ((string from, Material material) in MaterialsInCode().Where(made => lit || made.Material is BaseMaterial3D { ShadingMode: BaseMaterial3D.ShadingModeEnum.Unshaded }))
             _steps.Add(($"{from}: {material.GetClass()}", material, true));
 
         // Godot's own shaders, for a thing drawn with no material.
         _steps.Add(("Godot's own 2D", null, false));
-        _steps.Add(("Godot's own 3D", null, true));
+        if (lit)
+            _steps.Add(("Godot's own 3D", null, true));
         ShowProgress();
     }
 
@@ -231,6 +234,9 @@ public partial class ShaderSetup : Control
             return true;
         throw new InvalidOperationException($"The setup draws 2D and 3D shaders, and a shader of the game's is of another kind: {text[..Math.Min(text.Length, 80)]}");
     }
+
+    /// <summary>Whether a 3D shader's text takes none of Godot's lighting: its modes of drawing say it is unshaded.</summary>
+    private static bool IsUnlit(string text) => System.Text.RegularExpressions.Regex.IsMatch(text, @"render_mode[^;]*\bunshaded\b");
 
     /// <inheritdoc/>
     public override void _Process(double delta)

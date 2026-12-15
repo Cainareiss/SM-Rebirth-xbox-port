@@ -28,6 +28,15 @@ public sealed class ShaderCrashChecks
         Expect.True(ShaderCrash.Facts.All(fact => crash.Left()![fact].Length == 0), "a file of something else gives no fact, and is a crash all the same");
     }
 
+    /// <summary>A fault is found on the card the player's crash screen named, and on no other (#4960).</summary>
+    [Check]
+    public void AFaultIsOnTheCardsItNamesAlone()
+    {
+        Expect.True(CardFault.LightingIn3D.IsOn("PowerVR B-Series BXM-8-256"), "the card that crashed has it");
+        foreach (string card in new[] { "", "Adreno (TM) 740", "Mali-G78", "PowerVR Rogue GE8320", "NVIDIA GeForce RTX 3090/PCIe/SSE2" })
+            Expect.False(CardFault.LightingIn3D.IsOn(card));
+    }
+
     /// <summary>The screen of a crash shows its facts, and continuing takes them and itself away and goes on once.</summary>
     [Check]
     public void TheScreenShowsTheFactsAndContinuingGoesOn()

@@ -436,6 +436,13 @@ it is remembered.
   #4970), and the next start shows it, for the player to send, and writes it to the log with what the system says of the
   end (`ShaderCrashScreen`, `LastExit`); CONTINUE takes it away and draws the shaders again, never skips them, so that a
   report left behind can never keep a player out.
+- **One graphics card's fault.** A driver can fail at a shader that breaks no rule and draws everywhere else, and no one
+  shader suits every driver there is. So a known fault is one card's, not everyone's: `CardFault` names what fails and the
+  cards it fails on, what draws it draws something else there that looks the same, and `ShaderSetup` leaves out what those
+  cards cannot draw. Everyone else is drawn what they were. Extending it: a card that fails as a known one does is added
+  to that fault, by the name the crash's screen gives; a fault of another kind is another `CardFault`, with a drawing for
+  it where the thing is drawn. The first is Godot's lighting in 3D (`LightingIn3D`, #4960), in whose place the thing's own
+  shader works the same light out (`WorkedOutLight`).
 - **The light's fields.** The light on a room's rock and in its open air is not worked out by Godot's lights
   (`LightFields`, #4737, #4892): Godot works a light out again for every lit item at every pixel of the display,
   and the rock's layers and the air, each lit whole by every light, were the dearest things a room drew. The room's
