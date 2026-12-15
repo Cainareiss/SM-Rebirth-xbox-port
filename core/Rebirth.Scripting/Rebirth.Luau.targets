@@ -1,0 +1,28 @@
+<Project>
+  <!-- Links Luau and the game's bridge to it into the program that imports this (#4973): into its own code when it is
+       compiled ahead of time, and as a library beside it when it is not. The platform is the one built for. -->
+  <PropertyGroup>
+    <LuauNative>$(MSBuildThisFileDirectory)native/</LuauNative>
+    <LuauPlatform Condition=" '$(GodotTargetPlatform)' == 'android' ">android</LuauPlatform>
+    <LuauPlatform Condition=" '$(LuauPlatform)' == '' and '$(OS)' == 'Windows_NT' ">windows</LuauPlatform>
+    <LuauPlatform Condition=" '$(LuauPlatform)' == '' ">linux</LuauPlatform>
+    <LuauOutput>$(MSBuildThisFileDirectory)obj/native/$(LuauPlatform)/</LuauOutput>
+    <LuauStatic Condition=" '$(LuauPlatform)' == 'windows' ">$(LuauOutput)rebirth_luau.lib</LuauStatic>
+    <LuauStatic Condition=" '$(LuauPlatform)' != 'windows' ">$(LuauOutput)librebirth_luau.a</LuauStatic>
+    <LuauShared Condition=" '$(LuauPlatform)' == 'windows' ">rebirth_luau.dll</LuauShared>
+    <LuauShared Condition=" '$(LuauPlatform)' == 'linux' ">librebirth_luau.so</LuauShared>
+  </PropertyGroup>
+  <ItemGroup Condition=" '$(PublishAot)' == 'true' ">
+    <NativeLibrary Include="$(LuauStatic)" />
+    <DirectPInvoke Include="rebirth_luau" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(PublishAot)' != 'true' ">
+    <None Include="$(LuauOutput)$(LuauShared)" Link="$(LuauShared)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <LuauSource Include="$(LuauNative)**/*.cpp;$(LuauNative)**/*.h;$(LuauNative)build.py" />
+  </ItemGroup>
+  <Target Name="BuildLuau" BeforeTargets="AssignTargetPaths;Build" Inputs="@(LuauSource)" Outputs="$(LuauStatic)">
+    <Exec Command="python &quot;$(LuauNative)build.py&quot; $(LuauPlatform) &quot;$(LuauOutput.TrimEnd('/'))&quot;" />
+  </Target>
+</Project>
