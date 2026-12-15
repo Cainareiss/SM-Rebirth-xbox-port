@@ -33,7 +33,8 @@ public static class PlayerSettings
 
     /// <summary>
     /// VISOR LIGHT: how strongly Samus's visor cone shows in the room's air, from none up, at
-    /// <see cref="DefaultVisorLight"/> as it showed before it could be set. What her beam lights is not changed by it.
+    /// <see cref="DefaultVisorLight"/> as it showed before it could be set. What her beam lights is not changed by it,
+    /// but for none, which puts her beam out altogether and leaves the glint on her glass (#4738).
     /// </summary>
     public static readonly LevelSetting VisorLight = new("visor_light", DefaultVisorLight, FullLevel, LevelStep / 2);
 

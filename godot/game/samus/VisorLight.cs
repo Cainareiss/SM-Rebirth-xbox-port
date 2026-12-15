@@ -82,7 +82,7 @@ public partial class VisorLight : Node2D
 
     /// <summary>
     /// The colour her beam shows in the room's air in, as the player's VISOR LIGHT has it: the visor's colour at its
-    /// default, and brighter or fainter in step with the setting, none at none. The air takes a light's colour alone,
+    /// default, and brighter or fainter in step with the setting. The air takes a light's colour alone,
     /// not its energy (<see cref="AirLight"/>), so its strength is the colour's.
     /// </summary>
     private static Color InAir(SettingValues settings)
@@ -168,7 +168,9 @@ public partial class VisorLight : Node2D
         bool facesScreen = SamusLooks.FacesOut(samus) || samus.Form == Samus.FacingForward;
         // While her X-ray scope is open its own beam is all she throws: it darkens the room about it and lights nothing,
         // and her visor's cone, thrown the same way, made the X-ray's beam glow.
-        _beam.Enabled = _beamInAir.Enabled = !facesScreen && samus.State is not SpinJumpingState && samus.Xray is not { IsOpen: true };
+        // With VISOR LIGHT at none she throws no beam at all (#4738): the glint on her glass is what is left.
+        _beam.Enabled = _beamInAir.Enabled = !facesScreen && samus.State is not SpinJumpingState && samus.Xray is not { IsOpen: true }
+            && Settings.PlayerSettings.VisorLight.In(room.Session.Settings) > 0;
         _front.Enabled = facesScreen;
         // The cone turns to the way she looks: the way she aims, ahead of the way she faces, up, down or slanting.
         int down = samus.Aim switch
