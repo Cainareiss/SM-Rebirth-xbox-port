@@ -49,7 +49,7 @@ public partial class ShaderCrashScreen : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         IReadOnlyDictionary<string, string> facts = Crash.Left() ?? ShaderCrash.Facts.ToDictionary(fact => fact, _ => "");
-        string? ended = LastExit.Told();
+        string? ended = Ended();
         GD.PrintErr("The last start ended while it was drawing a shader before play:");
         foreach (string fact in ShaderCrash.Facts)
             GD.PrintErr($"  {fact}: {facts[fact]}");
@@ -75,6 +75,23 @@ public partial class ShaderCrashScreen : Control
         _continue.Text = Words.Get(ContinueWords);
         _continue.AddThemeFontSizeOverride("font_size", FontSize);
         AddChild(_continue);
+    }
+
+    /// <summary>
+    /// Why the system says the last run ended (<see cref="LastExit"/>). Where it cannot be asked, that failure is what is
+    /// shown and logged in its place: it never keeps the screen, and so the game, from the player.
+    /// </summary>
+    private static string? Ended()
+    {
+        try
+        {
+            return LastExit.Told();
+        }
+        catch (Exception failure)
+        {
+            GD.PrintErr(failure.ToString());
+            return $"{failure.GetType().Name}: {failure.Message}";
+        }
     }
 
     /// <summary>
