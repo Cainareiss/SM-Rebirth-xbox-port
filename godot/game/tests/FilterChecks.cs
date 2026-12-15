@@ -420,7 +420,7 @@ public sealed class FilterChecks
         try
         {
             var mods = new InstalledMods(store, _ => true);
-            byte[] slang = Zip("shaders_slang/crt/royale.slangp", "shaders_slang/crt/shaders/royale.slang", "shaders_slang/include/common.inc");
+            System.IO.Compression.ZipArchive slang = Zip("shaders_slang/crt/royale.slangp", "shaders_slang/crt/shaders/royale.slang", "shaders_slang/include/common.inc");
             mods.Install(folder => ShaderImport.MakeOfPack(slang, "download", folder));
             mods.Install(folder => ShaderImport.MakeOfPack(Zip("crt/zfast.glslp", "crt/zfast.glsl", "README.md"), "shaders_glsl", folder));
             mods.Install(folder => ShaderImport.MakeOfPack(slang, "download (1)", folder));
@@ -472,17 +472,17 @@ public sealed class FilterChecks
         }
     }
 
-    /// <summary>A zip of empty files at <paramref name="paths"/>.</summary>
-    private static byte[] Zip(params string[] paths)
+    /// <summary>A zip of empty files at <paramref name="paths"/>, open to be read.</summary>
+    private static System.IO.Compression.ZipArchive Zip(params string[] paths)
     {
-        using var bytes = new MemoryStream();
+        var bytes = new MemoryStream();
         using (var zip = new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
         {
             foreach (string path in paths)
                 zip.CreateEntry(path);
         }
 
-        return bytes.ToArray();
+        return new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Read);
     }
 
     /// <summary>A shader whose fragment stage is <paramref name="fragment"/>, its vertex stage drawing the source as it is.</summary>

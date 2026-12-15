@@ -230,7 +230,8 @@ find newer versions in your repository.
 
 ## Kinds of mods
 
-- [Custom music (MSU-1 packs)](custom-music.md)
+- [Custom music (MSU-1 packs)](custom-music.md): **IMPORT** an MSU-1 pack as it is, or make a mod of tracks named for the
+  pieces they replace.
 - [RetroArch shader filters](retroarch-shaders.md)
 - [Samus sprite sets](samus-sprites.md): **IMPORT** a SpriteSomething sheet, which the game makes into a mod, or make a
   mod of her pictures and colours yourself.

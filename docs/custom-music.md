@@ -6,6 +6,38 @@ Any piece of the game's music can be replaced by a track of your own: an **MSU-1
 for Super Metroid supply, or a **WAV file** (`.wav`). The game plays your track in place of its own, from a music pack
 installed as a mod.
 
+## Installing an MSU-1 pack
+
+An MSU-1 pack made for Super Metroid installs as it is. On the title screen's **MODS** page choose **IMPORT**, and then
+either:
+
+- the pack's **zip** (repack a `.7z` or `.rar` as a zip first); or
+- **any one track** (`.pcm`) in the pack's unpacked folder, which brings the rest of the folder with it. On Android choose
+  the zip: the system gives the game one file alone.
+
+The game reads each track's number from the end of its name (`supermetroid_msu1-11.pcm`, `sm-11.pcm`, `11.pcm`) and plays it
+where the original's MSU-1 patch does:
+
+| Track | Piece | Track | Piece |
+| --- | --- | --- | --- |
+| 1 | Samus's fanfare | 16 | West Maridia |
+| 2 | Item fanfare | 17 | Tourian |
+| 3 | Item rooms, elevators | 18 | Mother Brain |
+| 4 | Title, opening | 19 | Ridley, Draygon, Torizos |
+| 5 | Title screen | 20 | Escape |
+| 6 | Arriving at Crateria | 21 | A Torizo wakes |
+| 7 | Blue Brinstar, on arriving | 22 | Kraid, Phantoon, Crocomire |
+| 8 | Lower Crateria | 23 | Before a boss |
+| 9 | Tourian's statues | 24 | Spore Spawn, Botwoon |
+| 10 | Samus's theme | 25 | Ceres Station |
+| 11 | Green Brinstar | 26 | Wrecked Ship, no power |
+| 12 | Red Brinstar | 27 | Wrecked Ship, powered |
+| 13 | Upper Norfair | 28 | Introduction |
+| 14 | Lower Norfair | 29 | Samus's death |
+| 15 | East Maridia | 30 | Credits |
+
+A piece whose track the pack leaves out keeps the game's own music.
+
 ## Making a music pack
 
 A music pack is a [mod](mods.md): a zip with a `mod.json` at its top and your tracks in its `music` folder, named for the
@@ -34,8 +66,6 @@ Name each track exactly as the piece it replaces, with its own ending: to replac
 - A piece may have a `.pcm` or a `.wav`, never both: the game refuses to play a piece with two.
 - One version of the Samus theme is in a folder of its own: replace it with
   `music/samus_theme_upper_crateria/samus_theme.pcm`.
-- MSU-1 packs number their tracks (`pack-1.pcm`, `pack-2.pcm`, ...). Use your pack's track list to find which number
-  is which piece, and rename each copy to the name in the list below.
 
 ### The pieces
 

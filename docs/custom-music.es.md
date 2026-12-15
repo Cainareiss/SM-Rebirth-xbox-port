@@ -6,6 +6,38 @@ Cualquier pieza de la música del juego se puede sustituir por una pista propia:
 que traen los packs de música MSU-1 para Super Metroid, o un **archivo WAV** (`.wav`). El juego reproduce tu pista en
 lugar de la suya, desde un pack de música instalado como mod.
 
+## Instalar un pack MSU-1
+
+Un pack MSU-1 hecho para Super Metroid se instala tal como está. En la página **MODS** de la pantalla de título elige
+**IMPORT**, y después:
+
+- el **zip** del pack (si es un `.7z` o un `.rar`, vuelve a comprimirlo como zip); o
+- **una pista cualquiera** (`.pcm`) de la carpeta del pack descomprimido, que trae el resto de la carpeta. En Android elige
+  el zip: el sistema solo da al juego un archivo.
+
+El juego lee el número de cada pista al final de su nombre (`supermetroid_msu1-11.pcm`, `sm-11.pcm`, `11.pcm`) y la
+reproduce donde lo hace el parche MSU-1 del original:
+
+| Pista | Pieza | Pista | Pieza |
+| --- | --- | --- | --- |
+| 1 | Fanfarria de Samus | 16 | Maridia oeste |
+| 2 | Fanfarria de objeto | 17 | Tourian |
+| 3 | Salas de objetos, ascensores | 18 | Mother Brain |
+| 4 | Título, apertura | 19 | Ridley, Draygon, Torizos |
+| 5 | Pantalla de título | 20 | Huida |
+| 6 | Llegada a Crateria | 21 | Un Torizo despierta |
+| 7 | Brinstar azul, al llegar | 22 | Kraid, Phantoon, Crocomire |
+| 8 | Crateria inferior | 23 | Antes de un jefe |
+| 9 | Estatuas de Tourian | 24 | Spore Spawn, Botwoon |
+| 10 | Tema de Samus | 25 | Estación Ceres |
+| 11 | Brinstar verde | 26 | Nave hundida, sin energía |
+| 12 | Brinstar rojo | 27 | Nave hundida, con energía |
+| 13 | Norfair superior | 28 | Introducción |
+| 14 | Norfair inferior | 29 | Muerte de Samus |
+| 15 | Maridia este | 30 | Créditos |
+
+Una pieza cuya pista falta en el pack conserva la música del propio juego.
+
 ## Crear un pack de música
 
 Un pack de música es un [mod](mods.es.md): un zip con un `mod.json` en la raíz y tus pistas en su carpeta `music`, con el
@@ -34,8 +66,6 @@ Pon a cada pista exactamente el mismo nombre que la pieza que sustituye, con su 
 - Una pieza puede tener un `.pcm` o un `.wav`, nunca los dos: el juego se niega a reproducir una pieza que tenga ambos.
 - Una versión del tema de Samus está en una carpeta propia: para sustituirla, usa
   `music/samus_theme_upper_crateria/samus_theme.pcm`.
-- Los packs MSU-1 numeran sus pistas (`pack-1.pcm`, `pack-2.pcm`, ...). Usa la lista de pistas de tu pack para saber
-  qué número corresponde a cada pieza, y renombra cada copia con el nombre de la lista de abajo.
 
 ### Las piezas
 

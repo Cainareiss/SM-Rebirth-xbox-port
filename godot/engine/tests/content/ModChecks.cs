@@ -230,7 +230,6 @@ public sealed class ModChecks
         Expect.True(InstalledMods.HoldsManifest(Archive(("pack/" + InstalledMods.ManifestFile, Manifest("a").Bytes))));
         Expect.False(InstalledMods.HoldsManifest(Archive(("pack/deeper/" + InstalledMods.ManifestFile, Manifest("a").Bytes), ("crt/a.slangp", []))));
         Expect.False(InstalledMods.HoldsManifest(Archive(("crt/a.slangp", []))));
-        Expect.Throws<InvalidDataException>(() => InstalledMods.HoldsManifest("not a zip"u8.ToArray()));
         Rebirth.Values.ModManifestData made = InstalledMods.MadeManifest("sprite", "Zero Suit 2");
         Expect.Equal("sprite-zero-suit-2 Zero Suit 2 1 0", $"{made.Id} {made.Name} {made.Version} {made.GameVersions}");
     }
@@ -244,7 +243,7 @@ public sealed class ModChecks
         Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(("x.txt", "no manifest"u8.ToArray())), folder)));
         Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("a"), ("../escaped.txt", [1])), folder)));
         Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("Not An Id")), folder)));
-        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack("not a zip"u8.ToArray(), folder)));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(new ZipArchive(new MemoryStream("not a zip"u8.ToArray())), folder)));
         Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "../out.txt"), "")));
         Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "x.txt"), "")));
         Expect.Equal("a", Ids(store.Mods));
@@ -274,7 +273,7 @@ public sealed class ModChecks
     public void AModsOptionsAreLaidOverItsOwnFilesWhileTheyAreOn()
     {
         using var store = new ModStore(path => path.EndsWith(".png", StringComparison.Ordinal));
-        byte[] Mod() => Archive(OptionsManifest("m", ("a", true), ("b", false)), ("look.png", [1]), ("options/a/samus/samus.json", "{}"u8.ToArray()),
+        ZipArchive Mod() => Archive(OptionsManifest("m", ("a", true), ("b", false)), ("look.png", [1]), ("options/a/samus/samus.json", "{}"u8.ToArray()),
             ("options/b/look.png", [2]));
         store.Mods.Install(folder => InstalledMods.Unpack(Mod(), folder));
         InstalledMod mod = store.Mods.Find("m");
@@ -360,10 +359,10 @@ public sealed class ModChecks
             $"{{\"id\": \"{id}\", \"name\": \"{id}\", \"version\": \"1\", \"author\": \"\", \"game_versions\": \"\", \"options\": [{string.Join(", ", options.Select(option =>
                 $"{{\"id\": \"{option.Id}\", \"name\": \"{option.Id}\", \"on\": {(option.On ? "true" : "false")}}}"))}]}}"));
 
-    /// <summary>A zip of <paramref name="files"/>, each by its name in it.</summary>
-    private static byte[] Archive(params (string Name, byte[] Bytes)[] files)
+    /// <summary>A zip of <paramref name="files"/>, each by its name in it, open to be read.</summary>
+    private static ZipArchive Archive(params (string Name, byte[] Bytes)[] files)
     {
-        using var bytes = new MemoryStream();
+        var bytes = new MemoryStream();
         using (var zip = new ZipArchive(bytes, ZipArchiveMode.Create, leaveOpen: true))
         {
             foreach ((string name, byte[] content) in files)
@@ -373,7 +372,7 @@ public sealed class ModChecks
             }
         }
 
-        return bytes.ToArray();
+        return new ZipArchive(bytes, ZipArchiveMode.Read);
     }
 
     /// <summary>A throwaway folder of a mod's files, as laid over a library.</summary>

@@ -219,18 +219,17 @@ public sealed partial class InstalledMods
     /// Unpacks the mod in <paramref name="archive"/>, a zip whose manifest lies at its top or at the top of its one folder,
     /// into <paramref name="folder"/>, its manifest's folder its top.
     /// </summary>
-    /// <exception cref="InvalidDataException">The archive is no zip, has no manifest, or names a file outside itself.</exception>
-    public static void Unpack(byte[] archive, string folder)
+    /// <exception cref="InvalidDataException">The archive has no manifest, or names a file outside itself.</exception>
+    public static void Unpack(ZipArchive archive, string folder)
     {
         ArgumentNullException.ThrowIfNull(archive);
-        using var zip = new ZipArchive(new MemoryStream(archive), ZipArchiveMode.Read);
-        string[] manifests = ManifestsIn(zip);
+        string[] manifests = ManifestsIn(archive);
         if (manifests.Length != 1)
             throw new InvalidDataException(manifests.Length == 0
                 ? $"The archive has no {ManifestFile} at its top or at the top of its one folder."
                 : $"The archive has {manifests.Length} manifests: {string.Join(", ", manifests)}.");
         string top = manifests[0][..^ManifestFile.Length];
-        foreach (ZipArchiveEntry entry in zip.Entries)
+        foreach (ZipArchiveEntry entry in archive.Entries)
         {
             string name = entry.FullName.Replace('\\', '/');
             if (name.EndsWith('/'))
@@ -245,12 +244,10 @@ public sealed partial class InstalledMods
     /// Whether the zip <paramref name="archive"/> holds a manifest at its top or at the top of its one folder: whether it
     /// is a mod's archive, which <see cref="Unpack"/> unpacks, and not something the game makes a mod of (#4884).
     /// </summary>
-    /// <exception cref="InvalidDataException">The archive is no zip.</exception>
-    public static bool HoldsManifest(byte[] archive)
+    public static bool HoldsManifest(ZipArchive archive)
     {
         ArgumentNullException.ThrowIfNull(archive);
-        using var zip = new ZipArchive(new MemoryStream(archive), ZipArchiveMode.Read);
-        return ManifestsIn(zip).Length > 0;
+        return ManifestsIn(archive).Length > 0;
     }
 
     /// <summary>The manifests in <paramref name="zip"/> at its top or at the top of one of its folders, by their paths in it.</summary>
@@ -258,7 +255,7 @@ public sealed partial class InstalledMods
         .Where(name => name == ManifestFile || (name.EndsWith("/" + ManifestFile, StringComparison.Ordinal) && name.Count(c => c == '/') == 1))];
 
     /// <summary>
-    /// The manifest of a mod the game makes of something the player imported, a sprite sheet or a shader pack: named
+    /// The manifest of a mod the game makes of something the player imported, a sprite sheet, a shader pack or a music pack: named
     /// <paramref name="name"/>, its id <paramref name="kind"/>, '-', and the name in lower case with whatever an id cannot
     /// hold made '-', at version 1, made for every game version.
     /// </summary>

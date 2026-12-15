@@ -22,6 +22,9 @@ public sealed class Msu1Track
     /// <summary>The bytes before the frames: "MSU1" and the loop's frame.</summary>
     private const int HeaderBytes = 8;
 
+    /// <summary>What a track's file begins with.</summary>
+    public static ReadOnlySpan<byte> Mark => "MSU1"u8;
+
     private Msu1Track(long loopStart, byte[] frames)
     {
         LoopStart = loopStart;
@@ -46,7 +49,7 @@ public sealed class Msu1Track
     /// </exception>
     public static Msu1Track Read(ReadOnlySpan<byte> file)
     {
-        if (file.Length < HeaderBytes || !file[..4].SequenceEqual("MSU1"u8))
+        if (file.Length < HeaderBytes || !file[..Mark.Length].SequenceEqual(Mark))
             throw new InvalidDataException("The file does not begin \"MSU1\", as an MSU-1 track does.");
         ReadOnlySpan<byte> frames = file[HeaderBytes..];
         if (frames.Length == 0 || frames.Length % FrameBytes != 0)

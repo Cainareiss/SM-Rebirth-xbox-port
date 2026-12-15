@@ -1,9 +1,11 @@
+using System.IO.Compression;
 using System.Threading.Tasks;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
 using Engine.Ui;
 using Game.Filters;
+using Game.MusicPacks;
 using Game.Settings;
 using Game.Sprites;
 using Godot;
@@ -507,56 +509,90 @@ public partial class ModsMode : GameMode
         return () => then(done);
     }
 
-    /// <summary>Opens the system's file chooser for a mod's archive, a shader or a sprite sheet to install.</summary>
+    /// <summary>Opens the system's file chooser for a mod's archive, a music pack, a shader or a sprite sheet to install.</summary>
     private void ChooseFile()
     {
         Error shown = DisplayServer.FileDialogShow(Session.Text.Get("mods_choose"), "", "", false, DisplayServer.FileDialogMode.OpenFile,
-            ["*.zip", "*.png", "*.slang", "*.glsl"], Callable.From<bool, string[], int>(FileChosen));
+            ["*.zip", "*.png", "*.slang", "*.glsl", "*.pcm"], Callable.From<bool, string[], int>(FileChosen));
         if (shown != Error.Ok)
             Say(Session.Text.Get("menu_chooser_failed", ("error", $"{shown}")));
     }
 
     /// <summary>
     /// Installs the file the player chose, apart from play: an archive with a manifest as it is, where it is made for the
-    /// running game; one without, as the shader pack it holds; a single shader with its preset; a sprite sheet as the
-    /// sprite set it makes.
+    /// running game; one without, as the music pack or the shader pack it holds; one track of a music pack, with the rest of
+    /// its folder; a single shader with its preset; a sprite sheet as the sprite set it makes.
     /// </summary>
     private void FileChosen(bool chose, string[] files, int filter)
     {
         if (!chose || files.Length == 0)
             return;
 
-        // The chooser may name the file by an address only the engine's own file access can open, so it is read here.
-        byte[] bytes = Godot.FileAccess.GetFileAsBytes(files[0]);
-        if (bytes.Length == 0)
+        string address = files[0], file = NameOfChosen(address), name = Path.GetFileNameWithoutExtension(file);
+        Stream chosen;
+        try
         {
-            Say(Session.Text.Get("mods_file_unreadable", ("error", $"{Godot.FileAccess.GetOpenError()}")));
+            chosen = ChosenFile.Open(address);
+        }
+        catch (IOException unreadable)
+        {
+            Say(Session.Text.Get("mods_file_unreadable", ("error", unreadable.Message)));
             return;
         }
 
         NuGetVersion? running = _running;
-        string file = ChosenFile(files[0]), name = Path.GetFileNameWithoutExtension(file);
+        Begin(Then(Task.Run(() =>
+        {
+            using (chosen)
+                return Mods.Install(folder => MakeOf(chosen, address, file, name, running, folder));
+        }), mod => Changed(Installed(mod))));
+    }
+
+    /// <summary>Makes the mod of what <paramref name="chosen"/> holds, the file <paramref name="file"/> at <paramref name="address"/>, in <paramref name="folder"/>.</summary>
+    /// <exception cref="InvalidDataException">It holds nothing a mod is made of, or is not made for the running game.</exception>
+    private static void MakeOf(Stream chosen, string address, string file, string name, NuGetVersion? running, string folder)
+    {
+        byte[] Whole()
+        {
+            using var bytes = new MemoryStream();
+            chosen.CopyTo(bytes);
+            return bytes.ToArray();
+        }
+
         if (ShaderImport.IsShader(file))
         {
-            Begin(Then(Task.Run(() => Mods.Install(folder => ShaderImport.MakeOfShader(bytes, file, folder))), mod => Changed(Installed(mod))));
+            ShaderImport.MakeOfShader(Whole(), file, folder);
+            return;
         }
-        else if (file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+
+        if (file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
         {
-            Begin(Then(Task.Run(() => Mods.Install(folder => SamusSpriteImport.MakeMod(bytes, name, ContentLibrary.ForProject(), folder))), mod => Changed(Installed(mod))));
+            SamusSpriteImport.MakeMod(Whole(), name, ContentLibrary.ForProject(), folder);
+            return;
+        }
+
+        if (MusicPackImport.IsTrack(file))
+        {
+            // Android gives the game the file chosen alone, not the folder it lies in.
+            if (!File.Exists(address))
+                throw new InvalidDataException("This system gives the game one file alone, not the rest of its folder: choose the music pack's zip.");
+            MusicPackImport.MakeOfFolder(Path.GetDirectoryName(Path.GetFullPath(address))!, folder);
+            return;
+        }
+
+        using var archive = new ZipArchive(chosen, ZipArchiveMode.Read);
+        if (InstalledMods.HoldsManifest(archive))
+        {
+            InstalledMods.Unpack(archive, folder);
+            MadeFor(InstalledMods.ManifestOf(File.ReadAllText(Path.Combine(folder, InstalledMods.ManifestFile))), running);
+        }
+        else if (MusicPackImport.IsPack(archive))
+        {
+            MusicPackImport.MakeOfArchive(archive, name, folder);
         }
         else
         {
-            Begin(Then(Task.Run(() => Mods.Install(folder =>
-            {
-                if (!InstalledMods.HoldsManifest(bytes))
-                {
-                    ShaderImport.MakeOfPack(bytes, name, folder);
-                    return;
-                }
-
-                InstalledMods.Unpack(bytes, folder);
-                MadeFor(InstalledMods.ManifestOf(File.ReadAllText(Path.Combine(folder, InstalledMods.ManifestFile))), running);
-            })), mod => Changed(Installed(mod))));
+            ShaderImport.MakeOfPack(archive, name, folder);
         }
     }
 
@@ -586,7 +622,7 @@ public partial class ModsMode : GameMode
     /// The name of the file the chooser named <paramref name="file"/>: a path, or an address whose last part may hide its
     /// folders behind escapes, as Android's does.
     /// </summary>
-    private static string ChosenFile(string file) =>
+    private static string NameOfChosen(string file) =>
         Path.GetFileName(Uri.UnescapeDataString(file[(file.LastIndexOfAny(['/', '\\']) + 1)..]));
 
     /// <summary>

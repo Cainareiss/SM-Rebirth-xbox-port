@@ -36,20 +36,19 @@ public static class ShaderImport
     }
 
     /// <summary>Makes the pack in <paramref name="archive"/>, a zip named <paramref name="name"/>, into a mod in <paramref name="folder"/>.</summary>
-    /// <exception cref="InvalidDataException">The archive is no zip, holds no preset, or names a file outside itself.</exception>
-    public static void MakeOfPack(byte[] archive, string name, string folder)
+    /// <exception cref="InvalidDataException">The archive holds no preset, or names a file outside itself.</exception>
+    public static void MakeOfPack(ZipArchive archive, string name, string folder)
     {
         ArgumentNullException.ThrowIfNull(archive);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
-        using var zip = new ZipArchive(new MemoryStream(archive), ZipArchiveMode.Read);
-        (ZipArchiveEntry Entry, string Path)[] files = [.. zip.Entries
+        (ZipArchiveEntry Entry, string Path)[] files = [.. archive.Entries
             .Select(entry => (entry, entry.FullName.Replace('\\', '/')))
             .Where(file => !file.Item2.EndsWith('/'))];
         if (!files.Any(file => FilterPresets.IsPreset(file.Path)))
         {
             throw new InvalidDataException(
-                $"The archive has no {InstalledMods.ManifestFile} at its top or at the top of its one folder, and no RetroArch preset (.slangp, .glslp).");
+                $"The archive has no {InstalledMods.ManifestFile} at its top or at the top of its one folder, no RetroArch preset (.slangp, .glslp), and no numbered MSU-1 track (.pcm).");
         }
 
         string[] tops = [.. files.Select(file => file.Path.Contains('/') ? file.Path[..file.Path.IndexOf('/')] : "").Distinct()];

@@ -41,7 +41,8 @@ antes de su nombre.
   propio
   ([Filtros de shaders de RetroArch](retroarch-shaders.es.md)); o una hoja de sprites de SpriteSomething (`.png`), que
   el juego convierte en un conjunto de sprites y instala como un mod propio
-  ([Conjuntos de sprites de Samus](samus-sprites.es.md)).
+  ([Conjuntos de sprites de Samus](samus-sprites.es.md)); o un pack de música MSU-1, en su zip o eligiendo una de sus
+  pistas (`.pcm`), que trae el resto de su carpeta ([Música personalizada](custom-music.es.md)).
 
 Los **DETAILS** de un mod dan su versión y su autor, las versiones del juego para las que está hecho, el repositorio del
 que viene, si cambia el juego, sus etiquetas, y lo que hace.

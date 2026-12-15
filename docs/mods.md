@@ -40,7 +40,8 @@ its name.
   downloaded it, or a single shader (`.slang`, `.glsl`), which the game installs as a mod of its own
   ([RetroArch shader filters](retroarch-shaders.md)); or a
   SpriteSomething sprite sheet (`.png`), which the game makes into a sprite set and installs as a mod of its own
-  ([Samus sprite sets](samus-sprites.md)).
+  ([Samus sprite sets](samus-sprites.md)); or an MSU-1 music pack, as its zip or as any one of its tracks (`.pcm`), which
+  brings the rest of its folder ([Custom music](custom-music.md)).
 
 A mod's **DETAILS** give its version and maker, the game versions it is made for, the repository it is from, whether it
 changes play, its tags, and what it does.
