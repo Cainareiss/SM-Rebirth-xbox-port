@@ -40,9 +40,6 @@ namespace MapMaker;
 /// </remarks>
 internal static partial class Program
 {
-    /// <summary>The most maps begun for each map asked for, before the run gives up.</summary>
-    private const int Tries = 3000;
-
     /// <summary>How many maps are kept between each writing of the pool, so that a run stopped part way keeps those it made.</summary>
     private const int Round = 25;
 
@@ -111,7 +108,6 @@ internal static partial class Program
         var rng = new Random(first);
         var maps = new List<PoolMap>();
         var failed = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        int most = count * Tries;
 
         // Each worker lays and judges maps, one after another, each from the next seed drawn, and hands on what each came
         // to; this thread takes them in the order their seeds were drawn, so that the maps made do not hang on which worker
@@ -130,7 +126,7 @@ internal static partial class Program
                     int at, seed;
                     lock (drawing)
                     {
-                        if (stopped || drawn >= most)
+                        if (stopped)
                             return;
                         (at, seed) = (drawn++, rng.Next());
                     }
@@ -183,11 +179,10 @@ internal static partial class Program
 
         lock (drawing)
             stopped = true;
+        // Every map made is written before anything else, a worker's failure too: a run that fails keeps them.
+        Write(output, [.. pool, .. maps]);
         // A worker's failure is the run's: it is thrown here, whole.
         Task.WaitAll(working);
-        if (maps.Count < count)
-            throw new InvalidOperationException($"Only {maps.Count} maps could be made in {tries} tries ({Counts(failed)}); the pool holds those made before.");
-        Write(output, [.. pool, .. maps]);
         Console.WriteLine($"{maps.Count} maps added in {tries} tries to the {pool.Count} held: {pool.Count + maps.Count} in "
             + $"{Path.GetRelativePath(root, output)} ({new FileInfo(output).Length / 1024} KiB), in {watch.Elapsed.TotalSeconds:F0} s");
         return 0;
