@@ -2,10 +2,15 @@ name: Ask for missing files
 
 # A new issue with neither the game's log nor the performance diagnostic's files attached is answered with where to find
 # them (.github/missing-files-reply.md; the steps in full are docs/reporting-issues/README.md). The owner's own issues
-# are not answered.
+# are not answered. A manual run does the same for an issue already open.
 on:
   issues:
     types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: 'Issue number to answer if it has neither attached'
+        required: true
 
 permissions:
   contents: read
@@ -22,10 +27,10 @@ jobs:
       - name: Reply where neither is attached
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
         run: |
           body="$RUNNER_TEMP/body.md"
-          jq -r '.issue.body // ""' "$GITHUB_EVENT_PATH" > "$body"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" --jq '.body // ""' > "$body"
           # Whether a file of this name is attached: GitHub writes an attached file into the body as a link to it.
           attached() { grep -qiE "/user-attachments/files/[0-9]+/($1)([^[:alnum:]]|$)" "$body"; }
 
