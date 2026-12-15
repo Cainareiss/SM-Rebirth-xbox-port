@@ -6,8 +6,8 @@ The Godot project commits no assets: the asset extractor writes them. This write
 godot/engine/content/asset-manifest.md, by reading the project's scenes and scripts as text:
 
 - each data file a scene gives a thing, with the type that reads it and the values that type takes from it by name:
-  the names its values class (core/Rebirth.Core/Values, named by the type's NewValues) reads, as the generated JSON
-  reader names them;
+  the names its values class (core/Rebirth.Core/Values, named by the type's NewValues or by the field it keeps its
+  values in, _values or _data) reads, as the generated JSON reader names them;
 - each room layout, with the terrain patches the project asks it for by name;
 - every other file a scene or a script names: pictures, timelines, shots, effects.
 
@@ -110,8 +110,11 @@ class Types:
             name = declared.group(1)
             self.base[name] = declared.group(2) if declared.lastindex and declared.lastindex > 1 else ''
             values = re.search(r'\b(?:override|virtual) (\w+) NewValues\(\)', text)
+            kept = re.search(r'\bprivate (\w+)\?? _(?:values|data)\b', text)
             if values:
                 self.reads[name] = values.group(1)
+            elif kept and kept.group(1) in self.classes.names:
+                self.reads[name] = kept.group(1)
             self.of_script['res://' + os.path.relpath(path, GODOT).replace(os.sep, '/')] = name
 
     def all_values(self, name: str) -> list[str]:
