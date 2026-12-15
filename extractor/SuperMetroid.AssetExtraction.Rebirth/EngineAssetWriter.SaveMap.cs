@@ -150,38 +150,50 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private List<AreaMarkerData> SaveMapMarkers(ScreenContent screens, AreaId area, string folder)
     {
-        var markers = new List<AreaMarkerData>();
-        AreaMarkerData Marker(MapSpriteId sprite, Position16<MapPixels> at, int column, int row, AreaMarkerShows when)
-        {
-            string frame = MapSpriteDefinitions.Names[sprite];
-            (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            return new AreaMarkerData
-            {
-                Column = column, Row = row,
-                Picture = _sheets.WriteSprite(
-                    _tree, SpriteSheetId.MapSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}.png",
-                    MapSpriteShades.Drawn(MapSpriteScreen.FileSelect, MapSpriteColouring.Markers).Key),
-                X = at.X - originX, Y = at.Y - originY, When = when,
-            };
-        }
-
         // In the old order of drawing: the missile stations, the energy stations, the map stations, then the ship.
-        (MapStationKind Kind, MapSpriteId Sprite)[] kinds =
-            [(MapStationKind.Missile, MapSpriteId.StationMissile), (MapStationKind.Energy, MapSpriteId.StationEnergy), (MapStationKind.Map, MapSpriteId.StationMap)];
-        foreach ((MapStationKind kind, MapSpriteId sprite) in kinds)
-        {
-            foreach (MapStationDiscoveryRule rule in MapStationDiscoveryRules.Get(area, kind))
-                markers.Add(Marker(sprite, screens.Maps.Stations.Get(rule.Id), rule.Cell.X, rule.Cell.Y, AreaMarkerShows.Explored));
-        }
-
+        List<AreaMarkerData> markers =
+        [
+            .. StationMarkers(screens, area, MapStationKind.Missile, MapSpriteScreen.FileSelect, folder),
+            .. StationMarkers(screens, area, MapStationKind.Energy, MapSpriteScreen.FileSelect, folder),
+            .. StationMarkers(screens, area, MapStationKind.Map, MapSpriteScreen.FileSelect, folder),
+        ];
         if (MapLandmarks.ShowsGunship(area))
         {
             Position16<MapPixels> at = screens.Maps.Landmarks.Get(MapLandmarkDefinitions.Gunship);
             const int cell = GameplayHudDefinitions.MinimapSquarePixels;
-            markers.Add(Marker(MapSpriteId.MarkerGunship, at, at.X / cell, at.Y / cell, AreaMarkerShows.Always));
+            markers.Add(MapMarker(MapSpriteId.MarkerGunship, at, at.X / cell, at.Y / cell, AreaMarkerShows.Always, MapSpriteScreen.FileSelect, folder));
         }
 
         return markers;
+    }
+
+    /// <summary>The markers of <paramref name="area"/>'s stations of a kind, each shown once the cell it stands in has been explored, in the colours of <paramref name="screen"/>.</summary>
+    private IEnumerable<AreaMarkerData> StationMarkers(ScreenContent screens, AreaId area, MapStationKind kind, MapSpriteScreen screen, string folder)
+    {
+        MapSpriteId sprite = kind switch
+        {
+            MapStationKind.Missile => MapSpriteId.StationMissile,
+            MapStationKind.Energy => MapSpriteId.StationEnergy,
+            MapStationKind.Map => MapSpriteId.StationMap,
+            _ => throw new InvalidDataException($"No map marks a station of the kind {kind}."),
+        };
+        return MapStationDiscoveryRules.Get(area, kind)
+            .Select(rule => MapMarker(sprite, screens.Maps.Stations.Get(rule.Id), rule.Cell.X, rule.Cell.Y, AreaMarkerShows.Explored, screen, folder));
+    }
+
+    /// <summary>A map's marker that shows <paramref name="sprite"/> in the colours <paramref name="screen"/> draws markers in, its picture written under <paramref name="folder"/>.</summary>
+    private AreaMarkerData MapMarker(MapSpriteId sprite, Position16<MapPixels> at, int column, int row, AreaMarkerShows when, MapSpriteScreen screen, string folder)
+    {
+        string frame = MapSpriteDefinitions.Names[sprite];
+        (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
+        return new AreaMarkerData
+        {
+            Column = column, Row = row,
+            Picture = _sheets.WriteSprite(
+                _tree, SpriteSheetId.MapSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}.png",
+                MapSpriteShades.Drawn(screen, MapSpriteColouring.Markers).Key),
+            X = at.X - originX, Y = at.Y - originY, When = when,
+        };
     }
 
     /// <summary>

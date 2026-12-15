@@ -6,6 +6,7 @@ using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Escape;
 using SuperMetroid.Core.Escape.Artwork;
 using SuperMetroid.Core.Frontend.Artwork;
+using SuperMetroid.Core.Frontend.Map;
 using SuperMetroid.Core.Hud;
 using SuperMetroid.Core.Frontend.Map.Artwork;
 using SuperMetroid.Core.Hud.Artwork;
@@ -192,7 +193,10 @@ public sealed partial class EngineAssetWriter
             null, doors);
         WriteAreaMaps(
             screens, "areas", PauseMapLook(),
-            (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause, "areas/labels"), doors);
+            (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause, "areas/labels"),
+            // The map stations' signs are the cartridge's pause map's ($82:B672, #4801); VARIA's tiles show the save
+            // stations and those that refill her.
+            area => [.. doors(area), .. StationMarkers(screens, area, MapStationKind.Map, MapSpriteScreen.Pause, "areas/markers")]);
     }
 
     /// <summary>
