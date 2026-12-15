@@ -256,7 +256,13 @@ public partial class GameLoop : Node
             var started = new Started(definition, options, actions, content, savesFolder, modsFolder, diagnosing, DiagnosticHost.IsAsked(arguments));
             if (ShaderSetup.IsNeeded)
             {
-                AddChild(ShaderSetup.Of(ShaderWords(definition, options, content), () => Play(started), Fail));
+                // A start that ended drawing one says so first, and draws them again as the player goes on (#4970).
+                GameText words = ShaderWords(definition, options, content);
+                void Draw() => AddChild(ShaderSetup.Of(words, () => Play(started), Fail));
+                if (ShaderCrash.OfDevice.Left() is null)
+                    Draw();
+                else
+                    AddChild(ShaderCrashScreen.Of(words, ShaderCrash.OfDevice, Draw));
                 return;
             }
 

@@ -301,6 +301,13 @@ public sealed partial class EngineAssetWriter
         // What the game shows as it draws each of its shaders once, before play, so none is compiled in play, drawn in
         // Godot's own font.
         ["shaders_preparing"] = "Preparing the game's shaders. This is done once, and again when they change.",
+
+        // What the next start shows after one that ended drawing a shader (#4970), in Godot's own font: what is asked of
+        // the player, and the facts to picture, each written in its place in braces.
+        ["shader_crash"] = "The game closed last time while it was preparing its shaders.\nPlease take a screenshot of this screen, and open a ticket with it or post it on Discord:\ngithub.com/MrJackSpade/SuperMetroidDecomp/issues\ndiscord.gg/N2W9pE7qWM",
+        ["shader_crash_facts"] = "Shader {step} of {steps}: {shader}\nGame {version}, shaders {shaders}\nGraphics card: {card}\nDriver: {driver}\nRenderer: {renderer}\nDevice: {device}, {system}\nReason: {reason}",
+        ["shader_crash_unknown"] = "unknown",
+        ["shader_crash_continue"] = "CONTINUE",
     };
 
     /// <summary>Gives the game's own words, and the Japanese one's own name.</summary>

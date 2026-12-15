@@ -79,8 +79,8 @@ public partial class ShaderSetup : Control
         Name = "Deep", Size = new Vector2I(64, 64), OwnWorld3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
     };
 
-    /// <summary>What is drawn, one material to a step: its 2D shaders, then its 3D ones.</summary>
-    private readonly List<(Material? Material, bool Deep)> _steps = [];
+    /// <summary>What is drawn, one material to a step, with what it comes from: its 2D shaders, then its 3D ones.</summary>
+    private readonly List<(string From, Material? Material, bool Deep)> _steps = [];
 
     /// <summary>The step to draw next.</summary>
     private int _next;
@@ -204,20 +204,20 @@ public partial class ShaderSetup : Control
         _deep.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-40), Mathf.DegToRad(-35), 0) });
         AddChild(_deep);
 
-        foreach (string text in ShaderTexts)
-            _steps.Add((new ShaderMaterial { Shader = new Shader { Code = text } }, IsDeep(text)));
+        foreach ((string from, string text) in ShaderTexts)
+            _steps.Add((from, new ShaderMaterial { Shader = new Shader { Code = text } }, IsDeep(text)));
         foreach (CanvasItemMaterial.BlendModeEnum blend in Enum.GetValues<CanvasItemMaterial.BlendModeEnum>())
         {
             foreach (CanvasItemMaterial.LightModeEnum light in Enum.GetValues<CanvasItemMaterial.LightModeEnum>())
-                _steps.Add((new CanvasItemMaterial { BlendMode = blend, LightMode = light }, false));
+                _steps.Add(($"CanvasItemMaterial {blend} {light}", new CanvasItemMaterial { BlendMode = blend, LightMode = light }, false));
         }
 
-        foreach (Material material in MaterialsInCode())
-            _steps.Add((material, true));
+        foreach ((string from, Material material) in MaterialsInCode())
+            _steps.Add(($"{from}: {material.GetClass()}", material, true));
 
         // Godot's own shaders, for a thing drawn with no material.
-        _steps.Add((null, false));
-        _steps.Add((null, true));
+        _steps.Add(("Godot's own 2D", null, false));
+        _steps.Add(("Godot's own 3D", null, true));
         ShowProgress();
     }
 
@@ -262,12 +262,41 @@ public partial class ShaderSetup : Control
             return;
         }
 
-        (Material? material, bool deep) = _steps[_next++];
+        (string from, Material? material, bool deep) = _steps[_next++];
+        ShaderCrash.OfDevice.Keep(Facts(from));
         if (deep)
             DrawDeep(material);
         else
             DrawFlat(material);
         ShowProgress();
+    }
+
+    /// <summary>What is kept of the shader being drawn, from <paramref name="from"/>, should drawing it end the program (<see cref="ShaderCrash"/>).</summary>
+    private Dictionary<string, string> Facts(string from) => new()
+    {
+        [ShaderCrash.Step] = _next.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        [ShaderCrash.Steps] = _steps.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        [ShaderCrash.Shader] = from,
+        [ShaderCrash.Version] = ProjectSettings.GetSetting("application/config/version", "").AsString(),
+        [ShaderCrash.Shaders] = ShadersVersion[..12],
+        [ShaderCrash.Card] = $"{RenderingServer.GetVideoAdapterVendor()} {RenderingServer.GetVideoAdapterName()}",
+        [ShaderCrash.Driver] = string.Join(" ", [RenderingServer.GetVideoAdapterApiVersion(), .. _driver]),
+        [ShaderCrash.Renderer] = $"{Renderer.Running.Method} on {Renderer.Running.Driver}",
+        [ShaderCrash.Device] = OS.GetModelName(),
+        [ShaderCrash.System] = $"{OS.GetName()} {OS.GetVersion()}",
+    };
+
+    /// <summary>The graphics driver's name and version, as the system has them, asked for once.</summary>
+    private readonly string[] _driver = OS.GetVideoAdapterDriverInfo();
+
+    /// <summary>
+    /// The program being closed, or put behind others where the system may end it at any time, is no crash: nothing is kept
+    /// of the shader then. It is kept again as the drawing goes on.
+    /// </summary>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationPaused || what == NotificationExitTree)
+            ShaderCrash.OfDevice.Clear();
     }
 
     /// <summary>Draws a 2D material in each of the ways Godot draws a thing, each lit and unlit.</summary>

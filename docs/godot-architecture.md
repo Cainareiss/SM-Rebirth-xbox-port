@@ -431,7 +431,11 @@ it is remembered.
   decide its shader are constants in its initializer; the build fails on one that is not. Godot's 2D material
   (`CanvasItemMaterial`) is drawn in every blend and way of lighting, so it needs nothing. A shader of a new kind
   (not 2D or 3D), or a new way of drawing (a new environment for the 3D scenes, say), is added to `ShaderSetup`'s
-  scenes, which changes its version and has every player's game draw them again.
+  scenes, which changes its version and has every player's game draw them again. A graphics driver that crashes
+  drawing one takes the program with it, so before each is drawn what is known of it is kept on disk (`ShaderCrash`,
+  #4970), and the next start shows it, for the player to send, and writes it to the log with what the system says of the
+  end (`ShaderCrashScreen`, `LastExit`); CONTINUE takes it away and draws the shaders again, never skips them, so that a
+  report left behind can never keep a player out.
 - **The light's fields.** The light on a room's rock and in its open air is not worked out by Godot's lights
   (`LightFields`, #4737, #4892): Godot works a light out again for every lit item at every pixel of the display,
   and the rock's layers and the air, each lit whole by every light, were the dearest things a room drew. The room's
@@ -534,7 +538,7 @@ placed from the `ShownView` and fills the display, not the standard screen.
   tried without being copied over those; an exported game makes nothing into a folder named so, and a folder that is
   not there fails the start.
 - Mods (#4860) are archives of files laid out as the assets are, with a manifest (`mod.json`), installed into the
-  game's own folder (`mods`, beside `assets`, `Engine.Content.InstalledMods`, `ContentLibrary.GameFolder`), never into
+  game's own folder (`mods`, beside `assets`, `Engine.Content.InstalledMods`, `PlayerFiles.PathWithGame`), never into
   the assets, which updates make again, each copy of the game with its own; they are
   found, installed, switched, ordered, updated and uninstalled only through the title's MODS page
   (`Game.Menus.ModsMode`): from a file, or from a GitHub repository's `Mods` folder, the project's own always among them
@@ -555,17 +559,22 @@ placed from the `ShownView` and fills the display, not the standard screen.
   (`filters/`), Samus's sprite sets and languages are mods, each reached that way and no other: a SpriteSomething
   sheet imported on the MODS page is made into a sprite set's mod (`SamusSpriteImport`), and a RetroArch shader
   pack's zip as it is downloaded, with no manifest, or a single shader file, into a mod of its own (`ShaderImport`,
-  #4884, #4885). A mod the
+  #4884, #4885), and an MSU-1 music pack, as a zip or a folder of numbered tracks, into one whose tracks lie under the
+  pieces' names (`MusicPackImport`, #4873). A mod the
   game makes is named for what it was made of (`InstalledMods.MadeManifest`).
-- The saves and the mods are kept in the game's own folder, `saves` and `mods` beside `assets`
-  (`ContentLibrary.GameFolder`), each copy of the game with its own; where earlier versions kept them among the
-  player's files, the game moves them in as it starts, in place of any there (`PlayerFiles.Move`). The player's other
-  files (options, recordings, the tester's assists) are kept in one folder, named in one place
-  (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in `RECOMPLAUNCHER_DATA`
-  when it starts the game, so that the launcher moves, backs up and uninstalls the game with them (#4669). A new kind
-  of the player's file is put there through `PlayerFiles.PathOf`, never by `user://`. The
-  renderer's file (`renderer.cfg`) is not the player's but Godot's, made from the player's RENDERER, which is kept with
-  the options: Godot reads it from its own user folder as it starts, before the game runs, so it is there.
+- What a player would take with the game is kept with it: the saves, the mods and the options (`saves`, `mods`,
+  `options.json`) lie in the game's own folder, beside `assets` (`ContentLibrary.GameFolder`), each copy of the game with
+  its own, so that the folder moved or copied takes them along (#4860, #4791). Where earlier versions kept them on the
+  device the game takes them in as it starts (`PlayerFiles.TakeIntoGame`): the saves and the mods in place of any there,
+  the options where it has none. What is the device's alone (recordings, the tester's assists, the filters the device
+  cannot draw, Godot's logs and compiled shaders) stays in Godot's user folder. Both are named in one place
+  (`Engine.Core.PlayerFiles`): a new kind of the player's file is put with the game through `PathWithGame` or on the
+  device through `PathOf`, never by `user://`. Started by RecompLauncher, which names a data folder in
+  `RECOMPLAUNCHER_DATA` and moves, backs up and uninstalls the game with it (#4669), the game keeps all of it there and
+  nothing beside itself (#4971). The renderer's file is not the player's but Godot's, made from the player's RENDERER,
+  which is kept with the options: Godot reads its renderer as it starts, before the game runs, from the settings beside
+  the program (`override.cfg`), where the game writes the ones that choose it and leaves any others as they are
+  (`Renderer.StartWith`).
   What the launcher needs from a release is in `godot/recomplauncher.json`, which the release puts at the top of
   the Windows zip: how it starts the game, the ROM it asks the player for and the setup step it runs with it, and
   the settings of the options file it shows on the game's page (#4672). A setting there writes its key in the options

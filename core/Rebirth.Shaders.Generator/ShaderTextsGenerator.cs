@@ -102,12 +102,19 @@ public sealed class ShaderTextsGenerator : IIncrementalGenerator
         if (context.SemanticModel.GetSymbolInfo(assignment.Left, token).Symbol is not IPropertySymbol { ContainingType: { } owner } || owner.ToDisplayString() != "Godot.Shader")
             return null;
         Optional<object?> value = context.SemanticModel.GetConstantValue(assignment.Right, token);
-        return value.HasValue && value.Value is string text && IsShader(text) ? new Found(text, null, null) : null;
+        return value.HasValue && value.Value is string text && IsShader(text) ? new Found(text, null, null, Holder(context.SemanticModel, assignment, token)) : null;
     }
 
+    /// <summary>The name of the type <paramref name="node"/> is written in, which says where a shader or a material comes from.</summary>
+    private static string Holder(SemanticModel model, SyntaxNode node, CancellationToken token) =>
+        model.GetEnclosingSymbol(node.SpanStart, token) is { } symbol ? (symbol as INamedTypeSymbol ?? symbol.ContainingType)?.Name ?? "" : "";
+
     /// <summary>A shader's text or a material's making, as the generated class writes it, or why it cannot be.</summary>
-    private sealed class Found(string? text, string? material, Diagnostic? problem)
+    private sealed class Found(string? text, string? material, Diagnostic? problem, string from = "")
     {
+        /// <summary>The name of the type whose code holds it.</summary>
+        public string From { get; } = from;
+
         public string? Text { get; } = text;
 
         public string? Material { get; } = material;
@@ -148,7 +155,7 @@ public sealed class ShaderTextsGenerator : IIncrementalGenerator
         if (context.SemanticModel.GetDeclaredSymbol(declarator, token) is not IFieldSymbol { Type.SpecialType: SpecialType.System_String } field)
             return null;
         if (field.IsConst)
-            return field.ConstantValue is string constant && IsShader(constant) ? new Found(constant, null, null) : null;
+            return field.ConstantValue is string constant && IsShader(constant) ? new Found(constant, null, null, field.ContainingType.Name) : null;
         if (declarator.Initializer!.Value is not InterpolatedStringExpressionSyntax interpolated)
             return null;
 
@@ -177,7 +184,7 @@ public sealed class ShaderTextsGenerator : IIncrementalGenerator
         if (!IsShader(shader))
             return null;
         return known
-            ? new Found(shader, null, null)
+            ? new Found(shader, null, null, field.ContainingType.Name)
             : new Found(null, null, Diagnostic.Create(TextNotKnown, declarator.GetLocation(), $"{field.ContainingType.Name}.{field.Name}"));
     }
 
@@ -223,7 +230,7 @@ public sealed class ShaderTextsGenerator : IIncrementalGenerator
         }
 
         settings.Sort(StringComparer.Ordinal);
-        return new Found(null, $"new {type.ToDisplayString(TypeFormat)} {{ {string.Join(", ", settings)} }}", null);
+        return new Found(null, $"new {type.ToDisplayString(TypeFormat)} {{ {string.Join(", ", settings)} }}", null, Holder(context.SemanticModel, creation, token));
     }
 
     private static bool Derives(INamedTypeSymbol type, string name)
@@ -249,14 +256,18 @@ public sealed class ShaderTextsGenerator : IIncrementalGenerator
         if (failed)
             return;
 
-        string[] shaders = [.. texts.Select(found => found.Text).OfType<string>().Distinct(StringComparer.Ordinal).OrderBy(text => text, StringComparer.Ordinal)];
-        string[] made = [.. materials.Select(found => found.Material).OfType<string>().Distinct(StringComparer.Ordinal).OrderBy(text => text, StringComparer.Ordinal)];
+        // Each once, with the types whose code holds it.
+        static (string Held, string From)[] Once(IEnumerable<(string? Held, string From)> found) =>
+            [.. found.Where(each => each.Held is not null).GroupBy(each => each.Held!, each => each.From, StringComparer.Ordinal).OrderBy(each => each.Key, StringComparer.Ordinal)
+                .Select(each => (each.Key, string.Join(", ", each.Distinct(StringComparer.Ordinal).OrderBy(from => from, StringComparer.Ordinal))))];
+        (string Held, string From)[] shaders = Once(texts.Select(found => (found.Text, found.From)));
+        (string Held, string From)[] made = Once(materials.Select(found => (found.Material, found.From)));
 
         var hashed = new StringBuilder();
-        foreach (string shader in shaders)
+        foreach ((string shader, string _) in shaders)
             hashed.Append(shader).Append('\0');
         hashed.Append('\u0001');
-        foreach (string material in made)
+        foreach ((string material, string _) in made)
             hashed.Append(material).Append('\0');
         hashed.Append('\u0002').Append(target.Source);
         string version;
@@ -274,18 +285,18 @@ public sealed class ShaderTextsGenerator : IIncrementalGenerator
         source.AppendLine("    /// <summary>The version of the shaders and materials below, and of the class that draws them: a hash of them all.</summary>");
         source.AppendLine($"    private const string ShadersVersion = \"{version}\";");
         source.AppendLine();
-        source.AppendLine("    /// <summary>Every shader the game's code holds, each once.</summary>");
-        source.AppendLine("    private static readonly string[] ShaderTexts =");
+        source.AppendLine("    /// <summary>Every shader the game's code holds, each once, with the types it comes from.</summary>");
+        source.AppendLine("    private static readonly (string From, string Text)[] ShaderTexts =");
         source.AppendLine("    [");
-        foreach (string shader in shaders)
-            source.AppendLine($"        {SymbolDisplay.FormatLiteral(shader, true)},");
+        foreach ((string shader, string from) in shaders)
+            source.AppendLine($"        ({SymbolDisplay.FormatLiteral(from, true)}, {SymbolDisplay.FormatLiteral(shader, true)}),");
         source.AppendLine("    ];");
         source.AppendLine();
-        source.AppendLine("    /// <summary>A material of each kind of 3D material the game's code makes, as the settings that decide its shader are, each once.</summary>");
-        source.AppendLine("    private static global::Godot.Material[] MaterialsInCode() =>");
+        source.AppendLine("    /// <summary>A material of each kind of 3D material the game's code makes, as the settings that decide its shader are, each once, with the types it comes from.</summary>");
+        source.AppendLine("    private static (string From, global::Godot.Material Material)[] MaterialsInCode() =>");
         source.AppendLine("    [");
-        foreach (string material in made)
-            source.AppendLine($"        {material},");
+        foreach ((string material, string from) in made)
+            source.AppendLine($"        ({SymbolDisplay.FormatLiteral(from, true)}, {material}),");
         source.AppendLine("    ];");
         source.AppendLine("}");
         context.AddSource($"{target.Name}.ShaderTexts.g.cs", source.ToString());
