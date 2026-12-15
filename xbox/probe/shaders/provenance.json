@@ -1,0 +1,15 @@
+{
+  "release": "MrJackSpade/SuperMetroidDecomp v1.5.9",
+  "source_hashes": {
+    "MorphBallInDepth.cs": "d38e1aa207557fed01fb9009a06bce2f0083156d5e9b35bf7dbeaf3594afbec4",
+    "PowerBombInDepth.cs": "2edd11a40d4080f0533cb6007acff5926acafe57a113184da08c9a56bb338b61",
+    "EffectNoise.cs": "71129175475b9f6d398734b302c4eb20188006509136d230f4dc61e41c7d15a8"
+  },
+  "shader_hashes": {
+    "morph_shell.gdshader": "b17ab52a072c4e7ec565406f72608d7f1322cd2712a6002a8a424b01d2c28c0c",
+    "morph_shine.gdshader": "0b6b03ee98b3c5d4fb3e5b73aac490774987736b2fc4890738ec0720129816c1",
+    "power_bend.gdshader": "5174c5be53716c23885344e3477237de0f1533872b7b2dac6ab70a60344130d2",
+    "power_blast.gdshader": "594552b916a072df5093017dcd796dbb2a922340701c95c03dcb59bf65e1c5f7"
+  },
+  "scope": "Exact shader text; demo timing is synthetic, not the game simulation."
+}
