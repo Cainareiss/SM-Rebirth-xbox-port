@@ -65,7 +65,7 @@ public sealed class ItemFiller
         var left = new Dictionary<string, int>(_all, StringComparer.Ordinal);
         var found = new HashSet<string>(StringComparer.Ordinal);
         Holdings held = Holdings.Starting(_settings);
-        Reached reached = Traversal.Pass(_world, held, _settings, new HashSet<string>());
+        Reached reached = Traversal.Pass(_world, held, _settings, null);
         if (reached.Places.Count == 0)
             return null;
         while (true)
@@ -124,7 +124,7 @@ public sealed class ItemFiller
             foreach (string item in chosen)
                 now[item]--;
             Holdings holding = held.With(uncovered.Concat(items.Take(open)).Select(_typeOf));
-            Reached then = Traversal.Pass(_world, holding, _settings, reached.Flags);
+            Reached then = Traversal.Pass(_world, holding, _settings, reached);
             bool opens = _all.Keys.All(kind => now[kind] < _all[kind])
                 || then.Places.Any(place => !reached.Places.Contains(place) && !reached.Trapped.Contains(place));
             if (then.Trapped.Count < MostTrapped && opens)

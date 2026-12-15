@@ -248,8 +248,11 @@ find newer versions in your repository.
   difficulty, and gives what new files are randomized by: which features the page begins with (`items`, `areas`,
   `map`) and on which difficulty (`difficulty`: `easy`, `medium` or `hard`), the areas whose doors stay as they are
   (`kept_areas`), what each of the three difficulties counts on (`difficulties`, all three given: the techniques and named
-  strats, `techniques` and `notables`, the shortest runway to charge the speed booster on, `runway`, how many times
-  over a strat's damage the player is asked to carry in energy, `energy_share`, and how many times over Map Rando's
+  strats, `techniques` and `notables`, the shortest runway to charge the speed booster on, `runway`, in a heated room,
+  `heated_runway`, and to roll at full speed after, `ball_runway`, how many updates of a shinespark's charge it spares the
+  player, `charge_spared`, how many times over the energy that heat, lava and acid take of one who loses no time it counts
+  on, `energy_share`, how good it counts on the player being at the fight with each boss, from 0 to 1, `phantoon`,
+  `draygon`, `ridley`, `botwoon` and `mother_brain`, and how many times over Map Rando's
   timings a world of MAP gives the player to escape in, `escape_timer_multiplier`), the capacities a player begins with
   (`starting`), how many pairs of doors a world of MAP is dealt of each colour (`doors`: `red`, `green`, `yellow`), how the items are placed (`placement`, each item by its data file: how
   many times over their even share those not placed before are placed at each step, `rate`; which come likelier `early` and

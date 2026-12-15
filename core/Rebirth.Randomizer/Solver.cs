@@ -20,11 +20,10 @@ public static class Solver
         Holdings holdings = Holdings.Starting(settings);
         var taken = new HashSet<string>(StringComparer.Ordinal);
         var rounds = new List<IReadOnlyList<string>>();
-        IReadOnlySet<string>? raised = null;
+        Reached? reached = null;
         while (true)
         {
-            Reached reached = Traversal.Of(world, holdings, settings, raised);
-            raised = reached.Flags;
+            reached = Traversal.Of(world, holdings, settings, reached);
             if (reached.Finishes)
                 return rounds;
             List<string> round = [.. reached.Places.Where(place => !taken.Contains(place)).Order(StringComparer.Ordinal)];

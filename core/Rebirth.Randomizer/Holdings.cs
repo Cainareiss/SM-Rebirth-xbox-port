@@ -60,6 +60,13 @@ public sealed class Holdings
     /// <summary>How much of <paramref name="amount"/> can be carried.</summary>
     public int Capacity(string amount) => _capacities.GetValueOrDefault(amount);
 
-    /// <summary>All the energy that can be carried, the reserves' with the player's own.</summary>
-    public int TotalEnergy => Capacity(Energy) + Capacity(ReserveEnergy);
+    /// <summary>
+    /// The most that can be carried of each thing a way spends. Of one the difficulty does not have manage their reserves
+    /// (<paramref name="skill"/>), no more of those count than of their own energy, which is all that runs into it at once.
+    /// </summary>
+    internal Limits Limits(RandomizerSkill skill)
+    {
+        int energy = Capacity(Energy), reserves = Capacity(ReserveEnergy);
+        return new Limits(energy, skill.ManagesReserves ? reserves : Math.Min(reserves, energy), Capacity("missiles"), Capacity("super_missiles"), Capacity("power_bombs"));
+    }
 }

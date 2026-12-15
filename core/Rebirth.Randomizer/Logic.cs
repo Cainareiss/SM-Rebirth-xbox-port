@@ -13,11 +13,14 @@ public sealed class Logic
 {
     private readonly Dictionary<ExitRef, (int Room, int Node)> _doors = [];
 
-    private readonly Dictionary<DoorColour, Requirement> _openings;
+    private readonly Dictionary<DoorColour, Requirement> _openings, _heatedOpenings;
+    private readonly Dictionary<RandomizerSkill, LogicGraph> _laid = [];
 
-    private Logic(List<LogicRoom> rooms, (int Room, int Node) start, Requirement goal, Dictionary<DoorColour, Requirement> openings)
+    private Logic(
+        List<LogicRoom> rooms, (int Room, int Node) start, Requirement goal, Dictionary<DoorColour, Requirement> openings,
+        Dictionary<DoorColour, Requirement> heatedOpenings)
     {
-        (Rooms, Start, Goal, _openings) = (rooms, start, goal, openings);
+        (Rooms, Start, Goal, _openings, _heatedOpenings) = (rooms, start, goal, openings, heatedOpenings);
         for (int room = 0; room < rooms.Count; room++)
         {
             foreach ((int node, string exit) in rooms[room].Doors)
@@ -34,18 +37,42 @@ public sealed class Logic
     /// <summary>What finishes the game.</summary>
     public Requirement Goal { get; }
 
-    /// <summary>What opening a cap of <paramref name="colour"/> requires: nothing of a blue one.</summary>
+    /// <summary>What opening a cap of <paramref name="colour"/> takes, in a room <paramref name="heated"/> or not: nothing of a blue one.</summary>
     /// <exception cref="InvalidDataException">The logic says nothing of the colour.</exception>
-    public Requirement Opening(DoorColour colour) =>
+    public Requirement Opening(DoorColour colour, bool heated) =>
         colour == DoorColour.Blue ? Free.Instance
-        : _openings.TryGetValue(colour, out Requirement? opening) ? opening
+        : (heated ? _heatedOpenings : _openings).TryGetValue(colour, out Requirement? opening) ? opening
         : throw new InvalidDataException($"The logic does not say what opens a {colour} door.");
+
+    /// <summary>The logic laid out for <paramref name="skill"/>, once for each.</summary>
+    internal LogicGraph GraphFor(RandomizerSkill skill)
+    {
+        if (!_laid.TryGetValue(skill, out LogicGraph? graph))
+            _laid.Add(skill, graph = new LogicGraph(this, skill));
+        return graph;
+    }
+
+    /// <summary>Whether it is hot at <paramref name="door"/>.</summary>
+    internal bool IsHeatedAt(ExitRef door) => TryNodeOf(door, out (int Room, int Node) at) && Rooms[at.Room].Heated.Contains(at.Node);
+
+    /// <summary>Whether <paramref name="door"/> has a lock of its own.</summary>
+    internal bool IsLocked(ExitRef door) => TryNodeOf(door, out (int Room, int Node) at) && Rooms[at.Room].Locks.ContainsKey(at.Node);
+
+    /// <summary>Whether someone who comes in by <paramref name="door"/> is at it, or has nothing to do to come to it.</summary>
+    internal bool ComesStraightBack(ExitRef door)
+    {
+        if (!TryNodeOf(door, out (int Room, int Node) at))
+            return false;
+        LogicRoom room = Rooms[at.Room];
+        return !room.Spawn.TryGetValue(at.Node, out int arrival) || arrival == at.Node
+            || room.From(arrival).Any(link => link.To == at.Node && link.Requires is Free);
+    }
 
     /// <summary>The room and node of the door <paramref name="exit"/> is, when the logic knows it.</summary>
     public bool TryNodeOf(ExitRef exit, out (int Room, int Node) node) => _doors.TryGetValue(exit, out node);
 
     /// <summary>The place of every item the logic knows, by the name it is remembered by.</summary>
-    public IEnumerable<string> ItemPlaces => Rooms.SelectMany(room => room.Items.Values);
+    public IEnumerable<string> ItemPlaces => Rooms.SelectMany(room => room.ItemPlaces);
 
     /// <summary>The logic the text of <see cref="RandomizerSettings.LogicFile"/> <paramref name="text"/> gives.</summary>
     /// <exception cref="JsonReadException">It cannot be read.</exception>
@@ -62,6 +89,7 @@ public sealed class Logic
         (string Room, string Node)? start = null;
         Requirement? goal = null;
         var openings = new Dictionary<DoorColour, Requirement>();
+        var heatedOpenings = new Dictionary<DoorColour, Requirement>();
         reader.BeginObject();
         while (reader.NextProperty(out string name))
         {
@@ -85,10 +113,10 @@ public sealed class Logic
                 case "goal":
                     goal = Requirement.Read(reader, []);
                     break;
-                case "openings":
+                case "openings" or "heated_openings":
                     reader.BeginObject();
                     while (reader.NextProperty(out string colour))
-                        openings.Add(DoorColours.Named(colour), Requirement.Read(reader, []));
+                        (name == "openings" ? openings : heatedOpenings).Add(DoorColours.Named(colour), Requirement.Read(reader, []));
                     break;
                 case "rooms":
                     reader.BeginObject();
@@ -109,7 +137,7 @@ public sealed class Logic
         int startRoom = rooms.FindIndex(room => room.Scene == begin.Room);
         if (startRoom < 0)
             throw reader.Fail($"begins in a room it does not give, \"{begin.Room}\"");
-        return new Logic(rooms, (startRoom, rooms[startRoom].NodeOf(begin.Node)), goal ?? throw reader.Missing("goal"), openings);
+        return new Logic(rooms, (startRoom, rooms[startRoom].NodeOf(begin.Node)), goal ?? throw reader.Missing("goal"), openings, heatedOpenings);
     }
 }
 
@@ -118,6 +146,7 @@ public sealed class LogicRoom
 {
     private readonly Dictionary<string, int> _nodes = new(StringComparer.Ordinal);
     private readonly List<List<LogicLink>> _from = [];
+    private readonly List<string> _obstacles = [], _flags = [];
 
     private LogicRoom(string scene) => Scene = scene;
 
@@ -130,14 +159,33 @@ public sealed class LogicRoom
     /// <summary>Each door's exit, by its node.</summary>
     public Dictionary<int, string> Doors { get; } = [];
 
-    /// <summary>Each item's place, by the name it is remembered by, by its node.</summary>
+    /// <summary>The place, by the name it is remembered by, of each item whoever comes to its node takes, by the node.</summary>
     public Dictionary<int, string> Items { get; } = [];
 
-    /// <summary>What leaving by each locked door, or taking each locked item, requires, by its node (#4931).</summary>
+    /// <summary>The place of every item of the room, those taken along a way (<see cref="LogicLink.Takes"/>) with those at nodes.</summary>
+    public IEnumerable<string> ItemPlaces => Items.Values.Concat(_from.SelectMany(links => links).SelectMany(link => link.Takes)).Distinct();
+
+    /// <summary>What opening each locked door takes, by its node.</summary>
     public Dictionary<int, Requirement> Locks { get; } = [];
 
-    /// <summary>The flags reaching each node that gives any gives.</summary>
-    public Dictionary<int, IReadOnlyList<string>> Yields { get; } = [];
+    /// <summary>The doors it is hot at, by their nodes.</summary>
+    public HashSet<int> Heated { get; } = [];
+
+    /// <summary>
+    /// The bit of what is cleared of the room (<see cref="LogicLink.Clears"/>) that says <paramref name="flag"/> is raised on the
+    /// way through it; null for a flag nothing in the room raises. They come after the obstacles' own.
+    /// </summary>
+    public int? BitOf(string flag) => _flags.IndexOf(flag) is >= 0 and int at ? _obstacles.Count + at : null;
+
+    /// <summary>The flags <paramref name="cleared"/> says are raised.</summary>
+    public IReadOnlyList<string> FlagsIn(long cleared) => [.. _flags.Where((_, at) => ((cleared >> (_obstacles.Count + at)) & 1) != 0)];
+
+    /// <summary>
+    /// The bit of the obstacle that is the door at <paramref name="node"/> standing open behind whoever came in by it, until the
+    /// fight in the room begins ("door_" and the node's name); nothing for any other door.
+    /// </summary>
+    internal long OpenBehind(int node) =>
+        _obstacles.IndexOf("door_" + _nodes.First(named => named.Value == node).Key) is >= 0 and int bit ? 1L << bit : 0;
 
     /// <summary>The node someone arriving by each door that puts them elsewhere begins at, by the door's node.</summary>
     public Dictionary<int, int> Spawn { get; } = [];
@@ -161,8 +209,8 @@ public sealed class LogicRoom
     internal static LogicRoom Read(JsonReader reader, string scene)
     {
         var room = new LogicRoom(scene);
-        List<string>? obstacles = null;
-        IReadOnlyList<string> Obstacles() => obstacles ?? throw reader.Fail("gives its ways or locks before its obstacles");
+        bool given = false;
+        IReadOnlyList<string> Obstacles() => given ? room._obstacles : throw reader.Fail("gives its ways or locks before its obstacles");
         reader.BeginObject();
         while (reader.NextProperty(out string name))
         {
@@ -178,10 +226,11 @@ public sealed class LogicRoom
                     ReadMap(reader, (id, value) => room.Items.Add(room.NodeOf(id), value));
                     break;
                 case "obstacles":
-                    obstacles = [];
-                    reader.BeginArray();
-                    while (reader.NextItem())
-                        obstacles.Add(reader.ReadString());
+                    given = true;
+                    room._obstacles.AddRange(ReadList(reader));
+                    break;
+                case "heated":
+                    room.Heated.UnionWith(ReadList(reader).Select(room.NodeOf));
                     break;
                 case "links":
                     reader.BeginArray();
@@ -192,11 +241,6 @@ public sealed class LogicRoom
                     reader.BeginObject();
                     while (reader.NextProperty(out string id))
                         room.Locks.Add(room.NodeOf(id), Requirement.Read(reader, Obstacles(), room.NodeOf));
-                    break;
-                case "yields":
-                    reader.BeginObject();
-                    while (reader.NextProperty(out string id))
-                        room.Yields.Add(room.NodeOf(id), ReadList(reader));
                     break;
                 case "spawn":
                     ReadMap(reader, (id, value) => room.Spawn.Add(room.NodeOf(id), room.NodeOf(value)));
@@ -213,8 +257,10 @@ public sealed class LogicRoom
     {
         string? from = null, to = null;
         Requirement? requires = null;
-        int clears = 0;
-        IReadOnlyList<string> sets = [];
+        Drop[]? drops = null;
+        long clears = 0, resets = 0;
+        IReadOnlyList<string> takes = [];
+        (bool chargedAtStart, bool chargedAtEnd) = (false, false);
         reader.BeginObject();
         while (reader.NextProperty(out string name))
         {
@@ -230,15 +276,26 @@ public sealed class LogicRoom
                     requires = Requirement.Read(reader, obstacles, NodeOf);
                     break;
                 case "clears":
-                    foreach (string obstacle in ReadList(reader))
-                    {
-                        int bit = obstacles.ToList().IndexOf(obstacle);
-                        clears |= bit >= 0 ? 1 << bit : throw reader.Fail($"clears an obstacle the room has not, \"{obstacle}\"");
-                    }
-
+                    clears |= Bits();
+                    break;
+                case "resets":
+                    resets = Bits();
                     break;
                 case "sets":
-                    sets = ReadList(reader);
+                    foreach (string flag in Flags(ReadList(reader)))
+                        clears |= 1L << BitOf(flag)!.Value;
+                    break;
+                case "takes":
+                    takes = ReadList(reader);
+                    break;
+                case "drops":
+                    drops = Drop.ReadList(reader);
+                    break;
+                case "charged_at_start":
+                    chargedAtStart = reader.ReadBoolean();
+                    break;
+                case "charged_at_end":
+                    chargedAtEnd = reader.ReadBoolean();
                     break;
                 default:
                     throw reader.Unknown();
@@ -246,7 +303,23 @@ public sealed class LogicRoom
         }
 
         int start = NodeOf(from ?? throw reader.Missing("from"));
-        _from[start].Add(new LogicLink(NodeOf(to ?? throw reader.Missing("to")), requires ?? throw reader.Missing("requires"), clears, sets));
+        Requirement asked = requires ?? throw reader.Missing("requires");
+        _from[start].Add(new LogicLink(NodeOf(to ?? throw reader.Missing("to")), drops is null ? asked : new Farms(asked, drops), clears, resets, takes, chargedAtStart, chargedAtEnd));
+
+        long Bits()
+        {
+            long bits = 0;
+            foreach (string obstacle in ReadList(reader))
+                bits |= _obstacles.IndexOf(obstacle) is >= 0 and int bit ? 1L << bit : throw reader.Fail($"names an obstacle the room has not, \"{obstacle}\"");
+            return bits;
+        }
+    }
+
+    /// <summary>Takes up flags something in the room raises, each a bit of what is cleared of it.</summary>
+    private List<string> Flags(List<string> flags)
+    {
+        _flags.AddRange(flags.Where(flag => !_flags.Contains(flag)));
+        return flags;
     }
 
     private static void ReadMap(JsonReader reader, Action<string, string> add)
@@ -268,7 +341,10 @@ public sealed class LogicRoom
 
 /// <summary>A way from one node of a room to another.</summary>
 /// <param name="To">The node it reaches.</param>
-/// <param name="Requires">What taking it requires.</param>
-/// <param name="Clears">The room's obstacles it clears, a bit each.</param>
-/// <param name="Sets">The flags of the world it reaches.</param>
-public sealed record LogicLink(int To, Requirement Requires, int Clears, IReadOnlyList<string> Sets);
+/// <param name="Requires">What taking it requires and takes.</param>
+/// <param name="Clears">The room's obstacles it clears, a bit each, and the flags of the world it raises (<see cref="LogicRoom.BitOf"/>).</param>
+/// <param name="Resets">The room's obstacles it puts back.</param>
+/// <param name="Takes">The places of the items it takes on the way.</param>
+/// <param name="ChargedAtStart">Whether a shinespark's charge may be held as it begins.</param>
+/// <param name="ChargedAtEnd">Whether one may be held as it ends.</param>
+public sealed record LogicLink(int To, Requirement Requires, long Clears, long Resets, IReadOnlyList<string> Takes, bool ChargedAtStart, bool ChargedAtEnd);

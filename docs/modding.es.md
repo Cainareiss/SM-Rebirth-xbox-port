@@ -247,8 +247,11 @@ Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#pr
   la dificultad, y da con qué se aleatorizan las partidas nuevas: con qué funciones empieza la página (`items`, `areas`, `map`)
   y en qué dificultad (`difficulty`: `easy`, `medium` o `hard`), las áreas cuyas puertas quedan como están
   (`kept_areas`), con qué cuenta cada una de las tres dificultades (`difficulties`, con las tres: las técnicas y las
-  estrategias con nombre, `techniques` y `notables`, la pista más corta en que cargar el Speed Booster, `runway`, cuántas
-  veces el daño de una estrategia se pide que el jugador lleve en energía, `energy_share`, y cuántas veces los tiempos de
+  estrategias con nombre, `techniques` y `notables`, la pista más corta en que cargar el Speed Booster, `runway`, en una sala
+  caliente, `heated_runway`, y para rodar después a toda velocidad, `ball_runway`, cuántas actualizaciones de la carga de un
+  shinespark le perdona al jugador, `charge_spared`, cuántas veces la energía que el calor, la lava y el ácido quitan a quien
+  no pierde tiempo se cuenta, `energy_share`, lo bueno que se cuenta que es el jugador en el combate con cada jefe, de 0 a 1,
+  `phantoon`, `draygon`, `ridley`, `botwoon` y `mother_brain`, y cuántas veces los tiempos de
   Map Rando da un mundo de MAP para escapar, `escape_timer_multiplier`), las capacidades con que empieza
   el jugador (`starting`), cuántos pares de puertas de cada color se reparten en un mundo de MAP (`doors`: `red`, `green`, `yellow`), cómo se colocan los objetos (`placement`, cada objeto por su
   archivo de datos: cuántas veces su parte justa se colocan en cada paso los que aún no se han colocado, `rate`; cuáles

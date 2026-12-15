@@ -1,15 +1,14 @@
-
 namespace Game.Randomizer;
 
 /// <summary>
-/// Where the player can get to in a world, holding what they hold, and from where of it they can come back: every node
-/// reached from where play begins, through the ways the logic gives and the doors as the world's exits join them. A
-/// room's obstacles cleared are its own and are forgotten as it is left.
+/// Where the player can get to in a world, holding what they hold, and from where of it they can come back, as Map Rando's
+/// randomizer finds it (<c>Traverser</c> of its <c>traverse.rs</c>). The world is walked twice: onwards from where play begins,
+/// each place with what the player has left as they come there, and backwards to it, each place with what they must have left
+/// there to get back (<see cref="Supplies"/>). A room's obstacles cleared are its own and are forgotten as it is left.
 /// <para>
-/// What a player gets is theirs only where they can bring it back to where play begins, as Map Rando's randomizer has it
-/// (its "bireachable" places and flags): an item's place counts as reached, and a flag of the world as raised, only where
-/// there is a way back from it, the flag and any other found on the way helping, as a boss's death opens the boss's doors.
-/// What ends the game needs no way back. Anything else the player can come to lies where they would be trapped (#4954).
+/// What a player gets is theirs only where the two meet (its "bireachable" places and flags): an item's place counts as
+/// reached, a flag of the world as raised and a door as opened for good, only where what is left coming there is enough for a
+/// way back. What ends the game needs no way back. Anything else the player can come to lies where they would be trapped (#4954).
 /// </para>
 /// </summary>
 public static class Traversal
@@ -21,11 +20,9 @@ public static class Traversal
     /// <param name="world">The world.</param>
     /// <param name="holdings">What the player holds.</param>
     /// <param name="settings">The randomizer's settings.</param>
-    /// <param name="raised">The flags raised already, by a player of the same world holding no more than this one does; none to raise them all anew.</param>
-    public static Reached Of(LogicWorld world, Holdings holdings, RandomizerSettings settings, IReadOnlySet<string>? raised = null)
-    {
-        return Onward(world, holdings, settings, Pass(world, holdings, settings, raised ?? new HashSet<string>()));
-    }
+    /// <param name="from">What a player of the same world holding no more than this one does reached; null to begin anew.</param>
+    public static Reached Of(LogicWorld world, Holdings holdings, RandomizerSettings settings, Reached? from = null) =>
+        Onward(world, holdings, settings, Pass(world, holdings, settings, from));
 
     /// <summary>What the player of <paramref name="from"/> reaches in all, going on with the flags they raised until they raise no more.</summary>
     public static Reached Onward(LogicWorld world, Holdings holdings, RandomizerSettings settings, Reached from)
@@ -33,181 +30,179 @@ public static class Traversal
         ArgumentNullException.ThrowIfNull(from);
         Reached reached = from;
         while (reached.Raises)
-            reached = Pass(world, holdings, settings, reached.Flags);
+            reached = Pass(world, holdings, settings, reached);
         return reached;
     }
 
     /// <summary>
-    /// What a player holding <paramref name="holdings"/> reaches in one pass through <paramref name="world"/>, the flags
-    /// <paramref name="raised"/> held as they are: every place those let them come to, with the flags they find and can come
-    /// back from raised only for the next pass.
+    /// What a player holding <paramref name="holdings"/> reaches in one pass through <paramref name="world"/>, the flags raised
+    /// and doors opened by the player of <paramref name="from"/> held as they are: every place those let them come to, with the
+    /// flags they find and can come back from raised only for the next pass.
     /// </summary>
-    public static Reached Pass(LogicWorld world, Holdings holdings, RandomizerSettings settings, IReadOnlySet<string> raised)
+    public static Reached Pass(LogicWorld world, Holdings holdings, RandomizerSettings settings, Reached? from)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(holdings);
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(raised);
-        Logic logic = world.Logic;
-        var flags = new HashSet<string>(raised, StringComparer.Ordinal);
-        var walk = new Walk(world, holdings, settings.Skill, flags);
-        walk.From((logic.Start.Room, logic.Start.Node, 0));
-        HashSet<Place> home = walk.ComingBackTo(logic.Start);
-        var now = new HashSet<string>(flags, StringComparer.Ordinal);
-        foreach ((Place at, IReadOnlyList<string> here) in walk.Found)
-        {
-            if (!here.All(now.Contains) && (home.Contains(at) || GoesOn(at, here, flags, on => on.Meets(home))))
-                now.UnionWith(here);
-        }
+        WorldGraph laid = world.GraphFor(settings.Skill);
+        LogicGraph graph = laid.Graph;
+        Limits most = holdings.Limits(settings.Skill);
+        IReadOnlySet<string> flags = from?.Flags ?? new HashSet<string>(), opened = from?.Opened ?? new HashSet<string>();
+        var here = new Situation(holdings, most, flags, opened, settings.Skill, null, world, Backwards: false);
+        Ways[] onward = Walk(laid, here, from?.Onward), back = Walk(laid, here with { Backwards = true }, from?.Back);
 
         var kept = new HashSet<string>(StringComparer.Ordinal);
         var trapped = new HashSet<string>(StringComparer.Ordinal);
-        foreach ((Place at, string place) in walk.Items)
-            (home.Contains(at) ? kept : trapped).Add(place);
+        var raised = new HashSet<string>(flags, StringComparer.Ordinal);
+        var open = new HashSet<string>(opened, StringComparer.Ordinal);
+        var found = new HashSet<string>(flags, StringComparer.Ordinal);
+        var rooms = new HashSet<int>();
+        var left = new HashSet<ExitRef>();
+        for (int place = 0; place < onward.Length; place++)
+        {
+            if (onward[place].Count == 0)
+                continue;
+            _ = rooms.Add(graph.RoomOf(place));
+            int door = graph.DoorOpenedAt(place);
+            if (door >= 0)
+                _ = left.Add(graph.Doors[door]);
+            (IReadOnlyList<string> items, IReadOnlyList<string> raises) = (graph.ItemsAt(place), graph.FlagsAt(place));
+            found.UnionWith(raises);
+            if ((items.Count == 0 && door < 0 && raises.All(raised.Contains)) || !Meet(onward[place], back[place], most))
+            {
+                trapped.UnionWith(items);
+                continue;
+            }
+
+            kept.UnionWith(items);
+            raised.UnionWith(raises);
+            if (door >= 0 && laid.Remembered[door] is { } remembered)
+                _ = open.Add(remembered);
+        }
+
         trapped.ExceptWith(kept);
-        return new Reached(() => Ends(flags) || walk.Found.Any(each => GoesOn(each.At, each.Flags, flags, on => Ends(on.Flags))))
+        Supplies end = Supplies.Full(false);
+        return new Reached(onward, back)
         {
-            Places = kept, Trapped = trapped, Flags = now, Raises = now.Count > flags.Count, Rooms = walk.Rooms, Left = walk.Left,
+            Places = kept, Trapped = trapped, Flags = raised, Opened = open, Raises = raised.Count > flags.Count || open.Count > opened.Count,
+            Rooms = rooms, Left = left, Finishes = world.Logic.Goal.Pay(ref end, here with { Flags = found }),
         };
-
-        bool Ends(HashSet<string> held) => logic.Goal.Holds(new Situation(holdings, held, settings.Skill, 0, null, world));
-
-        // Whether a player who finds those flags there, and then any more on the way, comes to what is asked for. What they
-        // can bring back to where they are they have all of; what they cannot, they go on from, each way by itself.
-        bool GoesOn(Place start, IReadOnlyList<string> there, HashSet<string> held, Func<Walk, bool> arrives)
-        {
-            var tried = new HashSet<(Place At, string Flags)>();
-            var waiting = new Queue<(Place At, HashSet<string> Flags)>([(start, [.. held, .. there])]);
-            while (waiting.TryDequeue(out (Place At, HashSet<string> Flags) next))
-            {
-                Walk on;
-                int before;
-                do
-                {
-                    before = next.Flags.Count;
-                    on = new Walk(world, holdings, settings.Skill, next.Flags);
-                    on.From(next.At);
-                    if (arrives(on))
-                        return true;
-                    HashSet<Place> back = on.ComingBackTo((next.At.Room, next.At.Node));
-                    foreach ((Place at, IReadOnlyList<string> more) in on.Found.Where(each => back.Contains(each.At)).ToList())
-                        next.Flags.UnionWith(more);
-                }
-                while (next.Flags.Count > before);
-
-                foreach ((Place at, IReadOnlyList<string> more) in on.Found)
-                {
-                    HashSet<string> all = [.. next.Flags, .. more];
-                    if (all.Count > next.Flags.Count && tried.Add((at, string.Join(',', all.Order(StringComparer.Ordinal)))))
-                        waiting.Enqueue((at, all));
-                }
-            }
-
-            return false;
-        }
     }
 
-    /// <summary>Where a player is: a room, a node of it and the room's obstacles cleared.</summary>
-    private readonly record struct Place(int Room, int Node, int Obstacles)
+    /// <summary>Whether any way to a place leaves enough for any way on from it.</summary>
+    private static bool Meet(in Ways there, in Ways on, in Limits most)
     {
-        public static implicit operator Place((int Room, int Node, int Obstacles) at) => new(at.Room, at.Node, at.Obstacles);
+        for (int one = 0; one < there.Count; one++)
+        {
+            for (int other = 0; other < on.Count; other++)
+            {
+                if (Supplies.Meet(there[one], on[other], most))
+                    return true;
+            }
+        }
+
+        return false;
     }
 
-    /// <summary>One walk through the world with the flags raised held as they are: every place it comes to, and how.</summary>
-    private sealed class Walk(LogicWorld world, Holdings holdings, RandomizerSkill skill, HashSet<string> flags)
+    /// <summary>Walks everywhere there is a way to from where play begins, or going backwards from everywhere there is a way from to it; the best ways to each place.</summary>
+    private static Ways[] Walk(WorldGraph laid, Situation here, Ways[]? from)
     {
-        /// <summary>The flags raised as it goes.</summary>
-        public HashSet<string> Flags => flags;
-
-        /// <summary>The places come to, each with those it was come to from.</summary>
-        private readonly Dictionary<Place, List<Place>> _cameFrom = [];
-
-        /// <summary>Where flags are found, with the flags found there.</summary>
-        public List<(Place At, IReadOnlyList<string> Flags)> Found { get; } = [];
-
-        /// <summary>Where items are taken, each with its place's name.</summary>
-        public List<(Place At, string Name)> Items { get; } = [];
-
-        /// <summary>The rooms come to, by their place in the logic.</summary>
-        public HashSet<int> Rooms { get; } = [];
-
-        /// <summary>The exits left by.</summary>
-        public HashSet<ExitRef> Left { get; } = [];
-
-        /// <summary>Whether it came to any of <paramref name="places"/>.</summary>
-        public bool Meets(HashSet<Place> places) => _cameFrom.Keys.Any(places.Contains);
-
-        /// <summary>The places come to from which there is a way to the node <paramref name="node"/>, where play begins.</summary>
-        public HashSet<Place> ComingBackTo((int Room, int Node) node)
+        LogicGraph graph = laid.Graph;
+        (Limits most, bool backwards) = (here.Most, here.Backwards);
+        var ways = new Ways[graph.Count];
+        if (from is null)
         {
-            var back = new HashSet<Place>(_cameFrom.Keys.Where(at => at.Room == node.Room && at.Node == node.Node));
-            var waiting = new Queue<Place>(back);
-            while (waiting.TryDequeue(out Place at))
-            {
-                foreach (Place from in _cameFrom[at])
-                {
-                    if (back.Add(from))
-                        waiting.Enqueue(from);
-                }
-            }
-
-            return back;
+            _ = ways[graph.Start].Add(Supplies.Full(backwards), most, backwards);
+        }
+        else
+        {
+            for (int place = 0; place < ways.Length; place++)
+                ways[place] = from[place].For(most, backwards);
         }
 
-        /// <summary>Walks everywhere there is a way to from <paramref name="start"/>.</summary>
-        public void From(Place start)
+        // Each place come to anew, or better than before, is gone on from again, in the order of their numbers.
+        bool[] now = new bool[ways.Length], next = new bool[ways.Length];
+        for (int place = 0; place < ways.Length; place++)
+            now[place] = ways[place].Count > 0;
+        for (bool any = true; any;)
         {
-            var waiting = new Queue<Place>();
-            _cameFrom.Add(start, []);
-            waiting.Enqueue(start);
-            while (waiting.TryDequeue(out Place at))
+            any = false;
+            for (int place = 0; place < ways.Length; place++)
             {
-                LogicRoom room = world.Logic.Rooms[at.Room];
-                Rooms.Add(at.Room);
-                var here = new Situation(holdings, flags, skill, at.Obstacles, room, world);
-                // An item is taken only where its lock holds (#4931): one the game puts there only under a state of the world.
-                if (room.Items.TryGetValue(at.Node, out string? place) && world.Opens(room, at.Node, here))
-                    Items.Add((at, place));
-                if (room.Yields.TryGetValue(at.Node, out IReadOnlyList<string>? yielded))
-                    Found.Add((at, yielded));
-                foreach (LogicLink link in room.From(at.Node))
+                if (!now[place])
+                    continue;
+                now[place] = false;
+                Ways at = ways[place];
+                Situation inRoom = here with { Room = laid.RoomAt(place) };
+                foreach (LogicGraph.Path path in backwards ? graph.Back[place] : graph.Onward[place])
+                    Come(path.To, Along(path, at, inRoom));
+                if (backwards)
                 {
-                    if (!link.Requires.Holds(here))
-                        continue;
-                    Place to = (at.Room, link.To, at.Obstacles | link.Clears);
-                    if (link.Sets.Count > 0)
-                        Found.Add((to, link.Sets));
-                    Come(to, at);
+                    foreach (int door in laid.Into(place))
+                    {
+                        foreach (int opened in graph.OpenedPlaces(door))
+                            Come(opened, Discharged(at, most, true));
+                    }
                 }
-
-                if (room.Doors.TryGetValue(at.Node, out string? exit) && world.Opens(room, at.Node, here))
+                else if (graph.DoorOpenedAt(place) is >= 0 and int door && laid.Through(door) is >= 0 and int beyond)
                 {
-                    var leaving = new ExitRef(room.Scene, exit);
-                    Left.Add(leaving);
-                    if (world.LeadsTo(leaving) is { } to && world.Logic.TryNodeOf(to, out (int Room, int Node) arrival))
-                        Come((arrival.Room, world.Logic.Rooms[arrival.Room].Spawn.GetValueOrDefault(arrival.Node, arrival.Node), 0), at);
+                    Come(beyond, at);
                 }
             }
 
-            void Come(Place to, Place from)
-            {
-                if (!_cameFrom.TryGetValue(to, out List<Place>? ways))
-                {
-                    _cameFrom.Add(to, ways = []);
-                    waiting.Enqueue(to);
-                }
+            (now, next) = (next, now);
 
-                ways.Add(from);
+            void Come(int to, in Ways by)
+            {
+                bool better = false;
+                for (int way = 0; way < by.Count; way++)
+                    better |= ways[to].Add(by[way], most, backwards);
+                if (better)
+                    next[to] = any = true;
             }
         }
+
+        return ways;
+    }
+
+    /// <summary>The ways of <paramref name="ways"/> gone on along <paramref name="path"/>, a shinecharge held only where it says one may be.</summary>
+    private static Ways Along(in LogicGraph.Path path, in Ways ways, in Situation here)
+    {
+        bool before = here.Backwards ? path.ChargedAtEnd : path.ChargedAtStart, after = here.Backwards ? path.ChargedAtStart : path.ChargedAtEnd;
+        Ways along = path.Requires.Through(before ? ways : Discharged(ways, here.Most, here.Backwards), here);
+        return after ? along : Discharged(along, here.Most, here.Backwards);
+    }
+
+    /// <summary>The ways of <paramref name="ways"/> with no shinecharge held: going onwards it is lost, going backwards there is no way where one was needed.</summary>
+    private static Ways Discharged(in Ways ways, in Limits most, bool backwards)
+    {
+        bool charged = false;
+        for (int at = 0; at < ways.Count; at++)
+            charged |= ways[at].Charge != 0;
+        if (!charged)
+            return ways;
+        var discharged = new Ways();
+        for (int at = 0; at < ways.Count; at++)
+        {
+            if (backwards && ways[at].Charge > 0)
+                continue;
+            _ = discharged.Add(ways[at] with { Charge = 0 }, most, backwards);
+        }
+
+        return discharged;
     }
 }
 
 /// <summary>What a traversal reached.</summary>
-/// <param name="finishes">Judges whether what finishes the game was reached, which takes walks of its own.</param>
-public sealed class Reached(Func<bool> finishes)
+public sealed class Reached
 {
-    private readonly Lazy<bool> _finishes = new(finishes);
+    internal Reached(Ways[] onward, Ways[] back) => (Onward, Back) = (onward, back);
+
+    /// <summary>The best ways to each place of the world, and from each back to where play begins.</summary>
+    internal Ways[] Onward { get; }
+
+    /// <inheritdoc cref="Onward"/>
+    internal Ways[] Back { get; }
 
     /// <summary>The places of the items the player can take and come back with, by the names they are remembered by.</summary>
     public required IReadOnlySet<string> Places { get; init; }
@@ -218,7 +213,10 @@ public sealed class Reached(Func<bool> finishes)
     /// <summary>The flags of the world raised where the player can come back from.</summary>
     public required IReadOnlySet<string> Flags { get; init; }
 
-    /// <summary>Whether any of those was raised by the last pass, so that another may go further.</summary>
+    /// <summary>The doors opened for good where the player can come back from, by what their opening is remembered by.</summary>
+    public required IReadOnlySet<string> Opened { get; init; }
+
+    /// <summary>Whether any flag was raised or door opened by the last pass, so that another may go further.</summary>
     public required bool Raises { get; init; }
 
     /// <summary>The rooms reached, by their place in the logic, whether there is a way back or not.</summary>
@@ -227,6 +225,6 @@ public sealed class Reached(Func<bool> finishes)
     /// <summary>The exits the player can leave by: reached, with their locks opened.</summary>
     public required IReadOnlySet<ExitRef> Left { get; init; }
 
-    /// <summary>Whether what finishes the game was reached.</summary>
-    public bool Finishes => _finishes.Value;
+    /// <summary>Whether what finishes the game was reached, with a way back or without.</summary>
+    public required bool Finishes { get; init; }
 }

@@ -16,14 +16,41 @@ public sealed partial class RandomizerSkill
     /// <summary>The fewest tiles of runway the logic counts on the speed booster charging on.</summary>
     public int Runway { get; set; }
 
-    /// <summary>How many times over a strat's damage the logic asks the player to carry in energy.</summary>
+    /// <summary>The same in a heated room, in neither suit.</summary>
+    public int HeatedRunway { get; set; }
+
+    /// <summary>The fewest tiles of runway the logic counts on rolling at full speed after.</summary>
+    public int BallRunway { get; set; }
+
+    /// <summary>How many of the updates a shinespark's charge lasts the logic spares the player.</summary>
+    public int ChargeSpared { get; set; }
+
+    /// <summary>How many times over the energy that heat, lava, acid and the like take of a player who loses no time the logic counts on.</summary>
     public double EnergyShare { get; set; }
+
+    /// <summary>How good the logic counts on the player being at the fight with each boss, from 0 to 1 (<see cref="BossFights"/>).</summary>
+    public double Phantoon { get; set; }
+
+    /// <inheritdoc cref="Phantoon"/>
+    public double Draygon { get; set; }
+
+    /// <inheritdoc cref="Phantoon"/>
+    public double Ridley { get; set; }
+
+    /// <inheritdoc cref="Phantoon"/>
+    public double Botwoon { get; set; }
+
+    /// <inheritdoc cref="Phantoon"/>
+    public double MotherBrain { get; set; }
 
     /// <summary>
     /// How many times over Map Rando's timings a world of MAP gives the player to escape in, but for the share of each
     /// timing it does not scale (<see cref="EscapeTimes"/>).
     /// </summary>
     public double EscapeTimerMultiplier { get; set; }
+
+    /// <summary>Whether the logic counts on the player running their reserves into their energy as they choose.</summary>
+    internal bool ManagesReserves => Knows("canManageReserves");
 
     private HashSet<string>? _techniques;
     private HashSet<string>? _notables;

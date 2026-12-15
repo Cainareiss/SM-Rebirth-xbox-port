@@ -30,6 +30,14 @@
         "Shaktool Room|Reverse"
       ],
       "runway": 33,
+      "heated_runway": 33,
+      "ball_runway": 65,
+      "charge_spared": 120,
+      "phantoon": 0,
+      "draygon": 0,
+      "ridley": 0,
+      "botwoon": 0,
+      "mother_brain": 0,
       "energy_share": 4,
       "escape_timer_multiplier": 3.6
     },
@@ -79,6 +87,14 @@
         "Draygon's Room|Grapple Kill"
       ],
       "runway": 25,
+      "heated_runway": 29,
+      "ball_runway": 50,
+      "charge_spared": 90,
+      "phantoon": 0.3,
+      "draygon": 0.3,
+      "ridley": 0.15,
+      "botwoon": 0.15,
+      "mother_brain": 0.3,
       "energy_share": 2.5,
       "escape_timer_multiplier": 2.0
     },
@@ -196,6 +212,14 @@
         "Tourian Escape Room 4|Dodge While Climbing"
       ],
       "runway": 20,
+      "heated_runway": 24,
+      "ball_runway": 35,
+      "charge_spared": 60,
+      "phantoon": 0.5,
+      "draygon": 0.5,
+      "ridley": 0.3,
+      "botwoon": 0.3,
+      "mother_brain": 0.5,
       "energy_share": 1.75,
       "escape_timer_multiplier": 1.6
     }
