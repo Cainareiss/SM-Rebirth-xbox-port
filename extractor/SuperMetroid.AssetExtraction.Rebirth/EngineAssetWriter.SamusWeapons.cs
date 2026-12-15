@@ -69,12 +69,13 @@ public sealed partial class EngineAssetWriter
             return cut;
         // The flare at the end of her arm cannon is cut from the same sheet, in the same colours. Each picture has its map
         // of regions beside it: her colourings change her shots' colours region by region, as the hyper beam's cycle
-        // does a colour that two of the sheet's inks share.
+        // does a colour that two of the sheet's inks share. What the shots leave behind them is cut with them.
         const string shots = "Projectile.";
+        HashSet<string> trails = TrailFramesOn(beams);
         IEnumerable<string> frames = _sheets.FramesOf(SpriteFamily, sheet)
-            .Where(frame => frame.StartsWith(shots, StringComparison.Ordinal) || frame.StartsWith(FlareFrames, StringComparison.Ordinal));
+            .Where(frame => frame.StartsWith(shots, StringComparison.Ordinal) || frame.StartsWith(FlareFrames, StringComparison.Ordinal) || trails.Contains(frame));
         return _shotPictures[sheet] = _sheets.CutNamed(_tree, SpriteFamily, $"samus/shots/{BeamsName(beams)}/pictures", sheet, frames, null,
-            frame => EngineSheets.FileName(frame[(frame.StartsWith(shots, StringComparison.Ordinal) ? shots : FlareFrames).Length..]),
+            frame => EngineSheets.FileName(frame[(frame.IndexOf('.', StringComparison.Ordinal) + 1)..]),
             regionMaps: true);
     }
 
@@ -196,17 +197,28 @@ public sealed partial class EngineAssetWriter
         ShotFrames.Resolve(frame) is { } sprite ? pictures.Of(ProjectileSheetFrames.ProjectileFrame(sprite)) : "";
 
     /// <summary>
+    /// The steps of one of her shots' animations, from the segment it starts with, each step's picture the name of the old
+    /// frame it shows (<see cref="ShotFrameNamed"/>): what the shot's timeline and its trail are both written from, step
+    /// for step.
+    /// </summary>
+    private static TimelineData NamedShotTimeline(Segment segment)
+    {
+        (List<IAnimationBeat<SamusProjectileFrameId, NoAnimationCue>> lead, List<IAnimationBeat<SamusProjectileFrameId, NoAnimationCue>>? cycle) =
+            EngineTimelines.Played(SamusProjectileAnimations.Segments, SamusProjectileAnimations.StartingWith(segment));
+        return EngineTimelines.Of<SamusProjectileFrameId, NoAnimationCue>(lead, cycle, static frame => "#" + frame, static _ => null);
+    }
+
+    /// <summary>The old frame a step of <see cref="NamedShotTimeline"/> shows.</summary>
+    private static SamusProjectileFrameId ShotFrameNamed(string named) => Enum.Parse<SamusProjectileFrameId>(named[1..]);
+
+    /// <summary>
     /// The timeline of one of her shots' animations, from the segment it starts with. Where it is the timeline of
     /// something that hits, each step where the old frame's size changes gives the cue that makes the projectile that
     /// size.
     /// </summary>
     private TimelineData ShotTimeline(EngineSheetPictures pictures, Segment segment, bool sized, bool restsAtEnd = false)
     {
-        (List<IAnimationBeat<SamusProjectileFrameId, NoAnimationCue>> lead, List<IAnimationBeat<SamusProjectileFrameId, NoAnimationCue>>? cycle) =
-            EngineTimelines.Played(SamusProjectileAnimations.Segments, SamusProjectileAnimations.StartingWith(segment));
-
-        // The frames are carried through as their names, and given their pictures and sizes afterwards.
-        TimelineData timeline = EngineTimelines.Of<SamusProjectileFrameId, NoAnimationCue>(lead, cycle, static frame => "#" + frame, static _ => null);
+        TimelineData timeline = NamedShotTimeline(segment);
         List<TimelineStepData> steps = timeline.Steps;
         if (restsAtEnd && timeline.LoopsTo is null)
             timeline.LoopsTo = steps.Count - 1;
@@ -218,7 +230,7 @@ public sealed partial class EngineAssetWriter
             string named = step.Picture ?? "";
             if (named.Length == 0)
                 continue;
-            SamusProjectileFrameId frame = Enum.Parse<SamusProjectileFrameId>(named[1..]);
+            SamusProjectileFrameId frame = ShotFrameNamed(named);
             step.Picture = ShotPicture(pictures, frame);
             if (!sized)
                 continue;
@@ -286,13 +298,15 @@ public sealed partial class EngineAssetWriter
         acceleration.X.IsZero ? throw new InvalidDataException("A shot fired across gains no speed across.") : acceleration.X;
 
     /// <summary>The projectile of a beam shot of one combination: how it flies, what it passes through, how it looks and what it leaves.</summary>
-    private ProjectileData BeamProjectile(SamusBeamCombination beams, SamusBeamCombination pictured, bool charged, string name, bool passesWalls)
+    private ProjectileData BeamProjectile(SamusBeamCombination beams, SamusBeamCombination pictured, bool charged, string name, bool passesWalls, bool leavesTrail = true)
     {
         SamusProjectileKind kind = SamusProjectileSelection.BeamShot(beams, charged);
         EngineSheetPictures pictures = ShotPictures(pictured);
         string folder = $"samus/shots/{BeamsName(pictured)}";
         string timeline = WriteShotTimelines(folder, name, pictures, direction => SamusProjectileKinds.Animation(kind, direction));
         ProjectileData projectile = FlyingShot(SamusProjectileKinds.Animation(kind, SamusProjectileDirection.Right), timeline);
+        if (leavesTrail)
+            projectile.Trail = BeamTrail(beams, pictured, charged, name, direction => SamusProjectileKinds.Animation(kind, direction));
         SignedEightEight straight = Along(SamusProjectileAccelerations.For(SamusProjectileDirection.Right).Beam);
         SignedEightEight slanted = Along(SamusProjectileAccelerations.For(SamusProjectileDirection.DownRight).Beam);
         projectile.Acceleration = EngineNames.Distance(straight);
@@ -602,7 +616,7 @@ public sealed partial class EngineAssetWriter
             HeldCooldown = SamusProjectileCooldownDefinitions.HyperBeamShot,
             Charges = false,
             Sound = SoundOf(hyper, charged: true),
-            Shots = Shots(BeamProjectile(hyper, hyperPictured, charged: true, "hyper", passesWalls: true)),
+            Shots = Shots(BeamProjectile(hyper, hyperPictured, charged: true, "hyper", passesWalls: true, leavesTrail: false)),
         });
         weapon.Variants = variants;
         _tree.WriteData(SamusWeaponFiles[0], weapon.Serialize());
@@ -626,6 +640,7 @@ public sealed partial class EngineAssetWriter
         string name = super ? "super_missile" : "missile";
         string timeline = WriteShotTimelines("samus/shots", name, pictures, direction => SamusProjectileKinds.Animation(kind, direction));
         ProjectileData projectile = FlyingShot(SamusProjectileKinds.Animation(kind, SamusProjectileDirection.Right), timeline);
+        projectile.Trail = MissileTrail(super, name, pictured, direction => SamusProjectileKinds.Animation(kind, direction));
         SamusDirectionAccelerations straight = SamusProjectileAccelerations.For(SamusProjectileDirection.Right);
         SamusDirectionAccelerations slanted = SamusProjectileAccelerations.For(SamusProjectileDirection.DownRight);
 
@@ -940,6 +955,7 @@ public sealed partial class EngineAssetWriter
                 // A light of a special attack is a shot of hers, and lies where her shots do.
                 Standing = Standing.JustBehind,
                 Timeline = timeline,
+                Trail = SpazerAttackTrail("special_attack_spazer", SamusBeamCombination.Spazer, segment),
             },
         }.Serialize());
     }
@@ -988,6 +1004,9 @@ public sealed partial class EngineAssetWriter
                     ViewMargin = -1,
                     Standing = Standing.JustBehind,
                     Timeline = timeline,
+                    // The spazer attack's leading lights leave nothing until they fall as the trailing pair's shot, and the
+                    // plasma attack's lights nothing at all.
+                    Trail = kind is SamusComboKind.Ice or SamusComboKind.Wave ? SpecialAttackTrail($"special_attack_{EngineSheets.FileName(kind.ToString())}", beams, segment) : null,
                 },
             }.Serialize());
 

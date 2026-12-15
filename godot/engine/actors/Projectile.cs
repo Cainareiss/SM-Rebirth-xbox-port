@@ -30,7 +30,11 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     private ActorVisual? _visual;
     private TimelinePlayer? _timeline;
     private Countdown _left;
-    private string _direction = "right";
+    /// <summary>
+    /// The way it goes, as its data files are named for it ("{direction}"): the way it was launched, until its own class,
+    /// moving it itself, gives it another.
+    /// </summary>
+    protected string Direction { get; set; } = "right";
     private int _width = 8;
     private int _height = 8;
     private bool _shookForTarget;
@@ -65,7 +69,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         Velocity = velocity;
         _settings = settings;
         _launcher = launcher;
-        _direction = DirectionName(velocity);
+        Direction = DirectionName(velocity);
         (_launchedAcross, _launchedDown) = (velocity.X.IsZero ? 0 : velocity.X.IsNegative ? -1 : 1, velocity.Y.IsZero ? 0 : velocity.Y.IsNegative ? -1 : 1);
         (_width, _height) = (settings.Width, settings.Height);
     }
@@ -192,7 +196,32 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             }
         }
 
+        _trail = _settings.Trail;
+        RestartTrail();
         OnLaunched(room);
+    }
+
+    /// <summary>The data file of what it leaves behind it, and how many of its updates are left to the next; none for one that leaves nothing.</summary>
+    private string _trail = "";
+    private int _trailLeft;
+
+    /// <summary>Counts what it leaves behind it from the first again.</summary>
+    protected void RestartTrail() => _trailLeft = _trail.Length > 0 ? ProjectileTrail.Read(Room.Content, Named(_trail)).FirstAfter : 0;
+
+    /// <summary>
+    /// Leaves what is due behind it, by the step of its timeline it showed as the update began and where it was then. Each
+    /// is an effect that stands where the projectile does, and holds none of the room's places.
+    /// </summary>
+    private void LeaveTrail(Room room)
+    {
+        if (_trailLeft == 0 || --_trailLeft > 0)
+            return;
+        ProjectileTrail trail = ProjectileTrail.Read(room.Content, Named(_trail));
+        _trailLeft = trail.Every;
+        if (_timeline is not { } shown)
+            return;
+        foreach ((string effect, PixelOffset at) in trail.Steps[shown.StepIndex])
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, effect), Position + at, standing: _settings.Standing));
     }
 
     /// <summary>
@@ -200,7 +229,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// launched, and "{side}" with "left" or "right", the way across it is going now.
     /// </summary>
     private string Named(string name) => name
-        .Replace("{direction}", _direction, StringComparison.Ordinal)
+        .Replace("{direction}", Direction, StringComparison.Ordinal)
         .Replace("{side}", Velocity.X.IsNegative ? "left" : "right", StringComparison.Ordinal);
 
     /// <summary>Starts the projectile on another timeline, by its data file.</summary>
@@ -283,6 +312,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         }
 
         Age++;
+        LeaveTrail(room);
+
         // The order of its two parts is the cartridge's, which runs the enemies' projectiles and the player's apart. One
         // of the enemies' moves and then plays its timeline's step: the cues of a step come once it has moved, and a
         // timeline its move turns it to begins on this same update. One of the player's plays its step and then moves;
@@ -446,6 +477,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             PlayTimeline(type.Settings.Timeline);
         else if (type.Settings.Picture.Length > 0)
             _visual?.Show(Named(type.Settings.Picture));
+        _trail = type.Settings.Trail;
+        RestartTrail();
     }
 
     /// <summary>
@@ -1533,7 +1566,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>A speed along one axis, gained on in the direction it already has.</summary>
     private Pixels Faster(Pixels speed)
     {
-        Pixels gain = _direction.Contains('_', StringComparison.Ordinal) ? _settings.DiagonalAcceleration ?? _settings.Acceleration : _settings.Acceleration;
+        Pixels gain = Direction.Contains('_', StringComparison.Ordinal) ? _settings.DiagonalAcceleration ?? _settings.Acceleration : _settings.Acceleration;
         return speed.IsZero ? speed : Limit(speed.IsNegative ? speed - gain : speed + gain);
     }
 

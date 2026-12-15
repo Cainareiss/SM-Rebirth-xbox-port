@@ -85,6 +85,9 @@ public sealed partial class ProjectileData
     /// <summary>Its timeline while it falls.</summary>
     public string? FallingTimeline { get; set; }
 
+    /// <summary>The data file of what it leaves behind it as it flies.</summary>
+    public string? Trail { get; set; }
+
     /// <summary>The effect it leaves as it ends.</summary>
     public string? EndingEffect { get; set; }
 

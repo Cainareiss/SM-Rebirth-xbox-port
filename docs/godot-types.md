@@ -238,7 +238,7 @@ placed thing is present, which settings a room uses, whether a trigger fires: ea
 ### Resources
 
 Definitions, which hold values and never change while the game is played: `EnemyValues` and the other values classes,
-`DropTable`, `WeaponStats`, `ItemType`, `PickupType`, `BlockType`, `LiquidType`, `Area`, `FrameTimeline`, `DemoRecording`,
+`DropTable`, `WeaponStats`, `ProjectileTrail`, `ItemType`, `PickupType`, `BlockType`, `LiquidType`, `Area`, `FrameTimeline`, `DemoRecording`,
 `PixelFont`, `GameText`, and the `GameDefinition`, the one thing the engine is pointed at.
 
 **Drops follow need.** A `DropTable` is rolled with `GameRandom`. A pickup the player has no use for is not offered, and

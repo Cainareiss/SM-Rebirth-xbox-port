@@ -99,6 +99,7 @@ public partial class SpecialAttack : Projectile
             case Kinds.Spazer:
                 // Two wheel one way and two the other.
                 (_angle, _radius, _turn) = (0, 40, part % 2 == 0 ? 4 : -4);
+                Direction = "down";
                 break;
             case Kinds.Wave:
                 break;
@@ -232,7 +233,7 @@ public partial class SpecialAttack : Projectile
                 Place(samus, 0);
                 _angle += _turn;
                 if (Turns.Wrap(_angle) == 128)
-                    (_stage, _radius, _turn) = (Stage.Second, 160, _turn / 2);
+                    (_stage, _radius, _turn, Direction) = (Stage.Second, 160, _turn / 2, "up");
                 break;
 
             case Stage.Second:
@@ -306,9 +307,11 @@ public partial class SpecialAttack : Projectile
     private void BeginFall()
     {
         Position += PixelOffset.FromWhole(_part < 2 ? 16 : -16, 0);
-        _stage = Stage.Last;
+        (_stage, Direction) = (Stage.Last, "down");
         if (FallsAs is { } echo)
             BecomeShotOf(echo);
+        else
+            RestartTrail();
     }
 
     private void StepWave(Room room, Player samus)

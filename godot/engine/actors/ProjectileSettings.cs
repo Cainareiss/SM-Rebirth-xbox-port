@@ -150,6 +150,12 @@ public sealed record ProjectileSettings
     /// </summary>
     public string FallingTimeline { get; init; } = "";
 
+    /// <summary>
+    /// The data file of what it leaves behind it as it flies (<see cref="ProjectileTrail"/>); empty for one that leaves
+    /// nothing. It takes the same placeholders.
+    /// </summary>
+    public string Trail { get; init; } = "";
+
     /// <summary>The data file of the timeline of the effect it leaves on ending; empty for none.</summary>
     public string EndingEffect { get; init; } = "";
 
@@ -230,6 +236,7 @@ public sealed record ProjectileSettings
             PictureOffset = data.PictureOffset is { } offset ? (offset.X, offset.Y) : null,
             Timeline = data.Timeline ?? "",
             FallingTimeline = data.FallingTimeline ?? "",
+            Trail = data.Trail ?? "",
             EndingEffect = data.EndingEffect ?? "",
             EndingEffectStanding = data.EndingEffectStanding,
             EndingEffectHoldsPlace = data.EndingEffectHoldsPlace ?? false,

@@ -318,6 +318,29 @@ public sealed class CombatChecks
     }
 
     [Check]
+    public void AShotLeavesItsTrailWhereItWasAsEachUpdateBegan()
+    {
+        using var world = new StandInWorld(OpenRoom);
+        world.Assets
+            .With("shot.json", """{ "steps": [ { "picture": "", "updates": 1 } ], "loops_to": 0 }""")
+            .With("smoke.json", """{ "steps": [ { "picture": "", "updates": 100 } ] }""")
+            .With("trail_right.json", """{ "first_after": 4, "every": 2, "steps": [ { "leaves": [ { "effect": "smoke.json", "at": { "x": 0, "y": -8 } } ] } ] }""");
+        world.StartAt(24, 80).Setup();
+        world.Room.Spawn(Projectile.Of(new Hit(1, HitSide.Player, Beam), PixelPosition.FromWhole(60, 40), new PixelVelocity(Pixels.FromWhole(1), Pixels.Zero),
+            new ProjectileSettings { Timeline = "shot.json", Trail = "trail_{direction}.json" }, world.Player));
+        int[] Left() => [.. world.Room.GetChildren().OfType<Effect>().Select(puff => puff.Position.X.Whole)];
+        world.Step(3);
+        Expect.Equal(0, Left().Length);
+        world.Step(1);
+        Expect.Equal(1, Left().Length);
+        world.Step(4);
+        int[] left = Left();
+        Expect.Equal(3, left.Length);
+        Expect.Equal(2, left[1] - left[0]);
+        Expect.Equal(2, left[2] - left[1]);
+    }
+
+    [Check]
     public void AWeaponFiresOnAPressWithinItsCooldownLimitAndCost()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(24, 80).Setup();
