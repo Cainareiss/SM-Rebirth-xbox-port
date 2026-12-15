@@ -16,7 +16,7 @@ namespace Game.Tests.Randomizer;
 /// </summary>
 public sealed class RandomizerChecks
 {
-    private static readonly string ModFolder = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "Mods", "randomizer", "1.2.0"));
+    private static readonly string ModFolder = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "Mods", "randomizer", "1.3.0"));
 
     [Check]
     public void TheModGivesTheRandomizerAndTheGameAloneDoesNot()

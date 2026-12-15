@@ -1,0 +1,37 @@
+{
+  "items": true,
+  "areas": false,
+  "map": false,
+  "kept_areas": [
+    "ceres",
+    "tourian"
+  ],
+  "techniques": [
+    "canStopOnADime",
+    "canTrivialMidAirMorph",
+    "canUseGrapple",
+    "canTurnaroundSpinJump",
+    "canUseEnemies",
+    "canTrivialUseFrozenEnemies",
+    "canEscapeEnemyGrab",
+    "canSpecialBeamAttack",
+    "canDash",
+    "canHeatRun",
+    "canMidAirMorph",
+    "canWallJump",
+    "canUseFrozenEnemies",
+    "canShinespark"
+  ],
+  "notables": [
+    "Crab Hole|Gravity Space Jump Climb",
+    "Shaktool Room|Reverse"
+  ],
+  "runway": 33,
+  "energy_share": 4,
+  "escape_timer_multiplier": 3.6,
+  "starting": {
+    "energy": 99
+  },
+  "attempts": 500,
+  "seconds": 30
+}

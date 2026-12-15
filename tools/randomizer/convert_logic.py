@@ -3,7 +3,7 @@ Makes the randomizer's logic (Mods/randomizer/<version>/randomizer/logic.json, t
 
 Usage:
     python tools/randomizer/convert_logic.py --smjson DIR --geometry room_geometry.json --vanilla-map vanilla_map.json
-        --rom "Super Metroid.smc" [--out Mods/randomizer/1.2.0/randomizer/logic.json]
+        --rom "Super Metroid.smc" [--out Mods/randomizer/1.3.0/randomizer/logic.json]
 
 sm-json-data (https://github.com/vg-json-data/sm-json-data, CC BY 4.0) describes every room as nodes (doors, items,
 junctions) and strats: ways from one node to another, each with what it requires. Map Rando's room geometry
