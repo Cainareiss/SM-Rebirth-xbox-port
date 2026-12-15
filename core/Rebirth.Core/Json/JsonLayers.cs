@@ -158,8 +158,25 @@ public static class JsonLayers
 
         public void SkipSpace()
         {
-            while (_at < text.Length && char.IsWhiteSpace(text[_at]))
-                _at++;
+            while (_at < text.Length && (char.IsWhiteSpace(text[_at]) || text[_at] == '/'))
+            {
+                if (text[_at] == '/')
+                    SkipComment();
+                else
+                    _at++;
+            }
+        }
+
+        /// <summary>Skips the comment at the place reached, to the end of its line or to its close, as <see cref="JsonReader"/> does.</summary>
+        private void SkipComment()
+        {
+            string end = text.AsSpan(_at).StartsWith("//") ? "\n"
+                : text.AsSpan(_at).StartsWith("/*") ? "*/"
+                : throw Fail("has a '/' that begins no comment");
+            int close = text.IndexOf(end, _at + 2, StringComparison.Ordinal);
+            if (close < 0 && end == "*/")
+                throw Fail("ends inside a comment");
+            _at = close < 0 ? text.Length : close + end.Length;
         }
 
         public Node Value()
@@ -177,7 +194,7 @@ public static class JsonLayers
                 SkipString();
             else
             {
-                while (_at < text.Length && text[_at] is not (',' or '}' or ']') && !char.IsWhiteSpace(text[_at]))
+                while (_at < text.Length && text[_at] is not (',' or '}' or ']' or '/') && !char.IsWhiteSpace(text[_at]))
                     _at++;
                 if (_at == start)
                     throw Fail($"has \"{first}\" where a value is wanted");
@@ -190,16 +207,16 @@ public static class JsonLayers
         {
             _at++;
             var members = new List<KeyValuePair<string, Node>>();
-            SkipSpace();
-            if (Peek() == '}')
-            {
-                _at++;
-                return new ObjectNode(members);
-            }
-
             while (true)
             {
                 SkipSpace();
+                // An object with nothing in it, or a comma after its last value, which the reader allows.
+                if (Peek() == '}')
+                {
+                    _at++;
+                    return new ObjectNode(members);
+                }
+
                 if (Peek() != '"')
                     throw Fail("has no key where one is wanted");
                 string key = ReadString();
@@ -260,6 +277,12 @@ public static class JsonLayers
                 if (each == '"')
                 {
                     SkipString();
+                    continue;
+                }
+
+                if (each == '/')
+                {
+                    SkipComment();
                     continue;
                 }
 

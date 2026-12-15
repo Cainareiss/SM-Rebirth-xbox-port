@@ -48,6 +48,14 @@ public sealed class ModChecks
         Expect.Equal("{\"list\":[1],\"speed\":1.50,\"name\":\"a \\\"b\\\"\"}", merged);
     }
 
+    /// <summary>What the reader of one file allows, the laying of several allows (#4974).</summary>
+    [Check]
+    public void CommentsAndACommaAfterTheLastValueAreAllowedInALayer()
+    {
+        string merged = JsonLayers.Merge(["// first\n{\"a\": 1 /* one */, // more\n}", "{\"a\": 0, /* } */ \"b\": 2,}"]);
+        Expect.Equal("{\"a\":1,\"b\":2}", merged);
+    }
+
     [Check]
     public void ALayerThatIsNotJsonIsAnError() =>
         Expect.Throws<JsonReadException>(() => JsonLayers.Merge(["{\"a\": ", "{}"]));
