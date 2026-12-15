@@ -1,0 +1,33 @@
+{
+  "original_archive": "godot-4.7.2.tar.gz",
+  "changed_files": [
+    "core/SCsub",
+    "core/os/os.cpp",
+    "drivers/d3d12/rendering_context_driver_d3d12.cpp",
+    "drivers/d3d12/rendering_context_driver_d3d12.h",
+    "drivers/d3d12/rendering_device_driver_d3d12.cpp",
+    "drivers/windows/SCsub",
+    "drivers/windows/dir_access_windows.cpp",
+    "drivers/windows/file_access_windows.cpp",
+    "drivers/windows/thread_windows.cpp",
+    "drivers/xaudio2/SCsub",
+    "modules/glslang/SCsub",
+    "modules/mono/utils/path_utils.cpp",
+    "modules/text_server_adv/SCsub",
+    "modules/websocket/SCsub",
+    "platform/uwp/SCsub",
+    "platform/uwp/detect.py",
+    "platform/uwp/display_server_uwp.cpp",
+    "platform/uwp/display_server_uwp.h",
+    "platform/uwp/file_api_uwp.h",
+    "platform/uwp/godot_uwp.cpp",
+    "platform/uwp/libcpp_uwp.cpp",
+    "platform/uwp/os_uwp.cpp",
+    "platform/uwp/os_uwp.h",
+    "platform/uwp/platform_config.h",
+    "platform/uwp/uwp_runtime.cpp",
+    "platform/uwp/uwp_runtime.h"
+  ],
+  "applies_to_original_archive": true,
+  "patched_files_match_build_sources": true
+}
