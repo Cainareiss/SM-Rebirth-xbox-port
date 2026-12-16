@@ -18,6 +18,7 @@ O pacote de teste do motor e o port anterior baseado em Recomp são produtos dif
 ## O que há aqui
 
 - [`godot-uwp.patch`](godot-uwp.patch): alterações no **Godot 4.7.2-stable** para UWP, incluindo backend D3D12 e carregamento da biblioteca C# a partir do pacote.
+- [`godot-platform/uwp/`](godot-platform/uwp/): cópia navegável dos arquivos da nova plataforma; o patch acima também inclui as alterações em outras áreas do Godot e é a fonte para aplicar a mudança inteira.
 - [`probe/`](probe/): cena de diagnóstico com shaders do Rebirth v1.5.9 e teste de entrada, áudio e persistência; a animação da cena não é a simulação do jogo.
 - [`tools/`](tools/): extração dos shaders de referência, geração do PCK de teste, preparação local do jogo, tentativa de publicação NativeAOT, empacotamento e auditoria.
 - [`BUILD.md`](BUILD.md): parâmetros de compilação usados e dependências. Os arquivos `upstream/` mencionados no checkpoint privado não são incluídos aqui; obtenha-os nas URLs informadas nesse documento.
