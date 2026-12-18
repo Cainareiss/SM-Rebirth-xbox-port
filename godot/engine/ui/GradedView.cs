@@ -97,7 +97,7 @@ public partial class GradedView : SubViewportContainer
     public Node2D Stage { get; }
 
     /// <inheritdoc/>
-    public override void _EnterTree() => Fit();
+    public override void _Ready() => Fit();
 
     /// <inheritdoc/>
     public override void _Process(double delta) => Fit();
