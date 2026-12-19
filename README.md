@@ -1,4 +1,4 @@
-> **Fork para Xbox Dev Mode (UWP/DirectX 12):** o trabalho experimental baseado na release **v1.5.9** está em [xbox/README.md](xbox/README.md). O motor e a cena de teste foram compilados; o **jogo completo ainda não roda neste port** porque a biblioteca C# NativeAOT UWP e os testes no Xbox estão pendentes. A ROM e os assets extraídos não são publicados.
+> **Port experimental para Xbox Dev Mode (UWP/DirectX 12):** MSIX v0.3.9 foi gerado e assinado com a logo fornecida nos ícones e splash do pacote. O usuário testará diretamente no Xbox; o pacote não foi instalado novamente no PC. O DualSense não respondeu no teste de PC da v0.3.8; v0.3.9 inclui diagnósticos de entrada e ainda aguarda confirmação no Xbox. Build e hashes: [xbox/README.md](xbox/README.md) e [relatório v0.3.9](xbox/reports/rebirth-game-msix-build-v0.3.9.json). ROM, PCK e assets derivados permanecem locais.
 
 [![Join the Discord server — releases, playtesting, and project discussion](docs/images/discord-banner.svg)](https://discord.gg/N2W9pE7qWM)
 

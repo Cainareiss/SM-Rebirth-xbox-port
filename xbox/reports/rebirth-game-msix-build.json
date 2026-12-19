@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-16",
+  "source": {
+    "repository": "MrJackSpade/SuperMetroidDecomp",
+    "tag": "v1.5.9",
+    "windowsReleaseArchiveSha256": "16FC74D4ECD9667EDF2EADCACB7FA32F507FDE054AA3F3CBD480A044B578F709"
+  },
+  "localInputs": {
+    "userRomRevisionValidated": "Japan/USA v1.0",
+    "romHashRecorded": false,
+    "officialExtractor": "v1.5.9",
+    "extractedAssetCount": 14815,
+    "originalPckResourceCount": 1802,
+    "originalPckResourceMd5Checks": "passed"
+  },
+  "stage": {
+    "path": "game-payload/rebirth-game-stage-v0.3.1",
+    "identity": "DarcReis.SMRebirthGodotGame",
+    "publisher": "CN=DarcReis UWP Lab",
+    "version": "0.3.1.0",
+    "architecture": "x64",
+    "assetAndIconCaseCollisionFixed": true,
+    "packageAssetsDirectory": "PackageAssets",
+    "noticesIncluded": [
+      "Godot-COPYRIGHT.txt",
+      "Godot-LICENSE.txt",
+      "Rebirth-CREDITS.md"
+    ]
+  },
+  "package": {
+    "path": "game-payload/rebirth-msix-v0.3.1/SM-Rebirth-UWP-v0.3.1.msix",
+    "gitIgnored": true,
+    "bytes": 128761291,
+    "signingTool": "Windows SDK 10.0.26100 SignTool",
+    "signaturePresent": true,
+    "signatureCryptographicallyVerified": true,
+    "signatureSignerThumbprint": "28655B7568BD5054A26ED8F13F0AF4B52B68D3A0",
+    "signatureCertificateSubject": "CN=DarcReis UWP Lab",
+    "certificateSha256": "04CF5197ED6B5384963E13585F048A6CE921C25D26942A05D71F82962C24C0C0",
+    "publicCertificatePath": "game-payload/rebirth-msix-v0.3.1/SM-Rebirth-UWP-v0.3.1.cer",
+    "publicCertificateBytes": 754,
+    "privateSigningKeyRetained": false,
+    "signatureTrustChainValidated": false,
+    "zipCrcCheck": "passed",
+    "appExecutablePe": "AMD64 / PE32+ / AppContainer",
+    "nativeAotEngineDll": "AMD64 PE; no CLR header; godotsharp_game_main_init export present",
+    "pckResourceMd5Checks": "passed"
+  },
+  "runtimeValidation": {
+    "windowsAppContainer": false,
+    "xboxDevMode": false,
+    "playableGameConfirmed": false
+  },
+  "localOnlyPayload": [
+    "ROM copy",
+    "ROM-derived assets",
+    "original game PCK",
+    "signed MSIX"
+  ]
+}

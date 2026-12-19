@@ -2,6 +2,7 @@
 game-payload/
 package/
 upstream/
+godot-4.7.2-stable/
 *.sfc
 *.smc
 *.pck

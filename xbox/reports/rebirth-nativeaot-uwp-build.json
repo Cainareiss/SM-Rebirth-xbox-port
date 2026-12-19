@@ -1,0 +1,69 @@
+﻿{
+    "date":  "2026-12-17",
+    "source":  {
+                   "repository":  "MrJackSpade/SuperMetroidDecomp",
+                   "tag":  "v1.5.9",
+                   "commit":  "b5bbded167c663527d0f7d89f242e019df3cd605"
+               },
+    "toolchain":  {
+                      "visualStudio":  "Community 2026 18.13.1",
+                      "windowsSdk":  "10.0.26100",
+                      "dotnetSdk":  "10.0.405"
+                  },
+    "build":  {
+                  "configuration":  "ExportRelease",
+                  "targetFramework":  "net10.0-windows10.0.26100.0",
+                  "runtimeIdentifier":  "win-x64",
+                  "useUwp":  true,
+                  "nativeLib":  "Shared",
+                  "result":  "success",
+                  "warnings":  [
+                                   "IL2104: GodotSharp produced trim warnings",
+                                   "IL3053: GodotSharp produced AOT analysis warnings"
+                               ]
+              },
+    "artifact":  {
+                     "path":  "game-payload/nativeaot-engine-candidate/Engine.dll",
+                     "gitIgnored":  true,
+                     "bytes":  31956992,
+                     "sha256":  "B11C4780A42FA8EF9D94C78DF67443CC57D85255960744B1D1DDD2BD53EAE5F3",
+                     "peMachine":  "AMD64",
+                     "clrHeaderPresent":  false,
+                     "verifiedExport":  "godotsharp_game_main_init",
+                     "runtimeVerified":  true
+                 },
+    "staticImportAudit":  {
+                              "importReport":  "game-payload/nativeaot-engine-candidate/Engine.imports.txt",
+                              "moduleCount":  12,
+                              "uniqueImportedSymbolCount":  251,
+                              "symbolsAlsoListedByPriorWindowsAppComparison":  55,
+                              "modules":  [
+                                              "ADVAPI32.dll",
+                                              "api-ms-win-crt-convert-l1-1-0.dll",
+                                              "api-ms-win-crt-heap-l1-1-0.dll",
+                                              "api-ms-win-crt-math-l1-1-0.dll",
+                                              "api-ms-win-crt-runtime-l1-1-0.dll",
+                                              "api-ms-win-crt-stdio-l1-1-0.dll",
+                                              "api-ms-win-crt-string-l1-1-0.dll",
+                                              "bcrypt.dll",
+                                              "KERNEL32.dll",
+                                              "ole32.dll",
+                                              "OLEAUT32.dll",
+                                              "USER32.dll"
+                                          ],
+                              "scope":  "Static import information only. It does not prove which APIs execute, AppContainer availability, sandbox access, or UWP compatibility."
+                          },
+    "runtimeValidation":  {
+                              "windowsAppContainer":  true,
+                              "xboxDevMode":  false,
+                              "playableGameConfirmed":  false,
+                              "completeMsixCandidateBuilt":  true,
+                              "appActivated":  true,
+                              "reachedAttractDemo":  true
+                          },
+    "gameMsixReport":  "rebirth-game-msix-build-v0.3.7.json",
+    "references":  [
+                       "https://learn.microsoft.com/windows/uwp/dotnet-native/modernize-uwp-apps-with-dotnet",
+                       "https://learn.microsoft.com/dotnet/core/deploying/native-aot/libraries"
+                   ]
+}

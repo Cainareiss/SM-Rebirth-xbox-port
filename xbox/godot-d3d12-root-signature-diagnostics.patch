@@ -1,0 +1,67 @@
+--- a/drivers/d3d12/rendering_shader_container_d3d12.cpp
++++ b/drivers/d3d12/rendering_shader_container_d3d12.cpp
+@@ -757,6 +757,25 @@
+ 	ID3DBlob *error_blob = nullptr;
+ 	ID3DBlob *root_sig_blob = nullptr;
+ 	HRESULT res = D3DX12SerializeVersionedRootSignature(HMODULE(lib_d3d12), &root_sig_desc, D3D_ROOT_SIGNATURE_VERSION_1_1, &root_sig_blob, &error_blob);
++	HRESULT version_1_1_error = S_OK;
++	String version_1_1_message;
++	if (FAILED(res)) {
++		version_1_1_error = res;
++		if (error_blob != nullptr) {
++			version_1_1_message = String::ascii(Span((char *)error_blob->GetBufferPointer(), error_blob->GetBufferSize()));
++		}
++		if (root_sig_blob != nullptr) {
++			root_sig_blob->Release();
++			root_sig_blob = nullptr;
++		}
++		if (error_blob != nullptr) {
++			error_blob->Release();
++			error_blob = nullptr;
++		}
++		// Some UWP D3D12 stacks reject a 1.1 root signature. Retry with the helper's
++		// 1.0 conversion, which drops only the 1.1 descriptor volatility hints.
++		res = D3DX12SerializeVersionedRootSignature(HMODULE(lib_d3d12), &root_sig_desc, D3D_ROOT_SIGNATURE_VERSION_1_0, &root_sig_blob, &error_blob);
++	}
+ 	if (SUCCEEDED(res)) {
+ 		root_signature_bytes.resize(root_sig_blob->GetBufferSize());
+ 		memcpy(root_signature_bytes.ptrw(), root_sig_blob->GetBufferPointer(), root_sig_blob->GetBufferSize());
+@@ -772,12 +791,34 @@
+ 
+ 		String error_string;
+ 		if (error_blob != nullptr) {
+-			error_string = vformat("Serialization of root signature failed with error 0x%08ux and the following message:\n%s", uint32_t(res), String::ascii(Span((char *)error_blob->GetBufferPointer(), error_blob->GetBufferSize())));
++								error_string = vformat("Serialization of root signature failed with error 0x%08ux (1.1 attempt: 0x%08ux) and the following message:\n%s", uint32_t(res), uint32_t(version_1_1_error), String::ascii(Span((char *)error_blob->GetBufferPointer(), error_blob->GetBufferSize())));
+ 			error_blob->Release();
+ 		} else {
+-			error_string = vformat("Serialization of root signature failed with error 0x%08ux", uint32_t(res));
+-		}
+-
++								error_string = vformat("Serialization of root signature failed with error 0x%08ux (1.1 attempt: 0x%08ux)", uint32_t(res), uint32_t(version_1_1_error));
++		}
++
++		if (!version_1_1_message.is_empty()) {
++			error_string += vformat("\n1.1 serializer diagnostic:\n%s", version_1_1_message);
++		}
++		const bool has_legacy_serializer = GetProcAddress(HMODULE(lib_d3d12), "D3D12SerializeRootSignature") != nullptr;
++		const bool has_versioned_serializer = GetProcAddress(HMODULE(lib_d3d12), "D3D12SerializeVersionedRootSignature") != nullptr;
++		error_string += vformat("\nD3D12 serializer exports: legacy=%u, versioned=%u", uint32_t(has_legacy_serializer), uint32_t(has_versioned_serializer));
++		error_string += vformat("\nRoot signature: flags=0x%08x, parameter_count=%u, static_sampler_count=%u", uint32_t(root_sig_flags), uint32_t(root_params.size()), uint32_t(root_sig_desc.Desc_1_1.NumStaticSamplers));
++		for (uint32_t i = 0; i < uint32_t(root_params.size()); i++) {
++			const D3D12_ROOT_PARAMETER1 &parameter = root_params[i];
++			error_string += vformat("\nParameter %u: type=%u, visibility=%u", i, uint32_t(parameter.ParameterType), uint32_t(parameter.ShaderVisibility));
++			if (parameter.ParameterType == D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS) {
++				error_string += vformat(", constants=%u, register=%u, space=%u", parameter.Constants.Num32BitValues, parameter.Constants.ShaderRegister, parameter.Constants.RegisterSpace);
++			} else if (parameter.ParameterType == D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE) {
++				error_string += vformat(", ranges=%u", parameter.DescriptorTable.NumDescriptorRanges);
++				for (uint32_t j = 0; j < parameter.DescriptorTable.NumDescriptorRanges; j++) {
++					const D3D12_DESCRIPTOR_RANGE1 &range = parameter.DescriptorTable.pDescriptorRanges[j];
++					error_string += vformat("\n  range %u: type=%u, count=%u, base=%u, space=%u, offset=%u, flags=0x%08x", j, uint32_t(range.RangeType), range.NumDescriptors, range.BaseShaderRegister, range.RegisterSpace, range.OffsetInDescriptorsFromTableStart, uint32_t(range.Flags));
++				}
++			} else {
++				error_string += vformat(", register=%u, space=%u, flags=0x%08x", parameter.Descriptor.ShaderRegister, parameter.Descriptor.RegisterSpace, uint32_t(parameter.Descriptor.Flags));
++			}
++		}
+ 		ERR_FAIL_V_MSG(false, error_string);
+ 	}
+ }

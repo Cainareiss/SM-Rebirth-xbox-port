@@ -2,6 +2,7 @@
 #include "uwp_runtime.h"
 #include "main/main.h"
 #include <cstdio>
+#include <cstdlib>
 #include <direct.h>
 #include <vector>
 
@@ -30,8 +31,13 @@ static int start_engine() {
         fprintf(stderr, "Main::setup failed: %d\n", error);
         return error == ERR_HELP ? 0 : 1;
     }
-    if (Main::start()) os.run();
+    const int start_result = Main::start();
+    if (start_result == EXIT_SUCCESS) {
+        os.run();
+    } else {
+        fprintf(stderr, "Main::start failed before entering the UWP loop: %d\n", start_result);
+    }
     Main::cleanup();
-    return os.get_exit_code();
+    return start_result == EXIT_SUCCESS ? os.get_exit_code() : start_result;
 }
 int main() { return UWP::run(start_engine); }

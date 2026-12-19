@@ -1,0 +1,118 @@
+{
+  "date": "2026-12-19",
+  "version": "0.3.9.0",
+  "source": {
+    "repository": "MrJackSpade/SuperMetroidDecomp",
+    "tag": "v1.5.9",
+    "windowsReleaseArchiveSha256": "16FC74D4ECD9667EDF2EADCACB7FA32F507FDE054AA3F3CBD480A044B578F709",
+    "gameSourcePatch": "rebirth-gradedview-ready.patch",
+    "gameSourceChange": "GradedView.Fit is called from _Ready instead of _EnterTree so the child SubViewport exists before its canvas transform is set."
+  },
+  "inputSupport": {
+    "mappingPatch": "godot-uwp-dualsense-v038.patch",
+    "diagnosticsPatch": "godot-uwp-dualsense-diagnostics-v039.patch",
+    "devices": [
+      { "name": "DualSense", "vendorId": "054C", "productId": "0CE6" },
+      { "name": "DualSense Edge", "vendorId": "054C", "productId": "0DF2" }
+    ],
+    "api": "Windows.Gaming.Input.Gamepad and RawGameController",
+    "mapping": "Standard GamepadReading when available; otherwise button labels, switches and axes are mapped to Godot joypad input.",
+    "diagnostics": [
+      "Gamepad and RawGameController device counts when they change",
+      "VID/PID of the first raw controller",
+      "Godot controller connection name and raw control counts",
+      "first non-neutral button and axis sample"
+    ],
+    "userReportedPcResultForV038": "DualSense input did not respond.",
+    "hardwareVerifiedOnXbox": false
+  },
+  "godotBuild": {
+    "version": "4.7.2-stable",
+    "platform": "UWP x64 template_release, LLVM-MinGW 20261202 UCRT, Mono module enabled",
+    "result": "success",
+    "elapsed": "00:01:57.06",
+    "output": "game-payload/godot-uwp-candidate-v0.3.9/SuperMetroidRebirth.exe",
+    "bytes": 75830784,
+    "sha256": "193D5771F13C1628576172A4B128FC2C393F6B669E01B635416DEB706B8ABE5C"
+  },
+  "nativeAotEngine": {
+    "reusedFrom": "v0.3.8",
+    "output": "game-payload/nativeaot-engine-candidate-v0.3.8/Engine.dll",
+    "bytes": 31954944,
+    "sha256": "A51456B27CDFE77E4C65119E155E7620D85C6ED606605C787406CF6C12F7FDA4",
+    "architecture": "AMD64",
+    "clrHeader": false,
+    "godotSharpEntrypointPresent": true
+  },
+  "logo": {
+    "sourceFilename": "IMG_0956bae7-fa7d-4060-849c-e4ab625eff37.jpg",
+    "sourceSha256": "041CC32B533D7DE0BDAFCF896F31D5291595BC02DE5468AC75922C94074789F7",
+    "compositionPreserved": true,
+    "generator": "tools/build_package_icons.ps1",
+    "assets": {
+      "Store.png": { "dimensions": "50x50", "sha256": "033762820AC448418AE0AA3232B2E108D2864451323CD35D0018260E2A8C235E" },
+      "Tile.png": { "dimensions": "150x150", "sha256": "A6F21AF524A80EA906DA4A9B6FDD8E6B5C339C786C1785C64E86F76F8843C1B6" },
+      "Small.png": { "dimensions": "44x44", "sha256": "9B2D4DAC535F7645B828F75EF9AA7661D896092FB41B40D5370ACED274BE2FCE" },
+      "Splash.png": { "dimensions": "620x300; full logo centered on black", "sha256": "6D7DC475AE1B19F8EC1E9E825CEFE1B5EA142388DF362F99CB94C123E7B2742D" }
+    },
+    "manifestReferences": ["Store.png", "Tile.png", "Small.png", "Splash.png"]
+  },
+  "stage": {
+    "path": "game-payload/rebirth-game-stage-v0.3.9-full",
+    "identity": "DarcReis.SMRebirthGodotGame",
+    "publisher": "CN=DarcReis UWP Lab",
+    "version": "0.3.9.0",
+    "architecture": "x64",
+    "extractedAssetCount": 14815,
+    "originalPckResourceCount": 1802,
+    "pckResourceMd5Checks": "passed in the source v0.3.8 stage; unchanged for v0.3.9",
+    "packagedFileCount": 14827,
+    "noticesIncluded": [
+      "Godot-COPYRIGHT.txt",
+      "Godot-LICENSE.txt",
+      "Rebirth-CREDITS.md"
+    ]
+  },
+  "package": {
+    "path": "game-payload/rebirth-msix-v0.3.9/SM-Rebirth-UWP-v0.3.9.msix",
+    "gitIgnored": true,
+    "bytes": 128837069,
+    "sha256": "87C686A3489C716ACF87F41D59477993C88FA4271BA5185A592E7E7566F409BD",
+    "makeAppx": "Windows SDK 10.0.26100.9457 MakeAppx",
+    "signingTool": "Windows SDK 10.0.26100.9457 SignTool",
+    "signerThumbprint": "E7D16FAEDBD641F345A949849CF411B2EA9072DA",
+    "certificateSubject": "CN=DarcReis UWP Lab",
+    "certificatePath": "game-payload/rebirth-msix-v0.3.9/SM-Rebirth-UWP-v0.3.9.cer",
+    "certificateSha256": "94FE06810CEB36258DB157155313B2C0EC4CB2166C4FA69BEDB0EADE28867090",
+    "signaturePresent": true,
+    "signatureCryptographicallyVerified": true,
+    "signatureWarnings": 0,
+    "trustStoreOnBuildPc": "LocalMachine/TrustedPeople"
+  },
+  "deployment": {
+    "installedOnBuildPc": false,
+    "target": "Xbox Dev Mode",
+    "userWillTestOnXbox": true,
+    "activationOnXbox": false
+  },
+  "issueAnalysis": {
+    "providedBootLogViewportError": "Intro.Enter -> GradedView.Fit -> viewport_set_canvas_transform, caused by Fit running before the SubViewport was ready.",
+    "providedLogsShowReturnToTitleMode": false,
+    "v038ViewportErrorObserved": false,
+    "v038LogoApplied": false,
+    "v038DualSensePcTest": "User reported no controller response.",
+    "v039ControllerTest": "Pending user test on Xbox; diagnostic log messages are included.",
+    "localStateLogPaths": [
+      "%LOCALAPPDATA%/Packages/DarcReis.SMRebirthGodotGame_adw9enc9gzf28/LocalState/rebirth-boot.log",
+      "%LOCALAPPDATA%/Packages/DarcReis.SMRebirthGodotGame_adw9enc9gzf28/LocalState/rebirth-engine.log"
+    ]
+  },
+  "localOnlyPayload": [
+    "ROM copy",
+    "ROM-derived assets",
+    "original game PCK",
+    "signed MSIX",
+    "user-supplied logo source",
+    "signing private key"
+  ]
+}

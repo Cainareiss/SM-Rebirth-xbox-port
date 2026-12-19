@@ -8,9 +8,11 @@
 #include <windows.ui.core.h>
 #include <windows.gaming.input.h>
 #include <wrl/client.h>
+#include <algorithm>
 #include <atomic>
 #include <cwchar>
 #include <type_traits>
+#include <vector>
 
 using Microsoft::WRL::ComPtr;
 namespace AC = ABI::Windows::ApplicationModel::Core;
@@ -78,7 +80,9 @@ template <class I> HRESULT factory(const wchar_t *name, ComPtr<I> &out) {
 ComPtr<UC::ICoreWindow> core_window;
 ComPtr<UC::ICoreDispatcher> dispatcher;
 ComPtr<GI::IGamepadStatics> pads;
+ComPtr<GI::IRawGameControllerStatics> raw_pads;
 ComPtr<GI::IGamepad> active_pad;
+ComPtr<GI::IRawGameController> active_raw_pad;
 std::wstring package_path, data_path;
 bool is_closed = false, is_suspended = false;
 int (*engine_main)() = nullptr;
@@ -182,6 +186,7 @@ public:
         HRESULT hr = resolve_paths();
         if (FAILED(hr)) return hr;
         factory(L"Windows.Gaming.Input.Gamepad", pads);
+        factory(L"Windows.Gaming.Input.RawGameController", raw_pads);
         const GUID memory_iid = {0x5c6c279c, 0xd7ca, 0x4779, {0x91, 0x88, 0x40, 0x57, 0x21, 0x9c, 0xe6, 0x4c}};
         HSTRING memory_name = nullptr;
         const wchar_t *memory_class = L"Windows.System.MemoryManager";
@@ -197,7 +202,7 @@ public:
         if (core_window && has_key) core_window->remove_KeyDown(key);
         if (app_view && has_activated) app_view->remove_Activated(activated);
         has_closed = has_key = has_activated = false;
-        memory_manager.Reset(); active_pad.Reset(); pads.Reset(); dispatcher.Reset(); core_window.Reset(); app_view.Reset();
+        memory_manager.Reset(); active_raw_pad.Reset(); active_pad.Reset(); raw_pads.Reset(); pads.Reset(); dispatcher.Reset(); core_window.Reset(); app_view.Reset();
         return S_OK;
     }
 };
@@ -258,19 +263,180 @@ bool read_pad(Pad &out) {
     out = Pad{};
     ComPtr<WF::Collections::IVectorView<GI::Gamepad *>> list;
     UINT32 count = 0;
-    if (!pads || FAILED(pads->get_Gamepads(list.GetAddressOf())) ||
-        FAILED(list->get_Size(&count)) || count == 0) { active_pad.Reset(); return false; }
-    ComPtr<GI::IGamepad> pad;
-    if (FAILED(list->GetAt(0, pad.GetAddressOf()))) { active_pad.Reset(); return false; }
-    GI::GamepadReading reading{};
-    if (FAILED(pad->GetCurrentReading(&reading))) { active_pad.Reset(); return false; }
-    active_pad = pad;
-    out.identity = reinterpret_cast<uintptr_t>(pad.Get());
-    out.buttons = static_cast<uint32_t>(reading.Buttons);
-    out.lt = reading.LeftTrigger; out.rt = reading.RightTrigger;
-    out.lx = reading.LeftThumbstickX; out.ly = reading.LeftThumbstickY;
-    out.rx = reading.RightThumbstickX; out.ry = reading.RightThumbstickY;
-    return true;
+    ComPtr<GI::IGamepad> first_pad;
+    GI::GamepadReading first_reading{};
+    if (pads && SUCCEEDED(pads->get_Gamepads(list.GetAddressOf())) &&
+        SUCCEEDED(list->get_Size(&count))) {
+        out.gamepad_count = static_cast<uint16_t>(std::min<UINT32>(count, UINT16_MAX));
+        for (UINT32 index = 0; index < count; ++index) {
+            ComPtr<GI::IGamepad> candidate;
+            GI::GamepadReading reading{};
+            if (FAILED(list->GetAt(index, candidate.GetAddressOf())) ||
+                FAILED(candidate->GetCurrentReading(&reading))) continue;
+            if (!first_pad) { first_pad = candidate; first_reading = reading; }
+
+            ComPtr<GI::IGameController> game_controller;
+            ComPtr<GI::IRawGameController> raw;
+            if (raw_pads && SUCCEEDED(candidate.As(&game_controller)) &&
+                SUCCEEDED(raw_pads->FromGameController(game_controller.Get(), raw.GetAddressOf()))) {
+                UINT16 vendor = 0, product = 0;
+                if (SUCCEEDED(raw->get_HardwareVendorId(&vendor)) &&
+                    SUCCEEDED(raw->get_HardwareProductId(&product)) && vendor == 0x054c &&
+                    (product == 0x0ce6 || product == 0x0df2)) {
+                    active_pad = candidate; active_raw_pad = raw;
+                    out.identity = reinterpret_cast<uintptr_t>(candidate.Get());
+                    out.buttons = static_cast<uint32_t>(reading.Buttons);
+                    out.raw_button_mask = out.buttons;
+                    out.lt = reading.LeftTrigger; out.rt = reading.RightTrigger;
+                    out.lx = reading.LeftThumbstickX; out.ly = reading.LeftThumbstickY;
+                    out.rx = reading.RightThumbstickX; out.ry = reading.RightThumbstickY;
+                    out.vendor_id = vendor; out.product_id = product;
+                    INT32 raw_buttons = 0, raw_switches = 0, raw_axes = 0;
+                    if (SUCCEEDED(raw->get_ButtonCount(&raw_buttons)) && raw_buttons > 0) out.button_count = static_cast<uint16_t>(raw_buttons);
+                    if (SUCCEEDED(raw->get_SwitchCount(&raw_switches)) && raw_switches > 0) out.switch_count = static_cast<uint16_t>(raw_switches);
+                    if (SUCCEEDED(raw->get_AxisCount(&raw_axes)) && raw_axes > 0) out.axis_count = static_cast<uint16_t>(raw_axes);
+                    out.playstation = true;
+                    return true;
+                }
+            }
+        }
+    }
+
+    // DualSense can appear as a raw controller when Windows has no standard
+    // Gamepad mapping for it. Prefer its labelled controls and HID axes here.
+    if (raw_pads) {
+        ComPtr<WF::Collections::IVectorView<GI::RawGameController *>> raw_list;
+        UINT32 raw_count = 0;
+        if (SUCCEEDED(raw_pads->get_RawGameControllers(raw_list.GetAddressOf())) &&
+            SUCCEEDED(raw_list->get_Size(&raw_count))) {
+            out.raw_controller_count = static_cast<uint16_t>(std::min<UINT32>(raw_count, UINT16_MAX));
+            for (UINT32 index = 0; index < raw_count; ++index) {
+                ComPtr<GI::IRawGameController> raw;
+                UINT16 vendor = 0, product = 0;
+                if (FAILED(raw_list->GetAt(index, raw.GetAddressOf())) ||
+                    FAILED(raw->get_HardwareVendorId(&vendor)) ||
+                    FAILED(raw->get_HardwareProductId(&product))) continue;
+                if (index == 0) {
+                    out.first_raw_vendor_id = vendor;
+                    out.first_raw_product_id = product;
+                }
+                if (vendor != 0x054c ||
+                    (product != 0x0ce6 && product != 0x0df2)) continue;
+
+                INT32 buttons = 0, switches = 0, axes = 0;
+                if (FAILED(raw->get_ButtonCount(&buttons)) || FAILED(raw->get_SwitchCount(&switches)) ||
+                    FAILED(raw->get_AxisCount(&axes)) || buttons < 0 || buttons > 128 ||
+                    switches < 0 || switches > 16 || axes < 4 || axes > 32) continue;
+
+                std::vector<boolean> button_reading(static_cast<size_t>(buttons));
+                std::vector<GI::GameControllerSwitchPosition> switch_reading(static_cast<size_t>(switches));
+                std::vector<double> axis_reading(static_cast<size_t>(axes));
+                UINT64 timestamp = 0;
+                if (FAILED(raw->GetCurrentReading(static_cast<UINT32>(buttons), button_reading.data(),
+                    static_cast<UINT32>(switches), switch_reading.data(), static_cast<UINT32>(axes),
+                    axis_reading.data(), &timestamp))) continue;
+
+                out = Pad{};
+                out.identity = reinterpret_cast<uintptr_t>(raw.Get());
+                out.playstation = true;
+                out.raw_controller = true;
+                out.vendor_id = vendor; out.product_id = product;
+                out.button_count = static_cast<uint16_t>(buttons);
+                out.switch_count = static_cast<uint16_t>(switches);
+                out.axis_count = static_cast<uint16_t>(axes);
+                for (INT32 button = 0; button < buttons; ++button) {
+                    if (!button_reading[button]) continue;
+                    if (button < 32) out.raw_button_mask |= 1u << button;
+                    GI::GameControllerButtonLabel label{};
+                    if (FAILED(raw->GetButtonLabel(button, &label))) continue;
+                    switch (label) {
+                        case GI::GameControllerButtonLabel_XboxA:
+                        case GI::GameControllerButtonLabel_Cross: out.buttons |= GI::GamepadButtons_A; break;
+                        case GI::GameControllerButtonLabel_XboxB:
+                        case GI::GameControllerButtonLabel_Circle: out.buttons |= GI::GamepadButtons_B; break;
+                        case GI::GameControllerButtonLabel_XboxX:
+                        case GI::GameControllerButtonLabel_Square: out.buttons |= GI::GamepadButtons_X; break;
+                        case GI::GameControllerButtonLabel_XboxY:
+                        case GI::GameControllerButtonLabel_Triangle: out.buttons |= GI::GamepadButtons_Y; break;
+                        case GI::GameControllerButtonLabel_XboxMenu:
+                        case GI::GameControllerButtonLabel_XboxStart:
+                        case GI::GameControllerButtonLabel_Menu:
+                        case GI::GameControllerButtonLabel_Start:
+                        case GI::GameControllerButtonLabel_Options:
+                        case GI::GameControllerButtonLabel_Plus: out.buttons |= GI::GamepadButtons_Menu; break;
+                        case GI::GameControllerButtonLabel_XboxView:
+                        case GI::GameControllerButtonLabel_XboxBack:
+                        case GI::GameControllerButtonLabel_View:
+                        case GI::GameControllerButtonLabel_Back:
+                        case GI::GameControllerButtonLabel_Share:
+                        case GI::GameControllerButtonLabel_Select:
+                        case GI::GameControllerButtonLabel_Minus: out.buttons |= GI::GamepadButtons_View; break;
+                        case GI::GameControllerButtonLabel_XboxUp:
+                        case GI::GameControllerButtonLabel_Up: out.buttons |= GI::GamepadButtons_DPadUp; break;
+                        case GI::GameControllerButtonLabel_XboxDown:
+                        case GI::GameControllerButtonLabel_Down: out.buttons |= GI::GamepadButtons_DPadDown; break;
+                        case GI::GameControllerButtonLabel_XboxLeft:
+                        case GI::GameControllerButtonLabel_Left: out.buttons |= GI::GamepadButtons_DPadLeft; break;
+                        case GI::GameControllerButtonLabel_XboxRight:
+                        case GI::GameControllerButtonLabel_Right: out.buttons |= GI::GamepadButtons_DPadRight; break;
+                        case GI::GameControllerButtonLabel_XboxLeftBumper:
+                        case GI::GameControllerButtonLabel_LeftBumper:
+                        case GI::GameControllerButtonLabel_Left1: out.buttons |= GI::GamepadButtons_LeftShoulder; break;
+                        case GI::GameControllerButtonLabel_XboxRightBumper:
+                        case GI::GameControllerButtonLabel_RightBumper:
+                        case GI::GameControllerButtonLabel_Right1: out.buttons |= GI::GamepadButtons_RightShoulder; break;
+                        case GI::GameControllerButtonLabel_XboxLeftTrigger:
+                        case GI::GameControllerButtonLabel_LeftTrigger:
+                        case GI::GameControllerButtonLabel_Left2: out.lt = 1.0; break;
+                        case GI::GameControllerButtonLabel_XboxRightTrigger:
+                        case GI::GameControllerButtonLabel_RightTrigger:
+                        case GI::GameControllerButtonLabel_Right2: out.rt = 1.0; break;
+                        case GI::GameControllerButtonLabel_XboxLeftStickButton:
+                        case GI::GameControllerButtonLabel_LeftStickButton:
+                        case GI::GameControllerButtonLabel_Left3: out.buttons |= GI::GamepadButtons_LeftThumbstick; break;
+                        case GI::GameControllerButtonLabel_XboxRightStickButton:
+                        case GI::GameControllerButtonLabel_RightStickButton:
+                        case GI::GameControllerButtonLabel_Right3: out.buttons |= GI::GamepadButtons_RightThumbstick; break;
+                        default: break;
+                    }
+                }
+                for (const auto position : switch_reading) {
+                    switch (position) {
+                        case GI::GameControllerSwitchPosition_Up: out.buttons |= GI::GamepadButtons_DPadUp; break;
+                        case GI::GameControllerSwitchPosition_UpRight: out.buttons |= GI::GamepadButtons_DPadUp | GI::GamepadButtons_DPadRight; break;
+                        case GI::GameControllerSwitchPosition_Right: out.buttons |= GI::GamepadButtons_DPadRight; break;
+                        case GI::GameControllerSwitchPosition_DownRight: out.buttons |= GI::GamepadButtons_DPadDown | GI::GamepadButtons_DPadRight; break;
+                        case GI::GameControllerSwitchPosition_Down: out.buttons |= GI::GamepadButtons_DPadDown; break;
+                        case GI::GameControllerSwitchPosition_DownLeft: out.buttons |= GI::GamepadButtons_DPadDown | GI::GamepadButtons_DPadLeft; break;
+                        case GI::GameControllerSwitchPosition_Left: out.buttons |= GI::GamepadButtons_DPadLeft; break;
+                        case GI::GameControllerSwitchPosition_UpLeft: out.buttons |= GI::GamepadButtons_DPadUp | GI::GamepadButtons_DPadLeft; break;
+                        default: break;
+                    }
+                }
+                auto centered = [](double value) { return (std::clamp(value, 0.0, 1.0) - 0.5) * 2.0; };
+                out.lx = centered(axis_reading[0]); out.ly = -centered(axis_reading[1]);
+                out.rx = centered(axis_reading[2]); out.ry = -centered(axis_reading[3]);
+                if (axes > 4) out.lt = std::clamp(axis_reading[4], 0.0, 1.0);
+                if (axes > 5) out.rt = std::clamp(axis_reading[5], 0.0, 1.0);
+                active_pad.Reset(); active_raw_pad = raw;
+                return true;
+            }
+        }
+    }
+
+    if (first_pad) {
+        active_pad = first_pad; active_raw_pad.Reset();
+        out.identity = reinterpret_cast<uintptr_t>(first_pad.Get());
+        out.buttons = static_cast<uint32_t>(first_reading.Buttons);
+        out.raw_button_mask = out.buttons;
+        out.lt = first_reading.LeftTrigger; out.rt = first_reading.RightTrigger;
+        out.lx = first_reading.LeftThumbstickX; out.ly = first_reading.LeftThumbstickY;
+        out.rx = first_reading.RightThumbstickX; out.ry = first_reading.RightThumbstickY;
+        return true;
+    }
+
+    active_pad.Reset(); active_raw_pad.Reset();
+    return false;
 }
 bool memory_budget(uint64_t &used, uint64_t &limit) {
     used = limit = 0;

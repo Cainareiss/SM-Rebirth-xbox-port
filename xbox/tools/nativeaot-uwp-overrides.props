@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup Condition=" '$(MSBuildProjectName)' == 'Engine' ">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NativeLib>Shared</NativeLib>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition=" '$(MSBuildProjectName)' == 'Engine' ">
+    <ProjectReference>
+      <!-- The UWP TFM and app model apply to Engine.dll, not its shared libraries or analyzers. -->
+      <GlobalPropertiesToRemove>$(GlobalPropertiesToRemove);TargetFramework;TargetFrameworks;RuntimeIdentifier;SelfContained;UseUwp;UseUwpTools;TargetPlatformMinVersion;EnableMsixTooling;GodotTargetPlatform;DisableUnsupportedError</GlobalPropertiesToRemove>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+</Project>

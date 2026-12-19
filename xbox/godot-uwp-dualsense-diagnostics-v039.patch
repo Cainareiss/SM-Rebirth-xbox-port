@@ -1,0 +1,153 @@
+diff --git a/platform/uwp/uwp_runtime.cpp b/platform/uwp/uwp_runtime.cpp
+--- a/platform/uwp/uwp_runtime.cpp
++++ b/platform/uwp/uwp_runtime.cpp
+@@ -267,6 +267,7 @@
+     GI::GamepadReading first_reading{};
+     if (pads && SUCCEEDED(pads->get_Gamepads(list.GetAddressOf())) &&
+         SUCCEEDED(list->get_Size(&count))) {
++        out.gamepad_count = static_cast<uint16_t>(std::min<UINT32>(count, UINT16_MAX));
+         for (UINT32 index = 0; index < count; ++index) {
+             ComPtr<GI::IGamepad> candidate;
+             GI::GamepadReading reading{};
+@@ -285,9 +286,15 @@
+                     active_pad = candidate; active_raw_pad = raw;
+                     out.identity = reinterpret_cast<uintptr_t>(candidate.Get());
+                     out.buttons = static_cast<uint32_t>(reading.Buttons);
++                    out.raw_button_mask = out.buttons;
+                     out.lt = reading.LeftTrigger; out.rt = reading.RightTrigger;
+                     out.lx = reading.LeftThumbstickX; out.ly = reading.LeftThumbstickY;
+                     out.rx = reading.RightThumbstickX; out.ry = reading.RightThumbstickY;
++                    out.vendor_id = vendor; out.product_id = product;
++                    INT32 raw_buttons = 0, raw_switches = 0, raw_axes = 0;
++                    if (SUCCEEDED(raw->get_ButtonCount(&raw_buttons)) && raw_buttons > 0) out.button_count = static_cast<uint16_t>(raw_buttons);
++                    if (SUCCEEDED(raw->get_SwitchCount(&raw_switches)) && raw_switches > 0) out.switch_count = static_cast<uint16_t>(raw_switches);
++                    if (SUCCEEDED(raw->get_AxisCount(&raw_axes)) && raw_axes > 0) out.axis_count = static_cast<uint16_t>(raw_axes);
+                     out.playstation = true;
+                     return true;
+                 }
+@@ -302,12 +309,18 @@
+         UINT32 raw_count = 0;
+         if (SUCCEEDED(raw_pads->get_RawGameControllers(raw_list.GetAddressOf())) &&
+             SUCCEEDED(raw_list->get_Size(&raw_count))) {
++            out.raw_controller_count = static_cast<uint16_t>(std::min<UINT32>(raw_count, UINT16_MAX));
+             for (UINT32 index = 0; index < raw_count; ++index) {
+                 ComPtr<GI::IRawGameController> raw;
+                 UINT16 vendor = 0, product = 0;
+                 if (FAILED(raw_list->GetAt(index, raw.GetAddressOf())) ||
+                     FAILED(raw->get_HardwareVendorId(&vendor)) ||
+-                    FAILED(raw->get_HardwareProductId(&product)) || vendor != 0x054c ||
++                    FAILED(raw->get_HardwareProductId(&product))) continue;
++                if (index == 0) {
++                    out.first_raw_vendor_id = vendor;
++                    out.first_raw_product_id = product;
++                }
++                if (vendor != 0x054c ||
+                     (product != 0x0ce6 && product != 0x0df2)) continue;
+ 
+                 INT32 buttons = 0, switches = 0, axes = 0;
+@@ -326,8 +339,14 @@
+                 out = Pad{};
+                 out.identity = reinterpret_cast<uintptr_t>(raw.Get());
+                 out.playstation = true;
++                out.raw_controller = true;
++                out.vendor_id = vendor; out.product_id = product;
++                out.button_count = static_cast<uint16_t>(buttons);
++                out.switch_count = static_cast<uint16_t>(switches);
++                out.axis_count = static_cast<uint16_t>(axes);
+                 for (INT32 button = 0; button < buttons; ++button) {
+                     if (!button_reading[button]) continue;
++                    if (button < 32) out.raw_button_mask |= 1u << button;
+                     GI::GameControllerButtonLabel label{};
+                     if (FAILED(raw->GetButtonLabel(button, &label))) continue;
+                     switch (label) {
+@@ -409,6 +428,7 @@
+         active_pad = first_pad; active_raw_pad.Reset();
+         out.identity = reinterpret_cast<uintptr_t>(first_pad.Get());
+         out.buttons = static_cast<uint32_t>(first_reading.Buttons);
++        out.raw_button_mask = out.buttons;
+         out.lt = first_reading.LeftTrigger; out.rt = first_reading.RightTrigger;
+         out.lx = first_reading.LeftThumbstickX; out.ly = first_reading.LeftThumbstickY;
+         out.rx = first_reading.RightThumbstickX; out.ry = first_reading.RightThumbstickY;
+
+diff --git a/platform/uwp/uwp_runtime.h b/platform/uwp/uwp_runtime.h
+--- a/platform/uwp/uwp_runtime.h
++++ b/platform/uwp/uwp_runtime.h
+@@ -7,8 +7,14 @@
+ struct Pad {
+     uintptr_t identity = 0;
+     uint32_t buttons = 0;
++    uint32_t raw_button_mask = 0;
+     double lt = 0, rt = 0, lx = 0, ly = 0, rx = 0, ry = 0;
++    uint16_t vendor_id = 0, product_id = 0;
++    uint16_t button_count = 0, switch_count = 0, axis_count = 0;
++    uint16_t gamepad_count = 0, raw_controller_count = 0;
++    uint16_t first_raw_vendor_id = 0, first_raw_product_id = 0;
+     bool playstation = false;
++    bool raw_controller = false;
+ };
+ int run(int (*p_main)());
+ void pump();
+
+diff --git a/platform/uwp/display_server_uwp.cpp b/platform/uwp/display_server_uwp.cpp
+--- a/platform/uwp/display_server_uwp.cpp
++++ b/platform/uwp/display_server_uwp.cpp
+@@ -1,6 +1,8 @@
+ #include "display_server_uwp.h"
+ #include "uwp_runtime.h"
+ #include "core/input/input.h"
++#include "core/string/print_string.h"
++#include "core/variant/variant.h"
+ #include "servers/rendering/renderer_rd/renderer_compositor_rd.h"
+ 
+ Vector<String> DisplayServerUWP::drivers() { return {"d3d12"}; }
+@@ -56,17 +58,49 @@
+     return type == DisplayServerEnums::WINDOW_HANDLE ? reinterpret_cast<int64_t>(UWP::window()) : 0;
+ }
+ void DisplayServerUWP::poll_pad() {
++    static uint16_t previous_gamepad_count = UINT16_MAX;
++    static uint16_t previous_raw_count = UINT16_MAX;
++    static uint16_t previous_raw_vendor = UINT16_MAX;
++    static uint16_t previous_raw_product = UINT16_MAX;
++    static bool input_sample_logged = false;
+     UWP::Pad pad;
+     bool connected = !UWP::suspended() && UWP::read_pad(pad);
+     Input *input = Input::get_singleton();
++    if (pad.gamepad_count != previous_gamepad_count) {
++        print_line("UWP input: Gamepad count=", pad.gamepad_count);
++        previous_gamepad_count = pad.gamepad_count;
++    }
++    if (pad.raw_controller_count != previous_raw_count || pad.first_raw_vendor_id != previous_raw_vendor ||
++            pad.first_raw_product_id != previous_raw_product) {
++        print_line("UWP input: RawGameController count=", pad.raw_controller_count,
++                " first VID:PID=", pad.first_raw_vendor_id, ":", pad.first_raw_product_id);
++        previous_raw_count = pad.raw_controller_count;
++        previous_raw_vendor = pad.first_raw_vendor_id;
++        previous_raw_product = pad.first_raw_product_id;
++    }
+     if (pad_identity && (!connected || pad.identity != pad_identity)) {
++        print_line("UWP input: controller disconnected");
+         input->joy_connection_changed(0, false, "");
+         pad_identity = 0;
++        input_sample_logged = false;
+     }
+     if (!connected) return;
+     if (!pad_identity) {
+         input->joy_connection_changed(0, true, pad.playstation ? "DualSense Wireless Controller" : "Xbox UWP Gamepad");
+         pad_identity = pad.identity;
++        print_line("UWP input: controller connected name=", pad.playstation ? "DualSense" : "Gamepad",
++                " source=", pad.raw_controller ? "RawGameController" : "Gamepad",
++                " VID:PID=", pad.vendor_id, ":", pad.product_id,
++                " buttons/switches/axes=", pad.button_count, "/", pad.switch_count, "/", pad.axis_count);
++    }
++    if (!input_sample_logged && (pad.raw_button_mask != 0 || pad.buttons != 0 ||
++            pad.lt > 0.25 || pad.rt > 0.25 || pad.lx > 0.25 || pad.lx < -0.25 ||
++            pad.ly > 0.25 || pad.ly < -0.25 || pad.rx > 0.25 || pad.rx < -0.25 ||
++            pad.ry > 0.25 || pad.ry < -0.25)) {
++        print_line("UWP input: first non-neutral sample raw-buttons=", pad.raw_button_mask,
++                " mapped-buttons=", pad.buttons, " axes L=", pad.lx, ",", pad.ly,
++                " R=", pad.rx, ",", pad.ry, " triggers=", pad.lt, ",", pad.rt);
++        input_sample_logged = true;
+     }
+     static const JoyButton buttons[] = {JoyButton::START, JoyButton::BACK, JoyButton::A, JoyButton::B,
+         JoyButton::X, JoyButton::Y, JoyButton::DPAD_UP, JoyButton::DPAD_DOWN, JoyButton::DPAD_LEFT,
+

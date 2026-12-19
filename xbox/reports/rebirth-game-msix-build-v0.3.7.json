@@ -1,0 +1,112 @@
+﻿{
+    "date":  "2026-12-17",
+    "source":  {
+                   "repository":  "MrJackSpade/SuperMetroidDecomp",
+                   "tag":  "v1.5.9",
+                   "windowsReleaseArchiveSha256":  "16FC74D4ECD9667EDF2EADCACB7FA32F507FDE054AA3F3CBD480A044B578F709"
+               },
+    "logo":  {
+                 "sourceFilename":  "IMG_0956bae7-fa7d-4060-849c-e4ab625eff37.jpg",
+                 "sourceSha256":  "041CC32B533D7DE0BDAFCF896F31D5291595BC02DE5468AC75922C94074789F7",
+                 "sourceDimensions":  "1000x1000",
+                 "resampling":  "System.Drawing HighQualityBicubic",
+                 "compositionPreserved":  true,
+                 "iconSizes":  {
+                                   "Store.png":  "50x50",
+                                   "Tile.png":  "150x150",
+                                   "Small.png":  "44x44",
+                                   "Splash.png":  "620x300 with full logo centered on black"
+                               }
+             },
+    "localInputs":  {
+                        "userRomRevisionValidated":  "Japan/USA v1.0",
+                        "romHashRecorded":  false,
+                        "officialExtractor":  "v1.5.9",
+                        "extractedAssetCount":  14815,
+                        "originalPckResourceCount":  1802,
+                        "originalPckResourceMd5Checks":  "passed"
+                    },
+    "stage":  {
+                  "path":  "game-payload/rebirth-game-stage-v0.3.7-full",
+                  "identity":  "DarcReis.SMRebirthGodotGame",
+                  "publisher":  "CN=DarcReis UWP Lab",
+                  "version":  "0.3.7.0",
+                  "architecture":  "x64",
+                  "packageAssetsDirectory":  "PackageAssets",
+                  "logoInstalled":  true,
+                  "noticesIncluded":  [
+                                          "Godot-COPYRIGHT.txt",
+                                          "Godot-LICENSE.txt",
+                                          "Rebirth-CREDITS.md"
+                                      ]
+              },
+    "package":  {
+                    "path":  "game-payload/rebirth-msix-v0.3.7/SM-Rebirth-UWP-v0.3.7.msix",
+                    "gitIgnored":  true,
+                    "bytes":  128757388,
+                    "sha256":  "E5F13C93EA56E93DEA9386530E7A989E51E4C3A31FEBBA1BF67351CFD8CA0AD0",
+                    "signingTool":  "Windows SDK 10.0.26100.9457 SignTool",
+                    "signerThumbprint":  "E7D16FAEDBD641F345A949849CF411B2EA9072DA",
+                    "signaturePresent":  true,
+                    "signatureCryptographicallyVerified":  true,
+                    "certificateSubject":  "CN=DarcReis UWP Lab",
+                    "certificatePath":  "game-payload/rebirth-msix-v0.3.7/SM-Rebirth-UWP-v0.3.7.cer",
+                    "certificateSha256":  "94FE06810CEB36258DB157155313B2C0EC4CB2166C4FA69BEDB0EADE28867090",
+                    "privateSigningKeyRetained":  true,
+                    "signatureTrustChainValidated":  true,
+                    "certificateTrustedStore":  "LocalMachine/TrustedPeople",
+                    "zipCrcCheck":  "MakeAppx packing completed and Add-AppxPackage deployment succeeded; no separate CRC command was run for this build",
+                    "packagedFileCount":  14827,
+                    "appExecutablePe":  "AMD64 / PE32+ / AppContainer",
+                    "nativeAotEngineDll":  "AMD64 PE; no CLR header; godotsharp_game_main_init export present",
+                    "pckResourceMd5Checks":  "passed",
+                    "zipEntryCount":  14831
+                },
+    "runtimeValidation":  {
+                              "windowsPackageInstalled":  true,
+                              "windowsAppContainer":  true,
+                              "appActivationSucceeded":  true,
+                              "appProcessRunning":  true,
+                              "xboxDevMode":  false,
+                              "playableGameConfirmed":  false,
+                              "status":  "v0.3.7.0 is installed and activated; the process remains responsive and AttractDemoMode has moved through several rooms to the Landing Site at update 21052. Manual controls/gameplay were not verified."
+                          },
+    "localOnlyPayload":  [
+                             "ROM copy",
+                             "ROM-derived assets",
+                             "original game PCK",
+                             "signed MSIX",
+                             "user-supplied logo source"
+                         ],
+    "compatibilityChange":  {
+                                "description":  "Main::start returns EXIT_SUCCESS (0) on success. The UWP host now enters OS_UWP::run on EXIT_SUCCESS and returns Main::start failures unchanged.",
+                                "sourceFile":  "godot-4.7.2-stable/platform/uwp/godot_uwp.cpp",
+                                "reproduciblePatch":  "godot-uwp-start-result-v037.patch",
+                                "buildOutput":  "game-payload/godot-uwp-candidate-v0.3.7/SuperMetroidRebirth.exe",
+                                "runtimeVerified":  true,
+                                "buildSha256":  "1443568C65F3B6BE9045F6396417B3CB9EFDD51C2E75ADFDA41B90D5B06EEBC5"
+                            },
+    "runtimeEvidence":  {
+                            "activation":  "AppsFolder: DarcReis.SMRebirthGodotGame_adw9enc9gzf28!Game",
+                            "processName":  "SuperMetroidRebirth",
+                            "processResponding":  true,
+                            "observedMode":  "AttractDemoMode",
+                            "observedRoom":  "res://game/rooms/crateria/landing_site.tscn",
+                            "observedUpdate":  21052,
+                            "logs":  [
+                                         "%LOCALAPPDATA%/Packages/DarcReis.SMRebirthGodotGame_adw9enc9gzf28/LocalState/rebirth-boot.log",
+                                         "%LOCALAPPDATA%/Packages/DarcReis.SMRebirthGodotGame_adw9enc9gzf28/LocalState/rebirth-engine.log"
+                                     ],
+                            "observedRooms":  [
+                                                  "res://game/rooms/brinstar/caterpillar.tscn",
+                                                  "res://game/rooms/brinstar/kraid.tscn",
+                                                  "res://game/rooms/crateria/statues.tscn",
+                                                  "res://game/rooms/crateria/landing_site.tscn"
+                                              ],
+                            "updateLoopActive":  true,
+                            "noD3D12RootSignatureFailureObserved":  true
+                        },
+    "knownRuntimeWarnings":  [
+                                 "Godot could not create the shader cache folder at user://; the app continued without shader caching."
+                             ]
+}

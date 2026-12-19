@@ -1,80 +1,36 @@
-# Rebirth / Godot UWP DX12 — motor v2
+# Rebirth UWP / DX12 — v0.3.7
 
-**Estado: motor compilado e MSIX de teste assinado. O Rebirth completo ainda não está jogável neste port.**
+**Estado:** o MSIX com a nova logo foi assinado, verificado, instalado e aberto neste PC. O app continua respondendo; `AttractDemoMode` percorreu várias salas e chegou à Landing Site na atualização 21052.
 
-Esta entrega implementa um alvo UWP real no Godot 4.7.2, com CoreWindow e apresentação DirectX 12. A cena incluída usa os shaders originais da Morph Ball e da Power Bomb do Rebirth v1.5.9. A sequência de demonstração é sintética; não representa a simulação do jogo nem comprova paridade visual no console.
+## Pacote instalado
 
-## Instalação do teste
+- MSIX: `game-payload/rebirth-msix-v0.3.7/SM-Rebirth-UWP-v0.3.7.msix`
+- SHA-256: `E5F13C93EA56E93DEA9386530E7A989E51E4C3A31FEBBA1BF67351CFD8CA0AD0`
+- Versão: `0.3.7.0`, x64
+- Certificado público: `game-payload/rebirth-msix-v0.3.7/SM-Rebirth-UWP-v0.3.7.cer`
+- Relatório: [`reports/rebirth-game-msix-build-v0.3.7.json`](reports/rebirth-game-msix-build-v0.3.7.json)
 
-1. Instale `SM-Rebirth-Godot-DX12-Teste-Motor-v2.msix` pelo Xbox Device Portal, no Dev Mode. O pacote é x64 e está assinado com certificado de desenvolvimento autoassinado.
-2. O nome será **Rebirth - Teste Godot DX12**. A identidade é diferente da versão Recomp anterior: este teste pode coexistir com ela.
-3. Nas opções do aplicativo no Dev Home, selecione o tipo **Game/Jogo**, para disponibilizar o orçamento de memória correspondente.
-4. Abra o aplicativo. O resultado esperado é uma tela de diagnóstico, com Morph Ball e área de Power Bomb. Não há menu de partida nem ROM neste teste.
+## O que mudou
 
-O certificado público `.cer` acompanha o pacote. A assinatura foi verificada localmente; isso não confirma que o console já instalou ou executou o programa.
+O host UWP agora inicia o loop do Godot quando `Main::start()` retorna `EXIT_SUCCESS` (0). Antes, a condição invertida carregava a cena e encerrava o processo sem executar o loop. A correção está em [`godot-uwp-start-result-v037.patch`](godot-uwp-start-result-v037.patch).
 
-| Botão | Operação esperada |
-|---|---|
-| A | Disparar demonstração da Power Bomb |
-| B | Pausar/retomar a animação, mantendo o aplicativo aberto |
-| X | Tocar um tom curto para conferir o áudio |
-| Y | Alternar as duas cores da Morph Ball |
-| LB | Alternar iluminação |
-| Menu | Gravar e reler um arquivo de teste em LocalState |
+A logo enviada foi aplicada sem recriar ou recortar a arte. O certificado de desenvolvimento está confiado em `LocalMachine\TrustedPeople`.
 
-A tela mostra FPS, controles conectados e, quando disponível, uso/limite de memória informado pelo Windows. **O consumo no Xbox ainda não foi medido; não há garantia de desempenho ou de uso máximo de 5 GB.**
+## Limites restantes
 
-## Diagnóstico
+- A entrada pelo controle e o início manual de uma partida não foram confirmados.
+- Áudio, saves e suspensão/retomada ainda precisam ser verificados.
+- O teste foi feito no Windows AppContainer deste PC; Xbox Dev Mode ainda não foi testado.
+- Godot informou que não criou a pasta de shader cache `user://`; o jogo continuou sem cache.
 
-Na pasta LocalState deste aplicativo, pelo explorador de arquivos do Device Portal:
+Os logs ficam em `%LOCALAPPDATA%\Packages\DarcReis.SMRebirthGodotGame_adw9enc9gzf28\LocalState\`. Não publique a ROM, os assets extraídos ou o PCK.
+# MSIX v0.3.9 para teste no Xbox (19/12/2026)
 
-- `rebirth-boot.log`: erros nativos de inicialização.
-- `rebirth-engine.log` e `godot.log`: mensagens do motor, adaptador gráfico, compilação de shaders e falhas.
-- `motor-test.json`: renderizador, resolução, memória, FPS e controles.
-- `motor-save-test.json`: arquivo produzido pelo botão Menu.
+O MSIX v0.3.9 foi gerado e assinado para teste direto no Xbox: `game-payload/rebirth-msix-v0.3.9/SM-Rebirth-UWP-v0.3.9.msix` (128.837.069 bytes; SHA-256 `87C686A3489C716ACF87F41D59477993C88FA4271BA5185A592E7E7566F409BD`). O certificado público está na mesma pasta. Ele não foi instalado novamente neste PC.
 
-Se o aplicativo fechar antes da cena, esses arquivos, quando gerados, indicam onde a inicialização parou. Pode não haver arquivo se o carregador rejeitar o executável antes da entrada do aplicativo.
+O usuário informou que o DualSense não respondeu na v0.3.8 instalada no PC. A v0.3.9 mantém a tentativa de entrada e inclui registros para identificar dispositivos UWP, VID/PID, conexão e primeira leitura. O controle ainda precisa ser testado no Xbox; não há confirmação de suporte funcional.
 
-## O que foi implementado
+Também inclui a correção que adia o ajuste do `GradedView` para `_Ready()`, depois da criação do `SubViewport`. Os logs anteriores registram o erro de viewport durante `Intro.Enter()`, mas não comprovam a transição de volta para `TitleMode` relatada. Na v0.3.8 o erro de viewport não se repetiu e a cena chegou a `TitleMode`; uma observação posterior mostrou que o processo havia encerrado sem um evento de falha registrado. O motivo e a reprodução da partida continuam pendentes.
 
-- Inicialização WinRT/IFrameworkView, CoreWindow, eventos de ativação, fechamento e suspensão/retomada.
-- DisplayServer UWP com RenderingDevice e compositor RD reais; `CreateSwapChainForCoreWindow`, sem D3D11, Vulkan ou OpenGL no binário UWP.
-- Controles via Windows.Gaming.Input; áudio via XAudio2; arquivos do pacote e `user://` em LocalFolder.
-- Carregamento de bibliotecas restrito ao pacote com `LoadPackagedLibrary`.
-- Caminhos UWP em ICU, glslang, websocket e acesso a arquivos; seleção de API e bibliotecas adequadas durante a compilação.
-- Consulta do orçamento de memória por Windows.System.MemoryManager.
-- Registro de falhas e teste isolado de efeitos, áudio, controle e persistência.
+Os assets do pacote UWP são gerados diretamente do JPG fornecido com proporção preservada: Store 50×50, Tile 150×150, Small 44×44 e Splash 620×300 com a arte centralizada sobre preto. A cena interna de título do Rebirth usa outra imagem.
 
-O alvo contém código experimental. Resolução/DPI, perda do dispositivo gráfico, suspensão prolongada, foco, áudio e controle ainda exigem confirmação no Xbox.
-
-## Bloqueio da versão completa
-
-O `Engine.dll` fornecido na release Windows do Rebirth é NativeAOT para Windows desktop. A inspeção encontrou dependências não atendidas pela biblioteca de importação UWP usada nesta compilação, incluindo `VirtualAllocExNuma`, `CreateMemoryResourceNotification` e `SetXStateFeaturesMask`.
-
-Isso **não é corrigido pela assinatura do MSIX**. É necessário adaptar/compilar o runtime .NET NativeAOT e os acessos de plataforma do jogo para UWP, ou integrar um runtime comprovadamente compatível. Em particular, `SetXStateFeaturesMask` participa da captura do contexto das threads para o coletor de lixo; substituí-la por um retorno fictício comprometeria a execução.
-
-Não foi incluída a DLL desktop incompatível neste teste. Os dados extraídos da ROM e o código original do jogo permanecem no pacote de preparação v1; o arquivo original de fontes do Rebirth também acompanha este checkpoint. Não se trata de uma nova versão jogável do Recomp anterior.
-
-## Verificações realizadas
-
-| Verificação | Resultado | Limite |
-|---|---|---|
-| Compilação do Godot UWP x64 com LLVM-MinGW UWP | Passou | Compilação cruzada no Linux |
-| Arquitetura PE, AppContainer e manifesto | Passou | Inspeção estática |
-| Assinatura e integridade do MSIX | Passou | osslsigncode e Microsoft MSIX SDK |
-| Carregamento da cena e ações de teste | Passou | Godot 4.7.2 Linux, headless, áudio Dummy |
-| Gravação e leitura local da cena | Passou | Linux; LocalFolder no Xbox ainda não executado |
-| Renderização dos shaders em DX12 | Não executada | Requer execução no Xbox/Windows UWP |
-| Som, controle físico, suspensão e limite de RAM | Não executada | Requer console |
-| Rebirth completo / NativeAOT UWP | Pendente | Runtime desktop ainda incompatível |
-
-O teste final headless terminou sem erros e sem avisos de objetos vazados. Uma tentativa de abrir um servidor gráfico local não pôde criar sockets neste ambiente, portanto não foi possível produzir uma captura renderizada. Não há captura apresentada como se fosse do Xbox.
-
-## Continuação do desenvolvimento
-
-1. Validar o MSIX do motor no Xbox e corrigir eventuais falhas de carregamento/renderização pelos logs.
-2. Adaptar o runtime NativeAOT e recompilar a biblioteca C# do Rebirth; validar a coleta de lixo e o contexto das threads sem substituições fictícias de API.
-3. Integrar o PCK original, assets, salvamento, menus e controles do jogo.
-4. Medir memória e desempenho em cenas reais, incluindo os efeitos 3D, e gerar o MSIX jogável.
-
-Veja `BUILD.md`, `godot-uwp.patch` e `reports/` para reproduzir e continuar o trabalho. Este checkpoint preserva a implementação; não marca os itens pendentes como concluídos.

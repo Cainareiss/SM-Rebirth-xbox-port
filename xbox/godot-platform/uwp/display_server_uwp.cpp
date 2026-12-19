@@ -1,6 +1,8 @@
 #include "display_server_uwp.h"
 #include "uwp_runtime.h"
 #include "core/input/input.h"
+#include "core/string/print_string.h"
+#include "core/variant/variant.h"
 #include "servers/rendering/renderer_rd/renderer_compositor_rd.h"
 
 Vector<String> DisplayServerUWP::drivers() { return {"d3d12"}; }
@@ -56,17 +58,49 @@ int64_t DisplayServerUWP::window_get_native_handle(DisplayServerEnums::HandleTyp
     return type == DisplayServerEnums::WINDOW_HANDLE ? reinterpret_cast<int64_t>(UWP::window()) : 0;
 }
 void DisplayServerUWP::poll_pad() {
+    static uint16_t previous_gamepad_count = UINT16_MAX;
+    static uint16_t previous_raw_count = UINT16_MAX;
+    static uint16_t previous_raw_vendor = UINT16_MAX;
+    static uint16_t previous_raw_product = UINT16_MAX;
+    static bool input_sample_logged = false;
     UWP::Pad pad;
     bool connected = !UWP::suspended() && UWP::read_pad(pad);
     Input *input = Input::get_singleton();
+    if (pad.gamepad_count != previous_gamepad_count) {
+        print_line("UWP input: Gamepad count=", pad.gamepad_count);
+        previous_gamepad_count = pad.gamepad_count;
+    }
+    if (pad.raw_controller_count != previous_raw_count || pad.first_raw_vendor_id != previous_raw_vendor ||
+            pad.first_raw_product_id != previous_raw_product) {
+        print_line("UWP input: RawGameController count=", pad.raw_controller_count,
+                " first VID:PID=", pad.first_raw_vendor_id, ":", pad.first_raw_product_id);
+        previous_raw_count = pad.raw_controller_count;
+        previous_raw_vendor = pad.first_raw_vendor_id;
+        previous_raw_product = pad.first_raw_product_id;
+    }
     if (pad_identity && (!connected || pad.identity != pad_identity)) {
+        print_line("UWP input: controller disconnected");
         input->joy_connection_changed(0, false, "");
         pad_identity = 0;
+        input_sample_logged = false;
     }
     if (!connected) return;
     if (!pad_identity) {
-        input->joy_connection_changed(0, true, "Xbox UWP Gamepad");
+        input->joy_connection_changed(0, true, pad.playstation ? "DualSense Wireless Controller" : "Xbox UWP Gamepad");
         pad_identity = pad.identity;
+        print_line("UWP input: controller connected name=", pad.playstation ? "DualSense" : "Gamepad",
+                " source=", pad.raw_controller ? "RawGameController" : "Gamepad",
+                " VID:PID=", pad.vendor_id, ":", pad.product_id,
+                " buttons/switches/axes=", pad.button_count, "/", pad.switch_count, "/", pad.axis_count);
+    }
+    if (!input_sample_logged && (pad.raw_button_mask != 0 || pad.buttons != 0 ||
+            pad.lt > 0.25 || pad.rt > 0.25 || pad.lx > 0.25 || pad.lx < -0.25 ||
+            pad.ly > 0.25 || pad.ly < -0.25 || pad.rx > 0.25 || pad.rx < -0.25 ||
+            pad.ry > 0.25 || pad.ry < -0.25)) {
+        print_line("UWP input: first non-neutral sample raw-buttons=", pad.raw_button_mask,
+                " mapped-buttons=", pad.buttons, " axes L=", pad.lx, ",", pad.ly,
+                " R=", pad.rx, ",", pad.ry, " triggers=", pad.lt, ",", pad.rt);
+        input_sample_logged = true;
     }
     static const JoyButton buttons[] = {JoyButton::START, JoyButton::BACK, JoyButton::A, JoyButton::B,
         JoyButton::X, JoyButton::Y, JoyButton::DPAD_UP, JoyButton::DPAD_DOWN, JoyButton::DPAD_LEFT,

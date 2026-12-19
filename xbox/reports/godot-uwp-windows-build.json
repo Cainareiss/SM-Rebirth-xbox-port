@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-16",
+  "source": {
+    "repository": "godotengine/godot",
+    "tag": "4.7.2-stable",
+    "archive": "upstream/godot-4.7.2-stable.tar.xz",
+    "archiveSha256": "A18CE0CCEC3ECC40B0DD6C4F5132CA934E9FB7C2979717940FF32AEE1EB35481",
+    "patch": "godot-uwp.patch",
+    "patchSha256": "F41CFA7EE62F058C3BD06936BF537C6F095A5E2DBBDDFDDF773F763B8F105C92"
+  },
+  "build": {
+    "platform": "uwp",
+    "target": "template_release",
+    "architecture": "x86_64",
+    "renderer": "Direct3D 12",
+    "monoModule": true,
+    "lto": "none",
+    "modulesDisabled": [
+      "openxr",
+      "jolt_physics",
+      "raycast",
+      "upnp"
+    ],
+    "result": "success",
+    "elapsed": "00:19:16.82",
+    "jobs": 6,
+    "warnings": [
+      "drivers/d3d12/rendering_context_driver_d3d12.cpp: unused variable res",
+      "drivers/d3d12/rendering_context_driver_d3d12.cpp: unused constant CLSID_D3D12SDKConfigurationGodot"
+    ]
+  },
+  "toolchain": {
+    "os": "Windows",
+    "visualStudio": "Community 2026 18.13.1",
+    "windowsSdk": "10.0.26100",
+    "python": "3.13.17",
+    "scons": "4.11.1",
+    "llvmMingw": "20261202 UCRT x86_64",
+    "clang": "23.1.7",
+    "dotnetSdk": "10.0.405",
+    "nirArchiveSha256": "2029B6A5F21572473F9E545E089D8949BEDC6C806A41F9E4A38F34496DDAB110",
+    "llvmMingwArchiveSha256": "89853CEEAE5863C9E69B13576D0DA910B586AFF5B250A3A4C2951CD71B497158"
+  },
+  "artifact": {
+    "path": "game-payload/godot-uwp-candidate/SuperMetroidRebirth.exe",
+    "sourceBuildPath": "godot-4.7.2-stable/bin/godot.uwp.template_release.x86_64.llvm.mono.exe",
+    "gitIgnored": true,
+    "bytes": 75815936,
+    "sha256": "8DB663A7C28600034D7F43B1F756F4D173F4B3C8380026E3D118BD5CE1C8CC5E",
+    "peMachine": "AMD64",
+    "peFormat": "PE32+",
+    "executionTested": false
+  },
+  "runtimeValidation": {
+    "windowsAppContainer": false,
+    "xboxDevMode": false,
+    "playableGamePackage": false
+  },
+  "missingLocalInputs": [
+    "user-provided Japan/USA v1.0 ROM",
+    "assets extracted from that ROM",
+    "full Rebirth UWP package built with those assets and the NativeAOT Engine.dll"
+  ]
+}

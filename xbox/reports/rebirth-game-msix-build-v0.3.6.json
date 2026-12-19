@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-16",
+  "source": {
+    "repository": "MrJackSpade/SuperMetroidDecomp",
+    "tag": "v1.5.9",
+    "windowsReleaseArchiveSha256": "16FC74D4ECD9667EDF2EADCACB7FA32F507FDE054AA3F3CBD480A044B578F709"
+  },
+  "logo": {
+    "sourceFilename": "IMG_0956bae7-fa7d-4060-849c-e4ab625eff37.jpg",
+    "sourceSha256": "041CC32B533D7DE0BDAFCF896F31D5291595BC02DE5468AC75922C94074789F7",
+    "sourceDimensions": "1000x1000",
+    "resampling": "System.Drawing HighQualityBicubic",
+    "compositionPreserved": true,
+    "iconSizes": {
+      "Store.png": "50x50",
+      "Tile.png": "150x150",
+      "Small.png": "44x44",
+      "Splash.png": "620x300 with full logo centered on black"
+    }
+  },
+  "localInputs": {
+    "userRomRevisionValidated": "Japan/USA v1.0",
+    "romHashRecorded": false,
+    "officialExtractor": "v1.5.9",
+    "extractedAssetCount": 14815,
+    "originalPckResourceCount": 1802,
+    "originalPckResourceMd5Checks": "passed"
+  },
+  "stage": {
+    "path": "game-payload/rebirth-game-stage-v0.3.6-full",
+    "identity": "DarcReis.SMRebirthGodotGame",
+    "publisher": "CN=DarcReis UWP Lab",
+    "version": "0.3.6.0",
+    "architecture": "x64",
+    "packageAssetsDirectory": "PackageAssets",
+    "logoInstalled": true,
+    "noticesIncluded": [
+      "Godot-COPYRIGHT.txt",
+      "Godot-LICENSE.txt",
+      "Rebirth-CREDITS.md"
+    ]
+  },
+  "package": {
+    "path": "game-payload/rebirth-msix-v0.3.6/SM-Rebirth-UWP-v0.3.6.msix",
+    "gitIgnored": true,
+    "bytes": 128819707,
+    "sha256": "C4B171245BB504A3BC85DD0C74D0E3863B9E7324BAD5778C80613B34689C884B",
+    "signingTool": "Windows SDK 10.0.26100.9457 SignTool",
+    "signerThumbprint": "E7D16FAEDBD641F345A949849CF411B2EA9072DA",
+    "signaturePresent": true,
+    "signatureCryptographicallyVerified": false,
+    "certificateSubject": "CN=DarcReis UWP Lab",
+    "certificatePath": "game-payload/rebirth-msix-v0.3.6/SM-Rebirth-UWP-v0.3.6.cer",
+    "certificateSha256": "94FE06810CEB36258DB157155313B2C0EC4CB2166C4FA69BEDB0EADE28867090",
+    "privateSigningKeyRetained": true,
+    "signatureTrustChainValidated": false,
+    "certificateTrustedStore": "LocalMachine/TrustedPeople",
+    "zipCrcCheck": "passed",
+    "packagedFileCount": 14827,
+    "appExecutablePe": "AMD64 / PE32+ / AppContainer",
+    "nativeAotEngineDll": "AMD64 PE; no CLR header; godotsharp_game_main_init export present",
+    "pckResourceMd5Checks": "passed",
+    "zipEntryCount": 14831
+  },
+  "runtimeValidation": {
+    "windowsPackageInstalled": false,
+    "windowsAppContainer": false,
+    "appActivationSucceeded": false,
+    "appProcessRunning": false,
+    "xboxDevMode": false,
+    "playableGameConfirmed": false,
+    "status": "signature verification, installation and runtime pending"
+  },
+  "localOnlyPayload": [
+    "ROM copy",
+    "ROM-derived assets",
+    "original game PCK",
+    "signed MSIX",
+    "user-supplied logo source"
+  ],
+  "compatibilityChange": {
+    "description": "Calls D3D12SerializeVersionedRootSignature through the linked D3D12 import instead of dynamically looking up serializer exports on the loaded module; retains the 1.0 fallback and detailed diagnostics.",
+    "sourceFile": "godot-4.7.2-stable/drivers/d3d12/rendering_shader_container_d3d12.cpp",
+    "reproduciblePatch": "godot-d3d12-root-signature-direct-call-v036.patch",
+    "buildOutput": "game-payload/godot-uwp-candidate-v0.3.6/SuperMetroidRebirth.exe",
+    "runtimeVerified": false
+  }
+}

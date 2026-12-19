@@ -1,0 +1,12 @@
+diff --git a/godot/engine/ui/GradedView.cs b/godot/engine/ui/GradedView.cs
+--- a/godot/engine/ui/GradedView.cs
++++ b/godot/engine/ui/GradedView.cs
+@@ -97,7 +97,7 @@
+     public Node2D Stage { get; }
+ 
+     /// <inheritdoc/>
+-    public override void _EnterTree() => Fit();
++    public override void _Ready() => Fit();
+ 
+     /// <inheritdoc/>
+     public override void _Process(double delta) => Fit();

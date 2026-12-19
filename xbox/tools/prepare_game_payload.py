@@ -1,4 +1,4 @@
-"""Prepare real PCK and validated ROM-derived data; no DLL or false MSIX."""
+"""Prepare a local data-only payload before the NativeAOT DLL is runtime-validated."""
 from pathlib import Path
 import hashlib
 import shutil
@@ -26,15 +26,17 @@ def main() -> None:
     (output/'SuperMetroidRebirth.pck').write_bytes(pck)
     shutil.copytree(assets, output/'assets')
     shutil.copy2(assets.parent/'assets.made', output/'assets.made')
-    (output/'Assets').mkdir()
+    # Avoid a case-only collision with the lowercase game data directory on Windows.
+    package_assets = output/'PackageAssets'
+    package_assets.mkdir()
     for name in ('Store.png', 'Tile.png', 'Small.png', 'Splash.png'):
-        shutil.copy2(icons/name, output/'Assets'/name)
-    shutil.copy2(rom, output/'Assets/sm.sfc')
+        shutil.copy2(icons/name, package_assets/name)
+    shutil.copy2(rom, package_assets/'sm.sfc')
     (output/'README.txt').write_text('Rebirth 1.5.9 integration payload.\n'
-        'NOT INSTALLABLE: UWP NativeAOT Engine.dll is missing.\n'
-        'Do not package the Windows desktop release Engine.dll: it is not validated for UWP.\n'
-        'Build tools/publish_nativeaot_uwp.ps1 on Windows/Visual Studio 2026,\n'
-        'then stage the verified DLL with tools/stage_rebirth_game.py.\n'
+        'NOT INSTALLABLE: this data-only payload does not contain Engine.dll or an app manifest.\n'
+        'Do not package the Windows desktop release Engine.dll.\n'
+        'After validating the NativeAOT DLL in AppContainer, use tools/stage_rebirth_game.py\n'
+        'to assemble the complete local package.\n'
         'Xbox Dev Mode game/DirectX 12 execution and memory still require console validation.\n')
     print(f'Prepared {count} ROM-derived assets and original game PCK without a placeholder DLL')
 

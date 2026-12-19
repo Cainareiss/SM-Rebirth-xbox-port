@@ -60,8 +60,24 @@ def require_uwp_library(path: Path, desktop: Path) -> None:
     if data[:2] != b'MZ':
         raise ValueError('Engine.dll is not a PE image')
     pe = struct.unpack_from('<I', data, 0x3c)[0]
-    if data[pe:pe+4] != b'PE\0\0' or struct.unpack_from('<H', data, pe+4)[0] != 0x8664:
+    if pe + 24 > len(data) or data[pe:pe+4] != b'PE\0\0' or struct.unpack_from('<H', data, pe+4)[0] != 0x8664:
         raise ValueError('Engine.dll must be x64 PE')
+    optional_header = pe + 24
+    optional_header_size = struct.unpack_from('<H', data, pe+20)[0]
+    if optional_header_size < 2 or optional_header + optional_header_size > len(data):
+        raise ValueError('Engine.dll has an incomplete PE optional header')
+    magic = struct.unpack_from('<H', data, optional_header)[0]
+    if magic == 0x20b:
+        data_directories = optional_header + 112
+    elif magic == 0x10b:
+        data_directories = optional_header + 96
+    else:
+        raise ValueError('Engine.dll has an unsupported PE optional header')
+    if data_directories + 15 * 8 > optional_header + optional_header_size:
+        raise ValueError('Engine.dll has an incomplete PE data directory')
+    clr_rva, clr_size = struct.unpack_from('<II', data, data_directories + 14 * 8)
+    if clr_rva or clr_size:
+        raise ValueError('Engine.dll has a CLR header; publish it as NativeAOT Shared for UWP')
     if b'godotsharp_game_main_init' not in data:
         raise ValueError('NativeAOT Godot entrypoint not found in Engine.dll')
     # UWP API compatibility cannot be proven from an import-name check.
@@ -91,23 +107,36 @@ def main() -> None:
     dll_target.mkdir()
     shutil.copy2(uwp_dll, dll_target/'Engine.dll')
     shutil.copytree(assets, output/'assets')
-    (output/'Assets').mkdir()
+    # Keep package metadata separate from the lowercase game data folder. Windows
+    # filesystems are case-insensitive, so "Assets" would collide with "assets".
+    package_assets = output/'PackageAssets'
+    package_assets.mkdir()
     for name in ('Store.png', 'Tile.png', 'Small.png', 'Splash.png'):
-        shutil.copy2(icons/name, output/'Assets'/name)
-    shutil.copy2(rom_path, output/'Assets/sm.sfc')
+        shutil.copy2(icons/name, package_assets/name)
+    shutil.copy2(rom_path, package_assets/'sm.sfc')
     (output/'AppxManifest.xml').write_text('''<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" IgnorableNamespaces="uap">
- <Identity Name="DarcReis.SMRebirthGodotGame" Publisher="CN=DarcReis UWP Lab" Version="0.3.0.0" ProcessorArchitecture="x64"/>
- <Properties><DisplayName>Super Metroid Rebirth UWP</DisplayName><PublisherDisplayName>Dar'C Reis</PublisherDisplayName><Logo>Assets\\Store.png</Logo></Properties>
+ <Identity Name="DarcReis.SMRebirthGodotGame" Publisher="CN=DarcReis UWP Lab" Version="0.3.9.0" ProcessorArchitecture="x64"/>
+ <Properties><DisplayName>Super Metroid Rebirth UWP</DisplayName><PublisherDisplayName>Dar'C Reis</PublisherDisplayName><Logo>PackageAssets\\Store.png</Logo></Properties>
  <Dependencies><TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
  <Resources><Resource Language="pt-BR"/></Resources>
  <Applications><Application Id="Game" Executable="SuperMetroidRebirth.exe" EntryPoint="DarcReis.SMRebirthGodotGame.App">
-  <uap:VisualElements DisplayName="Super Metroid Rebirth UWP" Description="Rebirth 1.5.9 Godot UWP DirectX 12" BackgroundColor="#0A1120" Square150x150Logo="Assets\\Tile.png" Square44x44Logo="Assets\\Small.png">
-   <uap:SplashScreen Image="Assets\\Splash.png" BackgroundColor="#0A1120"/>
+  <uap:VisualElements DisplayName="Super Metroid Rebirth UWP" Description="Rebirth 1.5.9 Godot UWP DirectX 12" BackgroundColor="#000000" Square150x150Logo="PackageAssets\\Tile.png" Square44x44Logo="PackageAssets\\Small.png">
+   <uap:SplashScreen Image="PackageAssets\\Splash.png" BackgroundColor="#000000"/>
   </uap:VisualElements>
  </Application></Applications>
 </Package>
 ''')
+    notices = output/'Notices'
+    notices.mkdir()
+    notice_sources = [
+        (Path(__file__).resolve().parents[1]/'godot-4.7.2-stable'/'COPYRIGHT.txt', 'Godot-COPYRIGHT.txt'),
+        (Path(__file__).resolve().parents[1]/'godot-4.7.2-stable'/'LICENSE.txt', 'Godot-LICENSE.txt'),
+        (released_exe.parent/'CREDITS.md', 'Rebirth-CREDITS.md'),
+    ]
+    for source, name in notice_sources:
+        if source.is_file():
+            shutil.copy2(source, notices/name)
     print(f'Staged Rebirth game: {file_count} extracted assets, new NativeAOT UWP library')
 
 

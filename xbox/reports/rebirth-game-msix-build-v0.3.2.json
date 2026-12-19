@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-16",
+  "source": {
+    "repository": "MrJackSpade/SuperMetroidDecomp",
+    "tag": "v1.5.9",
+    "windowsReleaseArchiveSha256": "16FC74D4ECD9667EDF2EADCACB7FA32F507FDE054AA3F3CBD480A044B578F709"
+  },
+  "logo": {
+    "sourceFilename": "IMG_0956bae7-fa7d-4060-849c-e4ab625eff37.jpg",
+    "sourceSha256": "041CC32B533D7DE0BDAFCF896F31D5291595BC02DE5468AC75922C94074789F7",
+    "sourceDimensions": "1000x1000",
+    "resampling": "System.Drawing HighQualityBicubic",
+    "compositionPreserved": true,
+    "iconSizes": {
+      "Store.png": "50x50",
+      "Tile.png": "150x150",
+      "Small.png": "44x44",
+      "Splash.png": "620x300 with full logo centered on black"
+    }
+  },
+  "localInputs": {
+    "userRomRevisionValidated": "Japan/USA v1.0",
+    "romHashRecorded": false,
+    "officialExtractor": "v1.5.9",
+    "extractedAssetCount": 14815,
+    "originalPckResourceCount": 1802,
+    "originalPckResourceMd5Checks": "passed"
+  },
+  "stage": {
+    "path": "game-payload/rebirth-game-stage-v0.3.2-full",
+    "identity": "DarcReis.SMRebirthGodotGame",
+    "publisher": "CN=DarcReis UWP Lab",
+    "version": "0.3.2.0",
+    "architecture": "x64",
+    "packageAssetsDirectory": "PackageAssets",
+    "logoInstalled": true,
+    "noticesIncluded": [
+      "Godot-COPYRIGHT.txt",
+      "Godot-LICENSE.txt",
+      "Rebirth-CREDITS.md"
+    ]
+  },
+  "package": {
+    "path": "game-payload/rebirth-msix-v0.3.2/SM-Rebirth-UWP-v0.3.2.msix",
+    "gitIgnored": true,
+    "bytes": 128823828,
+    "sha256": "7FDDBD01EA6CCE8DD402F331FFA3B77EB1A1EC5F697D9B9C58EC8DECB2DEBCB9",
+    "signingTool": "Windows SDK 10.0.26100.9457 SignTool",
+    "signerThumbprint": "51102B71991B5111CAF09CFBFAE2379E61656E21",
+    "signaturePresent": true,
+    "signatureCryptographicallyVerified": true,
+    "certificateSubject": "CN=DarcReis UWP Lab",
+    "certificatePath": "game-payload/rebirth-msix-v0.3.2/SM-Rebirth-UWP-v0.3.2.cer",
+    "certificateSha256": "5800390FDCACF548E378F844F8FCAEDB94777E6BB0FAC8674F92D752A95DBF7D",
+    "privateSigningKeyRetained": false,
+    "signatureTrustChainValidated": true,
+    "certificateTrustedStore": "LocalMachine/TrustedPeople",
+    "zipCrcCheck": "passed",
+    "packagedFileCount": 14827,
+    "appExecutablePe": "AMD64 / PE32+ / AppContainer",
+    "nativeAotEngineDll": "AMD64 PE; no CLR header; godotsharp_game_main_init export present",
+    "pckResourceMd5Checks": "passed"
+  },
+  "runtimeValidation": {
+    "windowsPackageInstalled": true,
+    "windowsAppContainer": true,
+    "appActivationSucceeded": true,
+    "appProcessRunning": false,
+    "xboxDevMode": false,
+    "playableGameConfirmed": false,
+    "diagnosticLogs": [
+      "rebirth-boot.log: shader-cache directory creation failed for user://",
+      "rebirth-boot.log: 632 D3D12 root-signature serialization failures (0x80070057)",
+      "rebirth-boot.log: shader compilation and pipeline creation then failed",
+      "rebirth-engine.log: AMD Oberon adapter initialized; shader model 6.6"
+    ]
+  },
+  "localOnlyPayload": [
+    "ROM copy",
+    "ROM-derived assets",
+    "original game PCK",
+    "signed MSIX",
+    "user-supplied logo source"
+  ]
+}
