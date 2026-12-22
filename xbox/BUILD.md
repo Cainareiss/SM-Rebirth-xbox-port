@@ -2,13 +2,13 @@
 
 > O alvo é Godot 4.7.2 com o código do Rebirth **v1.5.9**, não o `main` atual. Os arquivos de `upstream/` e os binários compilados são locais e ignorados pelo Git.
 
-Base: arquivo oficial `godot-4.7.2-stable.tar.xz`, com o patch `godot-uwp.patch` deste pacote. Nenhuma alteração precisa ser feita manualmente sobre arquivos gerados.
+Base: arquivo oficial `godot-4.7.2-stable.tar.gz`, com o patch `godot-uwp.patch` deste pacote. Nenhuma alteração precisa ser feita manualmente sobre arquivos gerados.
 
 Build reproduzido no Windows 11 com Python 3.13.17, SCons 4.11.1, LLVM-MinGW **20261202 UCRT x86_64**, clang 23.1.7, .NET SDK 10.0.405, Visual Studio Community 2026 18.13.1 e Windows SDK 10.0.26100. O NIR estático oficial **25.3.1-3 / x86_64 LLVM** também é necessário. O manifesto de hashes e o resultado do build estão em [`reports/godot-uwp-windows-build.json`](reports/godot-uwp-windows-build.json).
 
 URLs de origem:
 
-- https://github.com/godotengine/godot/archive/refs/tags/4.7.2-stable.tar.xz
+- https://github.com/godotengine/godot/archive/refs/tags/4.7.2-stable.tar.gz
 - https://github.com/godotengine/godot-nir-static/releases/download/25.3.1-3/godot-nir-static-x86_64-llvm-release.zip
 - https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202
 - https://github.com/MrJackSpade/SuperMetroidDecomp/releases/tag/v1.5.9
@@ -17,27 +17,35 @@ Exemplo PowerShell executado neste checkpoint, na pasta `xbox/`. Extraia os arqu
 
 ```powershell
 $root = (Resolve-Path .).Path
-$source = Join-Path $root 'godot-4.7.2-stable'
+$source = Join-Path $root 'upstream\godot-4.7.2-stable'
 $toolchain = Join-Path $root 'upstream\llvm-mingw-20261202-ucrt-x86_64'
 $dotnet = Join-Path $env:LOCALAPPDATA 'CodexTools\dotnet10.0.405'
 $python = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python313\python.exe'
-$nirRoot = Join-Path $source 'bin\build_deps\mesa'
+$nirRoot = Join-Path $source 'bin\build_deps\mesa-x86_64-llvm'
 $git = 'C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd\git.exe'
 $env:MINGW_PREFIX = $toolchain
 $env:DOTNET_ROOT = $dotnet
 $env:PATH = "$toolchain\bin;$dotnet;$env:PATH"
-& $git -C $source apply --check ..\godot-uwp.patch
-& $git -C $source apply ..\godot-uwp.patch
-& $git -C $source apply --check ..\godot-uwp-dualsense-v038.patch
-& $git -C $source apply ..\godot-uwp-dualsense-v038.patch
-& $git -C $source apply --check ..\godot-uwp-dualsense-diagnostics-v039.patch
-& $git -C $source apply ..\godot-uwp-dualsense-diagnostics-v039.patch
+& $git -C $source apply --check (Join-Path $root 'godot-uwp.patch')
+& $git -C $source apply (Join-Path $root 'godot-uwp.patch')
+& $git -C $source apply --check (Join-Path $root 'godot-d3d12-root-signature-direct-call-v036.patch')
+& $git -C $source apply (Join-Path $root 'godot-d3d12-root-signature-direct-call-v036.patch')
+& $git -C $source apply --check (Join-Path $root 'godot-uwp-dualsense-v038.patch')
+& $git -C $source apply (Join-Path $root 'godot-uwp-dualsense-v038.patch')
+& $git -C $source apply --check (Join-Path $root 'godot-uwp-dualsense-diagnostics-v039.patch')
+& $git -C $source apply (Join-Path $root 'godot-uwp-dualsense-diagnostics-v039.patch')
+& $git -C $source apply --check (Join-Path $root 'godot-uwp-dualsense-v310.patch')
+& $git -C $source apply (Join-Path $root 'godot-uwp-dualsense-v310.patch')
+& $git -C $source apply --check (Join-Path $root 'godot-uwp-dualsense-hid-fallback-v311.patch')
+& $git -C $source apply (Join-Path $root 'godot-uwp-dualsense-hid-fallback-v311.patch')
+& $git -C $source apply --check (Join-Path $root 'godot-uwp-dualsense-raw14-v312.patch')
+& $git -C $source apply (Join-Path $root 'godot-uwp-dualsense-raw14-v312.patch')
 & $python -m SCons -C $source platform=uwp target=template_release arch=x86_64 use_llvm=yes use_mingw=yes "mingw_prefix=$toolchain" "mesa_libs=$nirRoot" lto=none module_mono_enabled=yes module_openxr_enabled=no module_jolt_physics_enabled=no module_raycast_enabled=no module_upnp_enabled=no -j6
 ```
 
 O patch `godot-uwp-dualsense-v038.patch` deve ser aplicado depois do patch-base. Ele reconhece o DualSense e o DualSense Edge pelos IDs USB/Bluetooth `054C:0CE6` e `054C:0DF2`, usa `GamepadReading` quando o Windows oferece o mapeamento padrão e recorre a `RawGameController` para mapear rótulos de botões, direcional, analógicos e gatilhos quando necessário. O host informa o nome `DualSense Wireless Controller` ao jogo para que a interface use os prompts PlayStation já suportados pelo Rebirth. O mapeamento foi compilado, mas a resposta física do controle ainda depende de teste manual neste PC.
 
-O overlay `godot-uwp-dualsense-diagnostics-v039.patch` é aplicado por último. Ele registra mudanças no número de dispositivos UWP, o VID/PID do primeiro RawGameController, a conexão ao Godot e a primeira amostra não neutra de botões/eixos no log do engine. Isso permite separar detecção do dispositivo de mapeamento de entrada durante o teste no Xbox.
+O overlay `godot-uwp-dualsense-diagnostics-v039.patch` Ele registra mudanças no número de dispositivos UWP, o VID/PID do primeiro RawGameController, a conexão ao Godot e a primeira amostra não neutra de botões/eixos no log do engine. Isso permite separar detecção do dispositivo de mapeamento de entrada durante o teste no Xbox.
 
 Gere os quatro assets do MSIX com a arte fornecida, sem recortar o desenho:
 
@@ -122,13 +130,18 @@ powershell.exe -ExecutionPolicy Bypass -File .\tools\publish_nativeaot_uwp.ps1 `
   -OutputDirectory .\game-payload\nativeaot-engine-candidate
 ```
 
-Antes de publicar a DLL, aplique [`rebirth-gradedview-ready.patch`](rebirth-gradedview-ready.patch) à raiz extraída da fonte Rebirth. O patch move o ajuste do `SubViewport` de `_EnterTree()` para `_Ready()`, quando o filho já está pronto. Aplique-o uma única vez por árvore de fonte limpa:
+Antes de publicar a DLL, aplique [`rebirth-gradedview-ready.patch`](rebirth-gradedview-ready.patch) e [`rebirth-ceres-transition-diagnostics.patch`](rebirth-ceres-transition-diagnostics.patch) à fonte Rebirth. O primeiro move o ajuste do `SubViewport` para `_Ready()`; o segundo registra as fases de Ceres. Aplique cada patch uma vez por árvore limpa:
 
 ```powershell
 $sourceRoot = 'C:\caminho\SuperMetroidDecomp-v1.5.9'
-$patch = Join-Path (Resolve-Path .).Path 'rebirth-gradedview-ready.patch'
-& $git -C $sourceRoot apply --check $patch
-& $git -C $sourceRoot apply $patch
+$git = 'C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd\git.exe'
+foreach ($patchName in @('rebirth-gradedview-ready.patch', 'rebirth-ceres-transition-diagnostics.patch')) {
+    $patch = Join-Path (Resolve-Path .).Path $patchName
+    & $git -C $sourceRoot apply --check $patch
+    if ($LASTEXITCODE -ne 0) { throw "Patch check failed: $patchName" }
+    & $git -C $sourceRoot apply $patch
+    if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patchName" }
+}
 ```
 
 O script usa `NativeLib=Shared`, `UseUwp=true`, TFM `net10.0-windows10.0.26100.0` e runtime `win-x64`. `tools/nativeaot-uwp-overrides.props` restringe essas propriedades ao projeto `Engine` e permite os blocos inseguros usados pelo ABI CsWinRT. Ao concluir, ele valida que `Engine.dll` é PE x64 sem cabeçalho CLR, confirma `godotsharp_game_main_init` e grava `Engine.imports.txt` via `dumpbin`.
@@ -140,3 +153,11 @@ O build verificado em 16/12/2026 emitiu `IL2104` e `IL3053` para `GodotSharp`. A
 A v0.3.9 reutiliza a DLL NativeAOT v0.3.8, recompila o host UWP com os overlays DualSense e diagnósticos, e monta o MSIX com a logo fornecida. O manifesto aponta para os quatro arquivos gerados por `tools/build_package_icons.ps1`. O MSIX local foi assinado e passou `signtool verify /pa /v`; não foi instalado no PC. O usuário fará o teste no Xbox Dev Mode.
 
 O executável UWP usado foi `godot-uwp-candidate-v0.3.9/SuperMetroidRebirth.exe` (75.830.784 bytes; SHA-256 `193D5771F13C1628576172A4B128FC2C393F6B669E01B635416DEB706B8ABE5C`). O pacote assinado tem 128.837.069 bytes e SHA-256 `87C686A3489C716ACF87F41D59477993C88FA4271BA5185A592E7E7566F409BD`. Consulte [`reports/rebirth-game-msix-build-v0.3.9.json`](reports/rebirth-game-msix-build-v0.3.9.json) para o manifesto de hashes e validações.
+
+## MSIX v0.3.12 para teste no Xbox
+
+A v0.3.10 omitiu o patch D3D12 v036 e a janela fechou com erro de serialização `0x80070057`. A v0.3.11 restaurou o patch e, no teste Windows UWP, chegou a `CeresDestruction`, `GameLoad` e `Arrival`. B gerou a máscara `8` e o jogo continuou. O host consome `GamepadB=196` e `GoBack=166`; o usuário fechou a janela manualmente.
+
+O DualSense Bluetooth `054C:0CE6` expôs 14 botões, um switch e seis eixos, com rótulos `None`. O patch v312 habilita o fallback HID para esse dispositivo. Executável x64: SHA-256 `8DB55CB10C92377182B29C39152EA6F323765EF5037615F8330B19351BDD6E38`. MSIX assinado: 128.812.041 bytes; SHA-256 `E44CB620E21E3AC419753DA98268266B12217595DC4B8B7603185AB2A5C67C8F`. [Relatório](reports/rebirth-game-msix-build-v0.3.12.json).
+
+A v0.3.12 não foi instalada neste PC. Os botões Sony e o crash anterior no Xbox ainda precisam de teste no hardware. ROM, PCK, assets, MSIX e chave privada ficam fora do Git.

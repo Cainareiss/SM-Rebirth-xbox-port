@@ -1,4 +1,10 @@
-# Rebirth UWP / DX12 — v0.3.7
+# Rebirth UWP / DX12 — v0.3.12
+
+O MSIX v0.3.12 está em `Downloads/SM-Rebirth-UWP-v0.3.12.msix` (128.812.041 bytes; SHA-256 `E44CB620E21E3AC419753DA98268266B12217595DC4B8B7603185AB2A5C67C8F`). O certificado público está na mesma pasta. [Relatório completo](reports/rebirth-game-msix-build-v0.3.12.json).
+
+No Windows, a v0.3.11 passou pela destruição de Ceres e chegou a Zebes. O botão B do controle Xbox não fechou o aplicativo; a janela foi fechada manualmente. A v0.3.12 corrige o fallback para os 14 botões sem rótulo do DualSense. O teste físico Sony e o teste no Xbox seguem pendentes.
+
+## Histórico anterior
 
 **Estado:** o MSIX com a nova logo foi assinado, verificado, instalado e aberto neste PC. O app continua respondendo; `AttractDemoMode` percorreu várias salas e chegou à Landing Site na atualização 21052.
 
@@ -24,7 +30,7 @@ A logo enviada foi aplicada sem recriar ou recortar a arte. O certificado de des
 - Godot informou que não criou a pasta de shader cache `user://`; o jogo continuou sem cache.
 
 Os logs ficam em `%LOCALAPPDATA%\Packages\DarcReis.SMRebirthGodotGame_adw9enc9gzf28\LocalState\`. Não publique a ROM, os assets extraídos ou o PCK.
-# MSIX v0.3.9 para teste no Xbox (19/12/2026)
+## MSIX v0.3.9 para teste no Xbox (19/12/2026)
 
 O MSIX v0.3.9 foi gerado e assinado para teste direto no Xbox: `game-payload/rebirth-msix-v0.3.9/SM-Rebirth-UWP-v0.3.9.msix` (128.837.069 bytes; SHA-256 `87C686A3489C716ACF87F41D59477993C88FA4271BA5185A592E7E7566F409BD`). O certificado público está na mesma pasta. Ele não foi instalado novamente neste PC.
 

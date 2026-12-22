@@ -1,0 +1,49 @@
+diff --git a/godot/game/cinematics/CeresDestruction.cs b/godot/game/cinematics/CeresDestruction.cs
+--- a/godot/game/cinematics/CeresDestruction.cs
++++ b/godot/game/cinematics/CeresDestruction.cs
+@@ -109,6 +109,7 @@
+     private TimelineSet _timelines = TimelineSet.None;
+     private CeresDestructionData? _data;
+     private Phase _phase;
++    private Phase? _loggedPhase;
+     private int _wait;
+     private int _counter;
+     private double _scrollX = -44, _scrollY = -112;
+@@ -189,6 +190,7 @@
+     /// <inheritdoc/>
+     protected override bool Play(int elapsed)
+     {
++        LogPhase(elapsed);
+         // Every update of the old destruction draws a random number first, but for those that finish its opening's waits
+         // for a frame of the display.
+         if (!WaitsOutDisplayFrame)
+@@ -200,6 +202,7 @@
+             SetUpStation();
+         else
+             StepPhase();
++        LogPhase(elapsed);
+ 
+         if (_phase <= Phase.FadingOutCeres)
+             StepStation();
+@@ -213,8 +216,19 @@
+     }
+ 
+     /// <inheritdoc/>
+-    protected override GameMode Next() =>
+-        SamusAboard ? new Menus.DeathBlackOut() : Menus.GameLoad.OfLanding(LandingRoom, LandingEntry);
++    protected override GameMode Next()
++    {
++        GD.Print($"[CeresDestruction] next mode: aboard={SamusAboard} landing={LandingRoom}/{LandingEntry}");
++        return SamusAboard ? new Menus.DeathBlackOut() : Menus.GameLoad.OfLanding(LandingRoom, LandingEntry);
++    }
++
++    private void LogPhase(int elapsed)
++    {
++        if (_loggedPhase == _phase)
++            return;
++        GD.Print($"[CeresDestruction] elapsed={elapsed} phase={_phase} aboard={SamusAboard} landing={LandingRoom}/{LandingEntry}");
++        _loggedPhase = _phase;
++    }
+ 
+     /// <summary>The blinking of the station's navigation lights on the floor, from the station's setup until the planet's.</summary>
+     private ColourSteps? _navigationLights;

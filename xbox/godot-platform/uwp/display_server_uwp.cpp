@@ -63,6 +63,8 @@ void DisplayServerUWP::poll_pad() {
     static uint16_t previous_raw_vendor = UINT16_MAX;
     static uint16_t previous_raw_product = UINT16_MAX;
     static bool input_sample_logged = false;
+    static uint32_t previous_raw_buttons = UINT32_MAX;
+    static uint32_t previous_mapped_buttons = UINT32_MAX;
     UWP::Pad pad;
     bool connected = !UWP::suspended() && UWP::read_pad(pad);
     Input *input = Input::get_singleton();
@@ -83,6 +85,8 @@ void DisplayServerUWP::poll_pad() {
         input->joy_connection_changed(0, false, "");
         pad_identity = 0;
         input_sample_logged = false;
+        previous_raw_buttons = UINT32_MAX;
+        previous_mapped_buttons = UINT32_MAX;
     }
     if (!connected) return;
     if (!pad_identity) {
@@ -92,6 +96,14 @@ void DisplayServerUWP::poll_pad() {
                 " source=", pad.raw_controller ? "RawGameController" : "Gamepad",
                 " VID:PID=", pad.vendor_id, ":", pad.product_id,
                 " buttons/switches/axes=", pad.button_count, "/", pad.switch_count, "/", pad.axis_count);
+        if (pad.raw_controller) {
+            for (uint16_t index = 0; index < pad.button_count && index < 32; ++index) {
+                print_line("UWP input: DualSense button index=", index,
+                        " label-enum=", pad.raw_button_labels[index]);
+            }
+        }
+        previous_raw_buttons = pad.raw_button_mask;
+        previous_mapped_buttons = pad.buttons;
     }
     if (!input_sample_logged && (pad.raw_button_mask != 0 || pad.buttons != 0 ||
             pad.lt > 0.25 || pad.rt > 0.25 || pad.lx > 0.25 || pad.lx < -0.25 ||
@@ -101,6 +113,13 @@ void DisplayServerUWP::poll_pad() {
                 " mapped-buttons=", pad.buttons, " axes L=", pad.lx, ",", pad.ly,
                 " R=", pad.rx, ",", pad.ry, " triggers=", pad.lt, ",", pad.rt);
         input_sample_logged = true;
+    }
+    if (pad.raw_button_mask != previous_raw_buttons || pad.buttons != previous_mapped_buttons) {
+        print_line("UWP input: button state raw-mask=", pad.raw_button_mask,
+                " mapped-mask=", pad.buttons,
+                " sony-index-fallback=", pad.raw_button_index_fallback);
+        previous_raw_buttons = pad.raw_button_mask;
+        previous_mapped_buttons = pad.buttons;
     }
     static const JoyButton buttons[] = {JoyButton::START, JoyButton::BACK, JoyButton::A, JoyButton::B,
         JoyButton::X, JoyButton::Y, JoyButton::DPAD_UP, JoyButton::DPAD_DOWN, JoyButton::DPAD_LEFT,
@@ -129,4 +148,12 @@ void DisplayServerUWP::process_events() {
     }
     poll_pad();
     Input::get_singleton()->flush_buffered_events();
+    static uint16_t memory_sample_frames = 0;
+    if (++memory_sample_frames >= 600) {
+        memory_sample_frames = 0;
+        uint64_t used = 0, limit = 0;
+        if (UWP::memory_budget(used, limit)) {
+            print_line("UWP memory: app-bytes=", used, " budget-bytes=", limit);
+        }
+    }
 }

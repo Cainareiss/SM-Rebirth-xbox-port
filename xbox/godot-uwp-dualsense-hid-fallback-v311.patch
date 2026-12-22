@@ -1,0 +1,87 @@
+diff --git a/platform/uwp/uwp_runtime.cpp b/platform/uwp/uwp_runtime.cpp
+--- a/platform/uwp/uwp_runtime.cpp
++++ b/platform/uwp/uwp_runtime.cpp
+@@ -341,12 +341,13 @@ bool read_pad(Pad &out) {
+                 out.switch_count = static_cast<uint16_t>(switches);
+                 out.axis_count = static_cast<uint16_t>(axes);
+                 for (INT32 button = 0; button < buttons; ++button) {
+-                    GI::GameControllerButtonLabel label{};
+-                    if (FAILED(raw->GetButtonLabel(button, &label))) {
+-                        if (button < 32) out.raw_button_labels[button] = UINT16_MAX;
+-                        continue;
++                    GI::GameControllerButtonLabel label = GI::GameControllerButtonLabel_None;
++                    const HRESULT label_result = raw->GetButtonLabel(button, &label);
++                    if (button < 32) {
++                        out.raw_button_labels[button] = SUCCEEDED(label_result) ?
++                                static_cast<uint16_t>(label) : UINT16_MAX;
+                     }
+-                    if (button < 32) out.raw_button_labels[button] = static_cast<uint16_t>(label);
++                    if (FAILED(label_result)) label = GI::GameControllerButtonLabel_None;
+                     if (!button_reading[button]) continue;
+                     if (button < 32) out.raw_button_mask |= 1u << button;
+                     switch (label) {
+@@ -397,7 +398,28 @@ bool read_pad(Pad &out) {
+                         case GI::GameControllerButtonLabel_XboxRightStickButton:
+                         case GI::GameControllerButtonLabel_RightStickButton:
+                         case GI::GameControllerButtonLabel_Right3: out.buttons |= GI::GamepadButtons_RightThumbstick; break;
+-                        default: break;
++                        default:
++                            // GetButtonLabel can return None for unlabelled HID buttons. The
++                            // Sony 054C:0CE6/0DF2 report uses a stable 15-button layout;
++                            // the D-pad is exposed separately as a switch.
++                            if (buttons >= 15 && button < 12) {
++                                out.raw_button_index_fallback = true;
++                                switch (button) {
++                                    case 0: out.buttons |= GI::GamepadButtons_X; break; // Square
++                                    case 1: out.buttons |= GI::GamepadButtons_A; break; // Cross
++                                    case 2: out.buttons |= GI::GamepadButtons_B; break; // Circle
++                                    case 3: out.buttons |= GI::GamepadButtons_Y; break; // Triangle
++                                    case 4: out.buttons |= GI::GamepadButtons_LeftShoulder; break; // L1
++                                    case 5: out.buttons |= GI::GamepadButtons_RightShoulder; break; // R1
++                                    case 6: out.lt = 1.0; break; // L2 digital button
++                                    case 7: out.rt = 1.0; break; // R2 digital button
++                                    case 8: out.buttons |= GI::GamepadButtons_View; break; // Create
++                                    case 9: out.buttons |= GI::GamepadButtons_Menu; break; // Options
++                                    case 10: out.buttons |= GI::GamepadButtons_LeftThumbstick; break; // L3
++                                    case 11: out.buttons |= GI::GamepadButtons_RightThumbstick; break; // R3
++                                }
++                            }
++                            break;
+                     }
+                 }
+                 for (const auto position : switch_reading) {
+@@ -416,8 +438,8 @@ bool read_pad(Pad &out) {
+                 auto centered = [](double value) { return (std::clamp(value, 0.0, 1.0) - 0.5) * 2.0; };
+                 out.lx = centered(axis_reading[0]); out.ly = -centered(axis_reading[1]);
+                 out.rx = centered(axis_reading[2]); out.ry = -centered(axis_reading[3]);
+-                if (axes > 4) out.lt = std::clamp(axis_reading[4], 0.0, 1.0);
+-                if (axes > 5) out.rt = std::clamp(axis_reading[5], 0.0, 1.0);
++                if (axes > 4) out.lt = std::max(out.lt, std::clamp(axis_reading[4], 0.0, 1.0));
++                if (axes > 5) out.rt = std::max(out.rt, std::clamp(axis_reading[5], 0.0, 1.0));
+                 active_pad.Reset(); active_raw_pad = raw;
+                 return true;
+             }
+diff --git a/platform/uwp/uwp_runtime.h b/platform/uwp/uwp_runtime.h
+--- a/platform/uwp/uwp_runtime.h
++++ b/platform/uwp/uwp_runtime.h
+@@ -16,6 +16,7 @@ struct Pad {
+     uint16_t first_raw_vendor_id = 0, first_raw_product_id = 0;
+     bool playstation = false;
+     bool raw_controller = false;
++    bool raw_button_index_fallback = false;
+ };
+ int run(int (*p_main)());
+ void pump();
+diff --git a/platform/uwp/display_server_uwp.cpp b/platform/uwp/display_server_uwp.cpp
+--- a/platform/uwp/display_server_uwp.cpp
++++ b/platform/uwp/display_server_uwp.cpp
+@@ -116,7 +116,8 @@ void DisplayServerUWP::poll_pad() {
+     }
+     if (pad.raw_button_mask != previous_raw_buttons || pad.buttons != previous_mapped_buttons) {
+         print_line("UWP input: button state raw-mask=", pad.raw_button_mask,
+-                " mapped-mask=", pad.buttons);
++                " mapped-mask=", pad.buttons,
++                " sony-index-fallback=", pad.raw_button_index_fallback);
+         previous_raw_buttons = pad.raw_button_mask;
+         previous_mapped_buttons = pad.buttons;
+     }

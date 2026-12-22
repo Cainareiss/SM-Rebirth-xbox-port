@@ -1,0 +1,111 @@
+{
+    "schema":  "rebirth-uwp-build-report/v1",
+    "generatedDate":  "2026-12-21",
+    "package":  {
+                    "version":  "0.3.10.0",
+                    "file":  "game-payload/rebirth-msix-v0.3.10-final/SM-Rebirth-UWP-v0.3.10.msix",
+                    "bytes":  128803638,
+                    "sha256":  "126826D8994B389D76FAD254849CB5F4FF7E3F89158EB117D7353F800F8AFE38",
+                    "zipEntryCount":  14831,
+                    "manifestVerified":  true,
+                    "signatureVerified":  true,
+                    "signatureAlgorithm":  "SHA-256",
+                    "certificateSubject":  "CN=DarcReis UWP Lab",
+                    "certificateThumbprint":  "E7D16FAEDBD641F345A949849CF411B2EA9072DA",
+                    "certificateExpires":  "2028-12-16"
+                },
+    "executable":  {
+                       "architecture":  "x64",
+                       "bytes":  75825152,
+                       "sha256":  "4505FE33ADEA3A8F734F8026BED52A8FD4D64FFDA6C684E9B75877CBB69896C6",
+                       "peMachine":  "0x8664",
+                       "stagedAndPackageHashMatched":  true
+                   },
+    "nativeAotEngine":  {
+                            "file":  "Engine.dll",
+                            "sha256":  "D8C1FE0AB197A0F402EB1217B062F1FD549E1F18A511E634E794A9997A755865",
+                            "nativeAotX64Verified":  true,
+                            "warnings":  [
+                                             "IL2104",
+                                             "IL3053"
+                                         ]
+                        },
+    "logo":  {
+                 "source":  "IMG_0956bae7-fa7d-4060-849c-e4ab625eff37.jpg",
+                 "sourceSha256":  "041CC32B533D7DE0BDAFCF896F31D5291595BC02DE5468AC75922C94074789F7",
+                 "assets":  [
+                                {
+                                    "path":  "PackageAssets/Store.png",
+                                    "sha256":  "033762820AC448418AE0AA3232B2E108D2864451323CD35D0018260E2A8C235E",
+                                    "bytes":  3946
+                                },
+                                {
+                                    "path":  "PackageAssets/Tile.png",
+                                    "sha256":  "A6F21AF524A80EA906DA4A9B6FDD8E6B5C339C786C1785C64E86F76F8843C1B6",
+                                    "bytes":  28696
+                                },
+                                {
+                                    "path":  "PackageAssets/Small.png",
+                                    "sha256":  "9B2D4DAC535F7645B828F75EF9AA7661D896092FB41B40D5370ACED274BE2FCE",
+                                    "bytes":  3214
+                                },
+                                {
+                                    "path":  "PackageAssets/Splash.png",
+                                    "sha256":  "6D7DC475AE1B19F8EC1E9E825CEFE1B5EA142388DF362F99CB94C123E7B2742D",
+                                    "bytes":  115001
+                                }
+                            ]
+             },
+    "build":  {
+                  "godot":  "4.7.2 stable",
+                  "compiler":  "LLVM-MinGW 20261202 UCRT x86_64, clang 23.1.7",
+                  "windowsSdk":  "10.0.26100",
+                  "fullBuildSeconds":  1286.94,
+                  "memoryDiagnosticsIncrementalSeconds":  164.57,
+                  "features":  [
+                                   "UWP x64",
+                                   "DirectX 12",
+                                   "Mono"
+                               ]
+              },
+    "controller":  {
+                       "change":  "Prefer labelled RawGameController data for DualSense instead of returning early from GamepadReading",
+                       "supportedVIDPID":  [
+                                               "054C:0CE6",
+                                               "054C:0DF2"
+                                           ],
+                       "diagnostics":  [
+                                           "Gamepad and RawGameController counts",
+                                           "VID/PID",
+                                           "button label enum by index",
+                                           "raw and mapped button masks",
+                                           "axis and trigger samples"
+                                       ],
+                       "manualButtonTest":  "blocked by app auto-close",
+                       "diagnosticLinesPresent":  false
+                   },
+    "runtime":  {
+                    "installedVersion":  "0.3.10.0",
+                    "installed":  true,
+                    "processRunning":  false,
+                    "windowTitle":  "Super Metroid Rebirth UWP",
+                    "lastEngineLogWrite":  "2026-12-21T03:30:36.2533595-03:00",
+                    "d3d12RootSignatureErrors":  true,
+                    "spirvCompilationErrors":  true,
+                    "inputTest":  "blocked: window closed within seconds on two launches",
+                    "closedAfterTwoLaunches":  true
+                },
+    "diagnosis":  {
+                      "ceresTransitionInstrumentation":  true,
+                      "memorySampleInterval":  "600 DisplayServer process_events calls",
+                      "xboxReportedCrash":  "still unresolved; no Xbox run has validated a fix",
+                      "knownLocalStartupIssue":  "D3D12 root signature serialization error 0x80070057 and SPIR-V compile failures logged; visible app window closed within seconds on two launches",
+                      "confirmedRegression":  "v0.3.10 Godot rebuild omitted godot-d3d12-root-signature-direct-call-v036.patch; executable contains the old D3DX12 serializer path, matching the historic 0x80070057 failure"
+                  },
+    "sourcePatches":  [
+                          "godot-uwp-dualsense-v310.patch",
+                          "rebirth-gradedview-ready.patch",
+                          "rebirth-ceres-transition-diagnostics.patch"
+                      ],
+    "privacy":  "No ROM hash, ROM, PCK, extracted assets, MSIX, or private signing key included in this report or the repository."
+}

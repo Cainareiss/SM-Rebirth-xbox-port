@@ -283,20 +283,8 @@ bool read_pad(Pad &out) {
                 if (SUCCEEDED(raw->get_HardwareVendorId(&vendor)) &&
                     SUCCEEDED(raw->get_HardwareProductId(&product)) && vendor == 0x054c &&
                     (product == 0x0ce6 || product == 0x0df2)) {
-                    active_pad = candidate; active_raw_pad = raw;
-                    out.identity = reinterpret_cast<uintptr_t>(candidate.Get());
-                    out.buttons = static_cast<uint32_t>(reading.Buttons);
-                    out.raw_button_mask = out.buttons;
-                    out.lt = reading.LeftTrigger; out.rt = reading.RightTrigger;
-                    out.lx = reading.LeftThumbstickX; out.ly = reading.LeftThumbstickY;
-                    out.rx = reading.RightThumbstickX; out.ry = reading.RightThumbstickY;
-                    out.vendor_id = vendor; out.product_id = product;
-                    INT32 raw_buttons = 0, raw_switches = 0, raw_axes = 0;
-                    if (SUCCEEDED(raw->get_ButtonCount(&raw_buttons)) && raw_buttons > 0) out.button_count = static_cast<uint16_t>(raw_buttons);
-                    if (SUCCEEDED(raw->get_SwitchCount(&raw_switches)) && raw_switches > 0) out.switch_count = static_cast<uint16_t>(raw_switches);
-                    if (SUCCEEDED(raw->get_AxisCount(&raw_axes)) && raw_axes > 0) out.axis_count = static_cast<uint16_t>(raw_axes);
-                    out.playstation = true;
-                    return true;
+                    // Continue to the RawGameController path below. GamepadReading
+                    // may expose the DualSense D-pad but omit or mislabel face buttons.
                 }
             }
         }
@@ -336,7 +324,15 @@ bool read_pad(Pad &out) {
                     static_cast<UINT32>(switches), switch_reading.data(), static_cast<UINT32>(axes),
                     axis_reading.data(), &timestamp))) continue;
 
+                const uint16_t gamepad_count = out.gamepad_count;
+                const uint16_t raw_controller_count = out.raw_controller_count;
+                const uint16_t first_raw_vendor_id = out.first_raw_vendor_id;
+                const uint16_t first_raw_product_id = out.first_raw_product_id;
                 out = Pad{};
+                out.gamepad_count = gamepad_count;
+                out.raw_controller_count = raw_controller_count;
+                out.first_raw_vendor_id = first_raw_vendor_id;
+                out.first_raw_product_id = first_raw_product_id;
                 out.identity = reinterpret_cast<uintptr_t>(raw.Get());
                 out.playstation = true;
                 out.raw_controller = true;
@@ -345,10 +341,15 @@ bool read_pad(Pad &out) {
                 out.switch_count = static_cast<uint16_t>(switches);
                 out.axis_count = static_cast<uint16_t>(axes);
                 for (INT32 button = 0; button < buttons; ++button) {
+                    GI::GameControllerButtonLabel label = GI::GameControllerButtonLabel_None;
+                    const HRESULT label_result = raw->GetButtonLabel(button, &label);
+                    if (button < 32) {
+                        out.raw_button_labels[button] = SUCCEEDED(label_result) ?
+                                static_cast<uint16_t>(label) : UINT16_MAX;
+                    }
+                    if (FAILED(label_result)) label = GI::GameControllerButtonLabel_None;
                     if (!button_reading[button]) continue;
                     if (button < 32) out.raw_button_mask |= 1u << button;
-                    GI::GameControllerButtonLabel label{};
-                    if (FAILED(raw->GetButtonLabel(button, &label))) continue;
                     switch (label) {
                         case GI::GameControllerButtonLabel_XboxA:
                         case GI::GameControllerButtonLabel_Cross: out.buttons |= GI::GamepadButtons_A; break;
@@ -397,7 +398,28 @@ bool read_pad(Pad &out) {
                         case GI::GameControllerButtonLabel_XboxRightStickButton:
                         case GI::GameControllerButtonLabel_RightStickButton:
                         case GI::GameControllerButtonLabel_Right3: out.buttons |= GI::GamepadButtons_RightThumbstick; break;
-                        default: break;
+                        default:
+                            // GetButtonLabel can return None for unlabelled HID buttons. The
+                            // Sony 054C:0CE6/0DF2 has a stable first 12-button prefix;
+                            // RawGameController may expose 14 buttons; D-pad is a switch.
+                            if (buttons >= 12 && button < 12) {
+                                out.raw_button_index_fallback = true;
+                                switch (button) {
+                                    case 0: out.buttons |= GI::GamepadButtons_X; break; // Square
+                                    case 1: out.buttons |= GI::GamepadButtons_A; break; // Cross
+                                    case 2: out.buttons |= GI::GamepadButtons_B; break; // Circle
+                                    case 3: out.buttons |= GI::GamepadButtons_Y; break; // Triangle
+                                    case 4: out.buttons |= GI::GamepadButtons_LeftShoulder; break; // L1
+                                    case 5: out.buttons |= GI::GamepadButtons_RightShoulder; break; // R1
+                                    case 6: out.lt = 1.0; break; // L2 digital button
+                                    case 7: out.rt = 1.0; break; // R2 digital button
+                                    case 8: out.buttons |= GI::GamepadButtons_View; break; // Create
+                                    case 9: out.buttons |= GI::GamepadButtons_Menu; break; // Options
+                                    case 10: out.buttons |= GI::GamepadButtons_LeftThumbstick; break; // L3
+                                    case 11: out.buttons |= GI::GamepadButtons_RightThumbstick; break; // R3
+                                }
+                            }
+                            break;
                     }
                 }
                 for (const auto position : switch_reading) {
@@ -416,8 +438,8 @@ bool read_pad(Pad &out) {
                 auto centered = [](double value) { return (std::clamp(value, 0.0, 1.0) - 0.5) * 2.0; };
                 out.lx = centered(axis_reading[0]); out.ly = -centered(axis_reading[1]);
                 out.rx = centered(axis_reading[2]); out.ry = -centered(axis_reading[3]);
-                if (axes > 4) out.lt = std::clamp(axis_reading[4], 0.0, 1.0);
-                if (axes > 5) out.rt = std::clamp(axis_reading[5], 0.0, 1.0);
+                if (axes > 4) out.lt = std::max(out.lt, std::clamp(axis_reading[4], 0.0, 1.0));
+                if (axes > 5) out.rt = std::max(out.rt, std::clamp(axis_reading[5], 0.0, 1.0));
                 active_pad.Reset(); active_raw_pad = raw;
                 return true;
             }

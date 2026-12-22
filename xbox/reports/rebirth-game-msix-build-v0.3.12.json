@@ -1,0 +1,97 @@
+{
+  "schema": "rebirth-uwp-build-report/v1",
+  "generatedDate": "2026-12-21",
+  "package": {
+    "version": "0.3.12.0",
+    "localFile": "Downloads/SM-Rebirth-UWP-v0.3.12.msix",
+    "bytes": 128812041,
+    "sha256": "E44CB620E21E3AC419753DA98268266B12217595DC4B8B7603185AB2A5C67C8F",
+    "zipEntryCount": 14831,
+    "signatureVerified": true,
+    "publicCertificate": "Downloads/SM-Rebirth-UWP-v0.3.12.cer",
+    "publicCertificateSha256": "94FE06810CEB36258DB157155313B2C0EC4CB2166C4FA69BEDB0EADE28867090",
+    "downloadCopyHashMatched": true,
+    "installedOnPc": false
+  },
+  "executable": {
+    "architecture": "x64",
+    "peMachine": "0x8664",
+    "bytes": 75832320,
+    "sha256": "8DB55CB10C92377182B29C39152EA6F323765EF5037615F8330B19351BDD6E38",
+    "d3d12PatchMarkerPresent": true,
+    "packageHashMatched": true
+  },
+  "nativeAotEngine": {
+    "bytes": 31957504,
+    "sha256": "D8C1FE0AB197A0F402EB1217B062F1FD549E1F18A511E634E794A9997A755865",
+    "packageHashMatched": true
+  },
+  "logo": {
+    "source": "IMG_0956bae7-fa7d-4060-849c-e4ab625eff37.jpg",
+    "sourceSha256": "041CC32B533D7DE0BDAFCF896F31D5291595BC02DE5468AC75922C94074789F7",
+    "assets": [
+      {
+        "path": "PackageAssets/Store.png",
+        "sha256": "033762820AC448418AE0AA3232B2E108D2864451323CD35D0018260E2A8C235E",
+        "bytes": 3946
+      },
+      {
+        "path": "PackageAssets/Tile.png",
+        "sha256": "A6F21AF524A80EA906DA4A9B6FDD8E6B5C339C786C1785C64E86F76F8843C1B6",
+        "bytes": 28696
+      },
+      {
+        "path": "PackageAssets/Small.png",
+        "sha256": "9B2D4DAC535F7645B828F75EF9AA7661D896092FB41B40D5370ACED274BE2FCE",
+        "bytes": 3214
+      },
+      {
+        "path": "PackageAssets/Splash.png",
+        "sha256": "6D7DC475AE1B19F8EC1E9E825CEFE1B5EA142388DF362F99CB94C123E7B2742D",
+        "bytes": 115001
+      }
+    ]
+  },
+  "build": {
+    "godot": "4.7.2 stable",
+    "compiler": "LLVM-MinGW 20261202 UCRT x86_64, clang 23.1.7",
+    "windowsSdk": "10.0.26100",
+    "incrementalSeconds": 293.76,
+    "controllerPatch": "godot-uwp-dualsense-raw14-v312.patch"
+  },
+  "controller": {
+    "sonyDeviceObservedOnPc": "DualSense Bluetooth 054C:0CE6 RawGameController, 14 buttons, 1 switch, 6 axes, all button labels None",
+    "change": "Allow Sony HID index fallback with 12 or more raw buttons, matching the observed 14-button device",
+    "sonyFaceButtonsVerifiedOnV0312": false,
+    "reason": "User tested Xbox Wireless Controller and requested MSIX for Xbox; v0.3.12 was packaged but not installed on PC"
+  },
+  "buttonB": {
+    "sdkMask": "GamepadButtons_B=0x8",
+    "sdkVirtualKeys": [
+      "VirtualKey_GamepadB=196",
+      "VirtualKey_GoBack=166"
+    ],
+    "hostBehavior": "KeyDown marks GamepadB and GoBack as handled; close request comes from CoreWindow Closed or dispatcher failure",
+    "nativeManifestEntryPoint": "DarcReis.SMRebirthGodotGame.App",
+    "startPagePresent": false,
+    "pcRuntimeEvidence": "v0.3.11 log recorded mapped-mask=8 using Xbox Wireless Controller 045E:0B13; app continued through CeresDestruction to GameLoad and Arrival; user closed window manually afterward",
+    "xboxHardwareTest": "pending"
+  },
+  "ceres": {
+    "pcRuntime": "v0.3.11 completed CeresDestruction and reached Arrival on Windows UWP",
+    "xboxCrash": "not verified resolved; new Xbox test required",
+    "nativeAotPhaseMarkersIncluded": true,
+    "uwpMemorySamplesIncluded": true
+  },
+  "sourcePatches": [
+    "godot-d3d12-root-signature-direct-call-v036.patch",
+    "godot-uwp-dualsense-v038.patch",
+    "godot-uwp-dualsense-diagnostics-v039.patch",
+    "godot-uwp-dualsense-v310.patch",
+    "godot-uwp-dualsense-hid-fallback-v311.patch",
+    "godot-uwp-dualsense-raw14-v312.patch",
+    "rebirth-gradedview-ready.patch",
+    "rebirth-ceres-transition-diagnostics.patch"
+  ],
+  "privacy": "ROM, PCK, extracted assets, MSIX, and private signing key are local only and are not committed to the repository."
+}

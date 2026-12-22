@@ -1,5 +1,13 @@
 # Super Metroid: Rebirth — port experimental para Xbox Dev Mode
 
+## v0.3.12 para teste no Xbox (21/12/2026)
+
+O MSIX assinado está em `Downloads/SM-Rebirth-UWP-v0.3.12.msix`, com o certificado público `SM-Rebirth-UWP-v0.3.12.cer` ao lado. Tamanho: 128.812.041 bytes. SHA-256: `E44CB620E21E3AC419753DA98268266B12217595DC4B8B7603185AB2A5C67C8F`. [Relatório de build](reports/rebirth-game-msix-build-v0.3.12.json).
+
+A v0.3.11 restaurou o patch D3D12 v036 que faltou na v0.3.10. No teste local, Ceres terminou e o jogo chegou a `GameLoad` e `Arrival`. O botão B do controle Xbox gerou `mapped-mask=8` e o jogo continuou; o usuário fechou a janela manualmente. O host trata `GamepadB` e `GoBack` como eventos consumidos e o manifesto usa uma entrada nativa UWP.
+
+A v0.3.12 habilita o fallback de botões para o DualSense Bluetooth que expôs 14 botões sem rótulos neste PC. O pacote foi assinado e inspecionado, mas não foi instalado neste PC. Os botões Sony e o Xbox ainda precisam de teste; a passagem por Ceres no Windows não confirma a correção do crash no Xbox.
+
 Este diretório contém o trabalho para executar Rebirth v1.5.9 em UWP x64 com DirectX 12. O código-fonte do jogo vem da tag `v1.5.9`; os binários, a ROM e os assets usados no teste ficam apenas nesta máquina.
 
 ## Estado do candidato v0.3.9 para Xbox em 19/12/2026

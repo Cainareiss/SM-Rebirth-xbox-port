@@ -1,0 +1,16 @@
+diff --git a/platform/uwp/uwp_runtime.cpp b/platform/uwp/uwp_runtime.cpp
+--- a/platform/uwp/uwp_runtime.cpp
++++ b/platform/uwp/uwp_runtime.cpp
+@@ -400,9 +400,9 @@ bool read_pad(Pad &out) {
+                         case GI::GameControllerButtonLabel_Right3: out.buttons |= GI::GamepadButtons_RightThumbstick; break;
+                         default:
+                             // GetButtonLabel can return None for unlabelled HID buttons. The
+-                            // Sony 054C:0CE6/0DF2 report uses a stable 15-button layout;
+-                            // the D-pad is exposed separately as a switch.
+-                            if (buttons >= 15 && button < 12) {
++                            // Sony 054C:0CE6/0DF2 has a stable first 12-button prefix;
++                            // RawGameController may expose 14 buttons; D-pad is a switch.
++                            if (buttons >= 12 && button < 12) {
+                                 out.raw_button_index_fallback = true;
+                                 switch (button) {
+                                     case 0: out.buttons |= GI::GamepadButtons_X; break; // Square
