@@ -1,0 +1,42 @@
+diff --git a/godot/engine/ui/MosaicPicture.cs b/godot/engine/ui/MosaicPicture.cs
+index 78f873e..d94f29c 100644
+--- a/godot/engine/ui/MosaicPicture.cs
++++ b/godot/engine/ui/MosaicPicture.cs
+@@ -43,6 +43,14 @@ public partial class MosaicPicture : WidePicture
+     public override void _Ready()
+     {
+         TextureFilter = TextureFilterEnum.Nearest;
++        if (OS.HasFeature("uwp"))
++        {
++            // The Xbox app stopped when this picture first became visible in the current logs.
++            // Keep the picture and fade, but skip its optional pixelation shader.
++            GD.Print("[MosaicPicture] UWP: mosaic shader disabled");
++            return;
++        }
++
+         var material = new ShaderMaterial { Shader = new Shader { Code = Code } };
+         material.SetShaderParameter(BlockUniform, (float)_blockWidth);
+         Material = material;
+diff --git a/godot/game/cinematics/CeresDestruction.cs b/godot/game/cinematics/CeresDestruction.cs
+index f40c86a..7aa68de 100644
+--- a/godot/game/cinematics/CeresDestruction.cs
++++ b/godot/game/cinematics/CeresDestruction.cs
+@@ -191,6 +191,9 @@ public partial class CeresDestruction : Cinematic
+     protected override bool Play(int elapsed)
+     {
+         LogPhase(elapsed);
++        bool zebesFrame = _phase is Phase.SettingUpZebes or Phase.FadingInZebes or Phase.ClearingZebes;
++        if (zebesFrame)
++            GD.Print($"[CeresDestruction] zebes-frame begin elapsed={elapsed} phase={_phase} block={_blockWidth}");
+         // Every update of the old destruction draws a random number first, but for those that finish its opening's waits
+         // for a frame of the display.
+         if (!WaitsOutDisplayFrame)
+@@ -212,6 +215,8 @@ public partial class CeresDestruction : Cinematic
+         _engineFlicker?.Step();
+         _counter++;
+         ShowFloor();
++        if (zebesFrame || _phase is Phase.SettingUpZebes or Phase.FadingInZebes or Phase.ClearingZebes)
++            GD.Print($"[CeresDestruction] zebes-frame end elapsed={elapsed} phase={_phase} block={_blockWidth}");
+         return _phase == Phase.Finished;
+     }
+ 

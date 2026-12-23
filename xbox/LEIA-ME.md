@@ -1,4 +1,10 @@
-# Rebirth UWP / DX12 — v0.3.12
+# Rebirth UWP / DX12 — v0.3.13
+
+O MSIX v0.3.13 ([relatório](reports/rebirth-game-msix-build-v0.3.13.json)) está em `Downloads/SM-Rebirth-UWP-v0.3.13.msix` (128.816.645 bytes; SHA-256 `81B1B6D99BBD1FBA9F106863EF7F400A81D52E0794FC8A37311D5CB43F89F06E`); o certificado público está na mesma pasta.
+
+O novo log do Xbox termina em `FadingInZebes` após a explosão, antes de `ClearingZebes`. A imagem de Zebes usa um shader de mosaico que só passa a desenhar ali. Esta versão mostra a imagem sem o efeito no UWP e registra o início/fim de cada quadro da passagem. É um teste direcionado, pois o log não identifica a exceção ou comprova a causa. O último botão B ocorreu antes da cinemática. A v0.3.13 não foi instalada neste PC; aguarda teste no Xbox.
+
+## Histórico anterior
 
 O MSIX v0.3.12 está em `Downloads/SM-Rebirth-UWP-v0.3.12.msix` (128.812.041 bytes; SHA-256 `E44CB620E21E3AC419753DA98268266B12217595DC4B8B7603185AB2A5C67C8F`). O certificado público está na mesma pasta. [Relatório completo](reports/rebirth-game-msix-build-v0.3.12.json).
 

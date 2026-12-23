@@ -1,5 +1,13 @@
 # Super Metroid: Rebirth — port experimental para Xbox Dev Mode
 
+## v0.3.13 para isolar o crash no Xbox (22/12/2026)
+
+O MSIX assinado ([relatório](reports/rebirth-game-msix-build-v0.3.13.json)) está em `Downloads/SM-Rebirth-UWP-v0.3.13.msix` (128.816.645 bytes; SHA-256 `81B1B6D99BBD1FBA9F106863EF7F400A81D52E0794FC8A37311D5CB43F89F06E`), com o certificado público `SM-Rebirth-UWP-v0.3.13.cer` ao lado. O pacote mantém o executável, os dados e a logo da v0.3.12; somente a biblioteca NativeAOT do jogo foi recompilada.
+
+O novo log do Xbox chega a `CeresDestruction` em `elapsed=705 phase=FadingInZebes` e termina antes de `ClearingZebes`. Na mesma passagem no Windows, a v0.3.11 chegou a `ClearingZebes`, `GameLoad` e `Arrival`. A memória registrada no Xbox era 1,02 GB para um orçamento de 5,37 GB. O último B do controle ocorreu antes da cinemática, então não coincide com este encerramento.
+
+A imagem de Zebes fica visível pela primeira vez nessa fase e usa um shader de mosaico exclusivo. O [patch v0.3.13](rebirth-uwp-zebes-mosaic-fallback-v313.patch) desativa apenas esse shader no UWP, mantém a imagem e o fade e acrescenta logs por quadro na passagem. **Ainda não há prova de que o shader causou a falha; o Xbox precisa testar este pacote.** O log não contém exceção nem HRESULT final.
+
 ## v0.3.12 para teste no Xbox (21/12/2026)
 
 O MSIX assinado está em `Downloads/SM-Rebirth-UWP-v0.3.12.msix`, com o certificado público `SM-Rebirth-UWP-v0.3.12.cer` ao lado. Tamanho: 128.812.041 bytes. SHA-256: `E44CB620E21E3AC419753DA98268266B12217595DC4B8B7603185AB2A5C67C8F`. [Relatório de build](reports/rebirth-game-msix-build-v0.3.12.json).
