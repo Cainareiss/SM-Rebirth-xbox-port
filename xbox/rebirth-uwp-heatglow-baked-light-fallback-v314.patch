@@ -1,0 +1,27 @@
+diff --git a/godot/game/effects/HeatGlow.cs b/godot/game/effects/HeatGlow.cs
+--- a/godot/game/effects/HeatGlow.cs
++++ b/godot/game/effects/HeatGlow.cs
+@@ -92,6 +92,8 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
+     public override void _Ready()
+     {
+         _room = GetParent<Room>();
++        if (OS.HasFeature("uwp"))
++            GD.Print($"[HeatGlow] UWP: ready room={_room?.Name} name={Name} throws={Throws}");
+         Material = new CanvasItemMaterial
+         {
+             BlendMode = CanvasItemMaterial.BlendModeEnum.Add,
+@@ -352,8 +352,14 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
+             on.AddChild(Shine);
+             on.AddChild(FrontShine);
+ 
+             // A glow that throws no light has none, nor anything softening one.
+             if (!of.Throws)
+                 return;
++            // UWP keeps the glow sprites but skips the GPU readback used to bake their light.
++            if (OS.HasFeature("uwp"))
++            {
++                GD.Print($"[HeatGlow] UWP: baked light skipped for {name}");
++                return;
++            }
+             var bake = new Baked(of, name, _behindShown, _frontShown);
+             var light = new PointLight2D

@@ -1,0 +1,8 @@
+diff --git a/platform/uwp/os_uwp.cpp b/platform/uwp/os_uwp.cpp
+--- a/platform/uwp/os_uwp.cpp
++++ b/platform/uwp/os_uwp.cpp
+@@ -48,3 +48,3 @@
+ String OS_UWP::get_executable_path() const { return from_wide(UWP::installed_path()).path_join("SuperMetroidRebirth.exe"); }
+-String OS_UWP::get_user_data_dir() const { return from_wide(UWP::local_path()); }
++String OS_UWP::get_user_data_dir() const { return from_wide(UWP::local_path()).replace_char('\\', '/'); }
+ Dictionary OS_UWP::get_memory_info() const {

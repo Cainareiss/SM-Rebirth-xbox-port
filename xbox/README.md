@@ -1,5 +1,15 @@
 # Super Metroid: Rebirth — port experimental para Xbox Dev Mode
 
+## v0.3.14 para testar os crashes de mapas no Xbox (23/12/2026)
+
+MSIX assinado: `Downloads/SM-Rebirth-UWP-v0.3.14.msix` (128814481 bytes; SHA-256 `F7785C58D8D8CA87ABBA3DB30D09912B482F831C3B0BC6D1018E8286E9FDAD07`). Certificado público: `Downloads/SM-Rebirth-UWP-v0.3.14.cer`. [Relatório de build](reports/rebirth-game-msix-build-v0.3.14.json).
+
+Os novos logs do Xbox confirmam que a v0.3.13 passou por Ceres e chegou à Landing Site. Duas execuções terminaram após entrar em `crateria/statues_hallway.tscn` e `brinstar/spore_spawn.tscn`, sem exceção registrada. Esses são os primeiros mapas visitados com `HeatGlow` ativo: o efeito usa dois SubViewports, um shader de suavização e leitura GPU→CPU. A memória do aplicativo estava em cerca de 1,35 GB, abaixo do orçamento de 5,37 GB.
+
+A v0.3.14 [mantém o brilho visível e pula só a luz suavizada de HeatGlow no UWP](rebirth-uwp-heatglow-baked-light-fallback-v314.patch). O [host UWP normaliza o caminho de dados](godot-uwp-userdir-slashes-v314.patch), corrigindo a falha de abertura de `user://` para o cache de shaders. No PC, o aplicativo chegou a `TitleMode`, permaneceu respondendo e criou 40 arquivos de cache sem o aviso anterior. **Os mapas ainda precisam ser testados no Xbox.**
+
+Baixei o [upstream estável v2.1.8](https://github.com/MrJackSpade/SuperMetroidDecomp/releases/tag/v2.1.8) e o `main` mais recente. A v2.1.8 ainda usa a leitura GPU→CPU em `HeatGlow`. A migração integral mudou bindings GodotSharp, cenas, PCK e extração dos assets; este MSIX mantém Rebirth v1.5.9 e aplica as correções específicas do port.
+
 ## v0.3.13 para isolar o crash no Xbox (22/12/2026)
 
 O MSIX assinado ([relatório](reports/rebirth-game-msix-build-v0.3.13.json)) está em `Downloads/SM-Rebirth-UWP-v0.3.13.msix` (128.816.645 bytes; SHA-256 `81B1B6D99BBD1FBA9F106863EF7F400A81D52E0794FC8A37311D5CB43F89F06E`), com o certificado público `SM-Rebirth-UWP-v0.3.13.cer` ao lado. O pacote mantém o executável, os dados e a logo da v0.3.12; somente a biblioteca NativeAOT do jogo foi recompilada.

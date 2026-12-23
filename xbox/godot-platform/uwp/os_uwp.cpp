@@ -46,7 +46,7 @@ String OS_UWP::get_environment(const String &key) const {
 void OS_UWP::set_environment(const String &key, const String &value) const { _putenv_s(key.utf8().get_data(), value.utf8().get_data()); }
 void OS_UWP::unset_environment(const String &key) const { _putenv_s(key.utf8().get_data(), ""); }
 String OS_UWP::get_executable_path() const { return from_wide(UWP::installed_path()).path_join("SuperMetroidRebirth.exe"); }
-String OS_UWP::get_user_data_dir() const { return from_wide(UWP::local_path()); }
+String OS_UWP::get_user_data_dir() const { return from_wide(UWP::local_path()).replace_char('\\', '/'); }
 Dictionary OS_UWP::get_memory_info() const {
     uint64_t used, limit;
     Dictionary info;

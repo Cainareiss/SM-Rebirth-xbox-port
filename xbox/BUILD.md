@@ -40,6 +40,8 @@ $env:PATH = "$toolchain\bin;$dotnet;$env:PATH"
 & $git -C $source apply (Join-Path $root 'godot-uwp-dualsense-hid-fallback-v311.patch')
 & $git -C $source apply --check (Join-Path $root 'godot-uwp-dualsense-raw14-v312.patch')
 & $git -C $source apply (Join-Path $root 'godot-uwp-dualsense-raw14-v312.patch')
+& $git -C $source apply --check (Join-Path $root 'godot-uwp-userdir-slashes-v314.patch')
+& $git -C $source apply (Join-Path $root 'godot-uwp-userdir-slashes-v314.patch')
 & $python -m SCons -C $source platform=uwp target=template_release arch=x86_64 use_llvm=yes use_mingw=yes "mingw_prefix=$toolchain" "mesa_libs=$nirRoot" lto=none module_mono_enabled=yes module_openxr_enabled=no module_jolt_physics_enabled=no module_raycast_enabled=no module_upnp_enabled=no -j6
 ```
 
@@ -130,12 +132,12 @@ powershell.exe -ExecutionPolicy Bypass -File .\tools\publish_nativeaot_uwp.ps1 `
   -OutputDirectory .\game-payload\nativeaot-engine-candidate
 ```
 
-Antes de publicar a DLL, aplique [`rebirth-gradedview-ready.patch`](rebirth-gradedview-ready.patch), [`rebirth-ceres-transition-diagnostics.patch`](rebirth-ceres-transition-diagnostics.patch) e [`rebirth-uwp-zebes-mosaic-fallback-v313.patch`](rebirth-uwp-zebes-mosaic-fallback-v313.patch) à fonte Rebirth, nessa ordem. O primeiro move o ajuste do `SubViewport` para `_Ready()`; o segundo registra as fases de Ceres; o terceiro remove o shader de mosaico somente no UWP e acrescenta logs por quadro. Aplique cada patch uma vez por árvore limpa:
+Antes de publicar a DLL, aplique [`rebirth-gradedview-ready.patch`](rebirth-gradedview-ready.patch), [`rebirth-ceres-transition-diagnostics.patch`](rebirth-ceres-transition-diagnostics.patch), [`rebirth-uwp-zebes-mosaic-fallback-v313.patch`](rebirth-uwp-zebes-mosaic-fallback-v313.patch) e [`rebirth-uwp-heatglow-baked-light-fallback-v314.patch`](rebirth-uwp-heatglow-baked-light-fallback-v314.patch) à fonte Rebirth, nessa ordem. Eles corrigem o SubViewport inicial, registram Ceres, evitam o shader de mosaico na transição e pulam a luz calculada de HeatGlow no UWP. Aplique cada patch uma vez por árvore limpa:
 
 ```powershell
 $sourceRoot = 'C:\caminho\SuperMetroidDecomp-v1.5.9'
 $git = 'C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd\git.exe'
-foreach ($patchName in @('rebirth-gradedview-ready.patch', 'rebirth-ceres-transition-diagnostics.patch', 'rebirth-uwp-zebes-mosaic-fallback-v313.patch')) {
+foreach ($patchName in @('rebirth-gradedview-ready.patch', 'rebirth-ceres-transition-diagnostics.patch', 'rebirth-uwp-zebes-mosaic-fallback-v313.patch', 'rebirth-uwp-heatglow-baked-light-fallback-v314.patch')) {
     $patch = Join-Path (Resolve-Path .).Path $patchName
     & $git -C $sourceRoot apply --check $patch
     if ($LASTEXITCODE -ne 0) { throw "Patch check failed: $patchName" }
@@ -167,3 +169,11 @@ A v0.3.12 não foi instalada neste PC. Os botões Sony e o crash anterior no Xbo
 O log Xbox da v0.3.12 termina em `CeresDestruction`, `elapsed=705 phase=FadingInZebes`, sem exceção final. A memória estava em 1.022.046.208 bytes para orçamento de 5.368.709.120. O último botão B precede a cinemática. Nesta fase, `MosaicPicture` se torna visível com seu shader de pixelização; o patch v313 elimina somente esse shader no UWP e registra cada quadro até `ClearingZebes`. Isso é um teste de hipótese, não uma correção confirmada no hardware.
 
 A biblioteca NativeAOT recompilada tem 31.963.136 bytes e SHA-256 `CFF1A2850DEA5ABADC968FB63D2C303F32543AD6A3A160E8A1B3D6851FDA14FF`. O executável Godot e o PCK da v0.3.12 foram mantidos. O MSIX v0.3.13.0 assinado tem 128.816.645 bytes e SHA-256 `81B1B6D99BBD1FBA9F106863EF7F400A81D52E0794FC8A37311D5CB43F89F06E`; o [relatório de build](reports/rebirth-game-msix-build-v0.3.13.json) registra hashes, assinatura e limites da validação. O teste no Xbox ainda está pendente.
+
+## MSIX v0.3.14 para testar os mapas no Xbox
+
+O pacote mantém a base Rebirth v1.5.9, o PCK e a logo da v0.3.13. O patch `godot-uwp-userdir-slashes-v314.patch` normaliza `OS_UWP::get_user_data_dir()`, permitindo que `DirAccessWindows` abra `user://`. O patch `rebirth-uwp-heatglow-baked-light-fallback-v314.patch` mantém os sprites de brilho e evita apenas `Baked`/`PointLight2D` e a leitura GPU→CPU no UWP. Aplique os patches após v312 e v313, respectivamente.
+
+Godot UWP x64: SHA-256 `C557EDD1CE15B737690B716C7B8AA37D781DF0E41F1431A43E5B01080586A6E2`. Engine.dll NativeAOT: SHA-256 `BA42019B603640696E18360BF579B56FDC28E4D2548C6AA7BEC5E92A5584A921`. MSIX assinado: 128814481 bytes; SHA-256 `F7785C58D8D8CA87ABBA3DB30D09912B482F831C3B0BC6D1018E8286E9FDAD07`. No PC, o aplicativo chegou a `TitleMode` e criou o cache de shaders sem o aviso anterior. O [relatório](reports/rebirth-game-msix-build-v0.3.14.json) registra os hashes e o limite do teste; os mapas ainda exigem validação no Xbox.
+
+O upstream v2.1.8 foi baixado e revisado. A migração integral exige atualizar bindings GodotSharp, estrutura do projeto, PCK e assets, e essa versão ainda contém a leitura GPU→CPU em HeatGlow.

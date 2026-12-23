@@ -1,0 +1,97 @@
+{
+  "schema": "rebirth-uwp-build-report/v1",
+  "generatedDate": "2026-12-23",
+  "upstream": {
+    "repository": "MrJackSpade/SuperMetroidDecomp",
+    "latestStableTag": "v2.1.8",
+    "latestStableCommit": "0a2a247f9f2623bf0fd78ddef71d19c085b1aa36",
+    "mainCommitInspected": "1f14892271e0460d70567ed04643ceb149300961",
+    "downloadedTo": "D:/Projetos/SM-Rebirth-upstream-latest",
+    "heatGlowGpuReadbackStillPresent": true,
+    "fullVersionUpgradeIncluded": false,
+    "reason": "New GodotSharp binding, project layout, PCK, scenes, and asset extraction require a separate port migration."
+  },
+  "diagnosis": {
+    "v0313PassedCeresOnXbox": true,
+    "logs": [
+      {
+        "file": "rebirth-engine.log.txt",
+        "lastRoom": "crateria/statues_hallway.tscn",
+        "update": 63286,
+        "appBytes": 1344421888
+      },
+      {
+        "file": "rebirth-engine.log_1.txt",
+        "lastRoom": "brinstar/spore_spawn.tscn",
+        "update": 282630,
+        "appBytes": 1350094848
+      }
+    ],
+    "appMemoryBudgetBytes": 5368709120,
+    "exceptionOrHResultAtEnd": false,
+    "commonFactor": "First active HeatGlow rooms on observed routes",
+    "hypothesis": "HeatGlow Baked uses two SubViewports, a 43-sample shader, and GPU-to-CPU GetImage; no Xbox dump proves this cause."
+  },
+  "changes": {
+    "godotPatch": "godot-uwp-userdir-slashes-v314.patch",
+    "nativeAotPatch": "rebirth-uwp-heatglow-baked-light-fallback-v314.patch",
+    "heatGlowUwpBehavior": "Shine and FrontShine kept; Baked, PointLight2D and GPU readback skipped",
+    "ceresV313FallbackPreserved": true,
+    "dualsenseV312MappingPreserved": true,
+    "d3d12V036PatchPreserved": true
+  },
+  "build": {
+    "godot": "4.7.2 stable UWP x64",
+    "compiler": "LLVM-MinGW 20261202 UCRT x86_64, clang 23.1.7",
+    "windowsSdk": "10.0.26100",
+    "godotSeconds": 390.99,
+    "nativeAotSeconds": 210.36
+  },
+  "package": {
+    "version": "0.3.14.0",
+    "localFile": "Downloads/SM-Rebirth-UWP-v0.3.14.msix",
+    "bytes": 128814481,
+    "sha256": "F7785C58D8D8CA87ABBA3DB30D09912B482F831C3B0BC6D1018E8286E9FDAD07",
+    "zipEntryCount": 14831,
+    "signatureVerified": true,
+    "signToolWarnings": 0,
+    "signToolErrors": 0,
+    "publicCertificate": "Downloads/SM-Rebirth-UWP-v0.3.14.cer",
+    "publicCertificateSha256": "94FE06810CEB36258DB157155313B2C0EC4CB2166C4FA69BEDB0EADE28867090",
+    "downloadCopyHashMatched": true,
+    "installedOnPc": true
+  },
+  "contents": {
+    "exe": {
+      "bytes": 75832320,
+      "sha256": "C557EDD1CE15B737690B716C7B8AA37D781DF0E41F1431A43E5B01080586A6E2"
+    },
+    "nativeAotEngine": {
+      "bytes": 31960064,
+      "sha256": "BA42019B603640696E18360BF579B56FDC28E4D2548C6AA7BEC5E92A5584A921"
+    },
+    "pck": {
+      "bytes": 3472804,
+      "sha256": "46A0E60CBA68795704E2C18AC54FEF57B44140D7DBCB27B641F25D1D25813AD4"
+    },
+    "logo": {
+      "source": "IMG_0956bae7-fa7d-4060-849c-e4ab625eff37.jpg",
+      "assets": {
+        "PackageAssets/Store.png": "033762820AC448418AE0AA3232B2E108D2864451323CD35D0018260E2A8C235E",
+        "PackageAssets/Tile.png": "A6F21AF524A80EA906DA4A9B6FDD8E6B5C339C786C1785C64E86F76F8843C1B6",
+        "PackageAssets/Small.png": "9B2D4DAC535F7645B828F75EF9AA7661D896092FB41B40D5370ACED274BE2FCE",
+        "PackageAssets/Splash.png": "6D7DC475AE1B19F8EC1E9E825CEFE1B5EA142388DF362F99CB94C123E7B2742D"
+      }
+    }
+  },
+  "validation": {
+    "pcAppReachedTitleMode": true,
+    "pcProcessResponded": true,
+    "pcShaderCacheWarning": false,
+    "pcShaderCacheFilesObserved": 40,
+    "pcInstanceManuallyClosed": true,
+    "xboxMapRetest": "pending",
+    "dualsensePhysicalButtonsV0314": "not tested"
+  },
+  "privacy": "ROM, PCK, extracted assets, MSIX, and private signing key remain local; only source patches, documentation, and reports are published."
+}

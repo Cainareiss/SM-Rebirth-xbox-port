@@ -1,4 +1,12 @@
-# Rebirth UWP / DX12 — v0.3.13
+# Rebirth UWP / DX12 — v0.3.14
+
+MSIX: `Downloads/SM-Rebirth-UWP-v0.3.14.msix` (128814481 bytes; SHA-256 `F7785C58D8D8CA87ABBA3DB30D09912B482F831C3B0BC6D1018E8286E9FDAD07`). Certificado público ao lado. [Relatório](reports/rebirth-game-msix-build-v0.3.14.json).
+
+A v0.3.13 passou por Ceres no Xbox, mas os novos logs terminaram após entrar em `statues_hallway` e `spore_spawn`. Ambos ativam `HeatGlow`, que usa shader, SubViewports e leitura da GPU. A v0.3.14 mantém o brilho dos cenários e evita apenas a luz calculada no UWP; também corrige o caminho de `user://`. No PC, abriu até `TitleMode` e criou o cache de shaders. Falta confirmar os dois mapas no Xbox.
+
+O upstream estável v2.1.8 e o `main` foram baixados e analisados. A operação suspeita continua no upstream; migrar o jogo completo requer adaptar os bindings e os assets. Este pacote mantém a base Rebirth v1.5.9 com correções UWP.
+
+## v0.3.13 (histórico)
 
 O MSIX v0.3.13 ([relatório](reports/rebirth-game-msix-build-v0.3.13.json)) está em `Downloads/SM-Rebirth-UWP-v0.3.13.msix` (128.816.645 bytes; SHA-256 `81B1B6D99BBD1FBA9F106863EF7F400A81D52E0794FC8A37311D5CB43F89F06E`); o certificado público está na mesma pasta.
 
